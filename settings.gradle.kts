@@ -29,5 +29,6 @@ if (!jvmOnly) {
     include(":core:designsystem")
     include(":core:data")
     include(":feature:guide")
+    include(":feature:player")
     include(":app")
 }
