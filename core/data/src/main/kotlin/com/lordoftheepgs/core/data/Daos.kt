@@ -64,6 +64,10 @@ interface AiringDao {
     )
     fun observeWindow(channelIds: List<String>, fromSec: Long, toSec: Long): Flow<List<AiringEntity>>
 
+    /** Every airing overlapping the window, for lineups too large for an IN list. */
+    @Query("SELECT * FROM airings WHERE startEpochSec < :toSec AND endEpochSec > :fromSec ORDER BY channelId, startEpochSec")
+    fun observeAllInWindow(fromSec: Long, toSec: Long): Flow<List<AiringEntity>>
+
     @Query("SELECT * FROM airings WHERE channelId = :channelId AND startEpochSec <= :atSec AND endEpochSec > :atSec LIMIT 1")
     suspend fun at(channelId: String, atSec: Long): AiringEntity?
 

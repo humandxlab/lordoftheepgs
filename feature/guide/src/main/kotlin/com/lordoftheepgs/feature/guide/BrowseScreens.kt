@@ -70,8 +70,9 @@ fun NowNextList(rows: List<NowNextRow>, zone: ZoneId, onSelect: (NowNextRow) -> 
                     Text(row.channel.displayNumber.orEmpty(), Modifier.width(40.dp), fontWeight = FontWeight.Bold)
                     Text(row.channel.name, Modifier.width(200.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Column(Modifier.weight(1f)) {
-                        if (row.now != null) {
-                            Text(row.now.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val current = row.now
+                        if (current != null) {
+                            Text(current.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${row.minutesLeft} min left", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             Text("Listings unavailable", fontWeight = FontWeight.SemiBold)
