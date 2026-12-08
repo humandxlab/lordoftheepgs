@@ -16,6 +16,15 @@ sealed interface SourceInput {
     val extraEpgUrls: List<String>
 
     data class Xtream(override val id: String, val account: XtreamAccount, override val extraEpgUrls: List<String> = emptyList()) : SourceInput
+    data class Stalker(
+        override val id: String,
+        val portalUrl: String,
+        val mac: String,
+        override val extraEpgUrls: List<String> = emptyList(),
+    ) : SourceInput {
+        val account: StalkerAccount get() = StalkerAccount(portalUrl, mac)
+        override fun toString() = "Stalker(id=$id, portal=***, mac=***)"
+    }
     data class M3u(override val id: String, val playlistUrl: String, override val extraEpgUrls: List<String> = emptyList()) : SourceInput
 }
 
@@ -46,7 +55,12 @@ data class SyncOutcome(
  * One refresh of one source: lineup, rules, guide, matching and per-channel publish.
  * Pure Kotlin over [HttpFetcher], so the whole pipeline runs in unit tests.
  */
-class SourceSync(private val http: HttpFetcher, private val now: () -> Instant = Instant::now) {
+class SourceSync(
+    private val http: HttpFetcher,
+    /** Needed for Stalker sources only. */
+    private val headerHttp: HeaderHttpFetcher? = null,
+    private val now: () -> Instant = Instant::now,
+) {
 
     fun sync(
         input: SourceInput,
@@ -58,6 +72,7 @@ class SourceSync(private val http: HttpFetcher, private val now: () -> Instant =
         val (raw, streamUrls, providerGuides, account) = when (input) {
             is SourceInput.Xtream -> lineupFromXtream(input)
             is SourceInput.M3u -> lineupFromM3u(input)
+            is SourceInput.Stalker -> lineupFromStalker(input)
         }
         val ruled = RuleEngine.apply(raw, rules)
         val providerNames = raw.associate { it.id to it.name }
@@ -113,6 +128,22 @@ class SourceSync(private val http: HttpFetcher, private val now: () -> Instant =
         val ext = if (info.allowedFormats.isEmpty() || "ts" in info.allowedFormats) "ts" else info.allowedFormats.first()
         val urls = streams.associate { ChannelId("${input.id}:${it.streamId}") to client.urls.live(it.streamId, ext) }
         return Lineup(channels, urls, listOf(client.urls.xmltv()), info)
+    }
+
+    /**
+     * The portal's own guide is per-channel (short EPG), too chatty for a full sync, so guides come from
+     * the extra XMLTV URLs; channels carry the portal's xmltv_id for matching.
+     */
+    private fun lineupFromStalker(input: SourceInput.Stalker): Lineup {
+        val fetcher = headerHttp ?: throw IllegalArgumentException("Stalker needs a header-aware fetcher")
+        val client = StalkerClient(input.account, fetcher)
+        client.handshake()
+        client.getProfile()
+        val genres = client.genres()
+        val raw = client.channels()
+        val channels = StalkerMapper.toChannels(input.id, raw, genres)
+        val urls = raw.associate { ChannelId("${input.id}:${it.id}") to StalkerLinks.placeholder(input.id, it.cmd) }
+        return Lineup(channels, urls, emptyList(), null)
     }
 
     private fun lineupFromM3u(input: SourceInput.M3u): Lineup {

@@ -14,6 +14,7 @@ class DataGraph private constructor(context: Context) {
     val guideRepository: GuideRepository by lazy { GuideRepository(database) }
     val sourceRepository: SourceRepository by lazy { SourceRepository(database, vault, fetcher) }
     val dvrRepository: DvrRepository by lazy { DvrRepository(database) }
+    val playUrlResolver: PlayUrlResolver by lazy { PlayUrlResolver(database, vault) }
     val syncRunner: SyncRunner by lazy { SyncRunner(database, vault, guideRepository, fetcher) }
 
     companion object {

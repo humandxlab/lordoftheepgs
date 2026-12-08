@@ -1,11 +1,14 @@
 package com.lordoftheepgs.core.data
 
 import androidx.room.withTransaction
+import com.lordoftheepgs.core.ingest.HeaderHttpFetcher
 import com.lordoftheepgs.core.ingest.HttpFetcher
 import com.lordoftheepgs.core.ingest.LoginRejected
 import com.lordoftheepgs.core.ingest.SourceHealth
 import com.lordoftheepgs.core.ingest.SourceSetup
 import com.lordoftheepgs.core.ingest.SourceStatus
+import com.lordoftheepgs.core.ingest.StalkerAccount
+import com.lordoftheepgs.core.ingest.StalkerClient
 import com.lordoftheepgs.core.ingest.XtreamAccount
 import com.lordoftheepgs.core.ingest.XtreamClient
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +52,7 @@ class SourceRepository(
     private val vault: CredentialVault,
     private val fetcher: HttpFetcher,
     private val now: () -> Instant = Instant::now,
+    private val headerFetcher: HeaderHttpFetcher = defaultHeaderFetcher(),
 ) {
     fun observeSources(): Flow<List<SourceSummary>> =
         combine(db.sources().observeAll(), db.sources().observeChannelCounts()) { sources, counts ->
@@ -73,7 +77,7 @@ class SourceRepository(
         validate(draft, requireSecret = true)
         val id = UUID.randomUUID().toString()
         val where = SourceSetup.storedLocation(draft.kind, draft.serverUrl)
-        val secret = if (draft.kind == SourceSetup.KIND_XTREAM) draft.secret else where.secretLink
+        val secret = if (draft.kind == SourceSetup.KIND_XTREAM || draft.kind == SourceSetup.KIND_STALKER) draft.secret?.trim() else where.secretLink
         if (secret != null) vault.put(id, secret)
         try {
             db.sources().upsert(
@@ -102,7 +106,7 @@ class SourceRepository(
         require(draft.kind == existing.kind) { "A source's type can't be changed" }
         validate(draft, requireSecret = false)
         val where = SourceSetup.storedLocation(draft.kind, draft.serverUrl)
-        if (draft.kind == SourceSetup.KIND_XTREAM) {
+        if (draft.kind == SourceSetup.KIND_XTREAM || draft.kind == SourceSetup.KIND_STALKER) {
             draft.secret?.takeIf { it.isNotBlank() }?.let { vault.put(id, it) }
         } else if (where.secretLink != null) {
             vault.put(id, where.secretLink!!)
@@ -139,6 +143,11 @@ class SourceRepository(
             if (draft.kind == SourceSetup.KIND_XTREAM) {
                 val account = XtreamAccount(draft.serverUrl, draft.username.orEmpty().trim(), draft.secret.orEmpty())
                 if (XtreamClient(account, fetcher).login().authenticated) VerifyResult.Ok else VerifyResult.LoginRejected
+            } else if (draft.kind == SourceSetup.KIND_STALKER) {
+                val client = StalkerClient(StalkerAccount(draft.serverUrl, draft.secret.orEmpty()), headerFetcher)
+                client.handshake()
+                client.getProfile()
+                VerifyResult.Ok
             } else {
                 val head = fetcher.open(draft.serverUrl.trim()).use { s ->
                     val buf = ByteArray(4096)
@@ -162,6 +171,10 @@ class SourceRepository(
         if (draft.kind == SourceSetup.KIND_XTREAM) {
             require(!draft.username.isNullOrBlank()) { "Username is missing" }
             if (requireSecret) require(!draft.secret.isNullOrBlank()) { "Password is missing" }
+        }
+        if (draft.kind == SourceSetup.KIND_STALKER) {
+            val mac = draft.secret?.takeIf { it.isNotBlank() }
+            if (mac != null || requireSecret) require(mac != null && StalkerAccount.isValidMac(mac)) { "MAC address is missing or invalid" }
         }
     }
 }

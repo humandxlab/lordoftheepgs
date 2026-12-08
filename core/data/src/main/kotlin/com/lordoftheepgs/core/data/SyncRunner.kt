@@ -1,5 +1,6 @@
 package com.lordoftheepgs.core.data
 
+import com.lordoftheepgs.core.ingest.HeaderHttpFetcher
 import com.lordoftheepgs.core.ingest.HttpFetcher
 import com.lordoftheepgs.core.ingest.RuleCodec
 import com.lordoftheepgs.core.ingest.SourceSetup
@@ -52,6 +53,7 @@ class SyncRunner(
     private val fetcher: HttpFetcher,
     private val policy: SyncPolicy = SyncPolicy(),
     private val now: () -> Instant = Instant::now,
+    private val headerFetcher: HeaderHttpFetcher = defaultHeaderFetcher(),
 ) {
     private val lock = Mutex()
 
@@ -90,7 +92,7 @@ class SyncRunner(
             }.toMap()
 
             val outcome = withContext(Dispatchers.IO) {
-                SourceSync(fetcher, now).sync(input, rules, overrides, previous = null)
+                SourceSync(fetcher, headerFetcher, now).sync(input, rules, overrides, previous = null)
             }
             // An empty answer over an existing lineup is a provider outage, not an empty lineup.
             if (outcome.channels.isEmpty() && db.sources().channelCount(source.id) > 0) {

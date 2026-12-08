@@ -8,8 +8,9 @@ import java.time.Instant
 object SourceSetup {
     const val KIND_XTREAM = "xtream"
     const val KIND_M3U = "m3u"
+    const val KIND_STALKER = "stalker"
 
-    fun isSupportedKind(kind: String): Boolean = kind == KIND_XTREAM || kind == KIND_M3U
+    fun isSupportedKind(kind: String): Boolean = kind == KIND_XTREAM || kind == KIND_M3U || kind == KIND_STALKER
 
     fun encodeEpgUrls(urls: List<String>): String =
         urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n")
@@ -40,6 +41,12 @@ object SourceSetup {
             require(link.isNotBlank()) { "Playlist address is missing" }
             SourceInput.M3u(id, link.trim(), epgUrls)
         }
+        KIND_STALKER -> {
+            require(serverUrl.isNotBlank()) { "Portal address is missing" }
+            require(!secret.isNullOrBlank()) { "MAC address is missing" }
+            require(StalkerAccount.isValidMac(secret)) { "MAC address must look like 00:1A:79:XX:XX:XX" }
+            SourceInput.Stalker(id, serverUrl.trim(), secret.trim(), epgUrls)
+        }
         else -> throw IllegalArgumentException("Unsupported source type")
     }
 
@@ -49,6 +56,7 @@ object SourceSetup {
     /** Splits a playlist or server address into its storable part and its secret part, by source kind. */
     fun storedLocation(kind: String, address: String): StoredLocation = when (kind) {
         KIND_XTREAM -> StoredLocation(redact(XtreamAccount(address, "", "").baseUrl), null)
+        KIND_STALKER -> StoredLocation(redact(address.trim().let { if (it.contains("://")) it else "http://$it" }), null)
         else -> {
             val link = address.trim()
             if (carriesSecret(link)) StoredLocation(redact(link), link) else StoredLocation(link, null)

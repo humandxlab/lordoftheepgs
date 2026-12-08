@@ -20,13 +20,17 @@ class UrlConnectionFetcher(
     private val connectTimeoutMs: Int = 15_000,
     private val readTimeoutMs: Int = 60_000,
     private val userAgent: String = "Mozilla/5.0 (Linux; Android TV) LordOfTheEpgs",
-) : HttpFetcher {
+) : HttpFetcher, HeaderHttpFetcher {
 
-    override fun open(url: String): InputStream {
+    override fun open(url: String): InputStream = open(url, emptyMap())
+
+    /** Extra [headers] (a Stalker cookie, say) go to the first host only; a redirect to another host drops them. */
+    override fun open(url: String, headers: Map<String, String>): InputStream {
         var target = url.trim()
+        var sendHeaders = headers
         var hops = 0
         while (true) {
-            val conn = connect(target)
+            val conn = connect(target, sendHeaders)
             val code = try {
                 conn.responseCode
             } catch (e: IOException) {
@@ -39,7 +43,9 @@ class UrlConnectionFetcher(
                     val location = conn.getHeaderField("Location")
                     conn.disconnect()
                     if (location == null || ++hops > MAX_REDIRECTS) throw HttpStatusException(code)
-                    target = URI(target).resolve(location).toString()
+                    val next = URI(target).resolve(location)
+                    if (next.host != URI(target).host) sendHeaders = emptyMap()
+                    target = next.toString()
                 }
                 else -> {
                     conn.disconnect()
@@ -49,7 +55,7 @@ class UrlConnectionFetcher(
         }
     }
 
-    private fun connect(target: String): HttpURLConnection {
+    private fun connect(target: String, headers: Map<String, String>): HttpURLConnection {
         val conn = try {
             URL(target).openConnection() as HttpURLConnection
         } catch (e: ClassCastException) {
@@ -63,6 +69,7 @@ class UrlConnectionFetcher(
         conn.setRequestProperty("User-Agent", userAgent)
         conn.setRequestProperty("Accept-Encoding", "gzip")
         conn.setRequestProperty("Accept", "*/*")
+        headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
         return conn
     }
 

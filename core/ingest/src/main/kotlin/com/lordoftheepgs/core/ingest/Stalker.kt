@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
 import java.io.InputStream
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.time.Instant
 
@@ -87,7 +88,7 @@ object StalkerJson {
     }
 
     fun token(text: String): String =
-        ((js(text) as? JsonObject)?.str("token"))?.takeIf { it.isNotBlank() } ?: throw IOException("Portal did not return a token")
+        ((js(text) as? JsonObject)?.str("token"))?.takeIf { it.isNotBlank() } ?: throw LoginRejected("Portal did not return a token")
 
     fun profile(text: String): StalkerProfile {
         val o = js(text) as? JsonObject ?: return StalkerProfile(null, null, null, emptyMap())
@@ -217,5 +218,63 @@ object StalkerMapper {
                 catchup = days.takeIf { it > 0 }?.let(::CatchupCapability),
             )
         }
+    }
+}
+
+/** The placeholder stream URL a Stalker channel carries until play time: `stalker://<sourceId>/<urlencoded cmd>`. */
+object StalkerLinks {
+    private const val PREFIX = "stalker://"
+
+    fun isStalker(url: String): Boolean = url.startsWith(PREFIX, ignoreCase = true)
+
+    fun placeholder(sourceId: String, cmd: String): String =
+        PREFIX + URLEncoder.encode(sourceId, "UTF-8") + "/" + URLEncoder.encode(cmd, "UTF-8")
+
+    /** Source id and cmd, or null when [url] is not a well-formed placeholder. */
+    fun parse(url: String): Pair<String, String>? {
+        if (!isStalker(url)) return null
+        val rest = url.substring(PREFIX.length)
+        val slash = rest.indexOf('/')
+        if (slash <= 0 || slash == rest.length - 1) return null
+        return try {
+            URLDecoder.decode(rest.substring(0, slash), "UTF-8") to URLDecoder.decode(rest.substring(slash + 1), "UTF-8")
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+}
+
+/**
+ * Turns a `stalker://` placeholder into a playable URL with `create_link`. Links are short-lived, so this runs
+ * at play time. A failed call refreshes the token once and retries. Other URLs pass through unchanged.
+ */
+class StalkerLinkResolver(private val http: HeaderHttpFetcher) {
+    private class Entry(val account: StalkerAccount, val client: StalkerClient)
+
+    private val clients = HashMap<String, Entry>()
+
+    fun handles(url: String): Boolean = StalkerLinks.isStalker(url)
+
+    /** The source a placeholder belongs to, so the caller can look up its [StalkerAccount]. */
+    fun sourceId(url: String): String? = StalkerLinks.parse(url)?.first
+
+    fun resolve(url: String, account: StalkerAccount): String {
+        if (!handles(url)) return url
+        val (sourceId, cmd) = StalkerLinks.parse(url) ?: throw IOException("Malformed stream link")
+        val client = clientFor(sourceId, account)
+        return synchronized(client) {
+            try {
+                client.createLink(cmd)
+            } catch (e: IOException) {
+                client.handshake() // the token may have expired
+                client.createLink(cmd)
+            }
+        }
+    }
+
+    private fun clientFor(sourceId: String, account: StalkerAccount): StalkerClient = synchronized(clients) {
+        val cached = clients[sourceId]
+        if (cached != null && cached.account.endpoint == account.endpoint && cached.account.mac == account.mac) return cached.client
+        StalkerClient(account, http).also { clients[sourceId] = Entry(account, it) }
     }
 }
