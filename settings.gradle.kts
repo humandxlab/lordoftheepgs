@@ -20,6 +20,7 @@ rootProject.name = "lordoftheepgs"
 include(":core:model")
 include(":core:testing")
 include(":core:ingest")
+include(":core:pairing")
 
 // Android modules: skipped when no Android SDK is present (set -PjvmOnly=true to force).
 val jvmOnly = providers.gradleProperty("jvmOnly").orNull == "true" ||
