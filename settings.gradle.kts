@@ -30,6 +30,7 @@ if (!jvmOnly) {
     include(":core:designsystem")
     include(":core:data")
     include(":feature:guide")
+    include(":feature:wizard")
     include(":feature:player")
     include(":feature:onboarding")
     include(":app")
