@@ -1,0 +1,92 @@
+package com.lordoftheepgs.core.ingest
+
+import java.io.BufferedInputStream
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.util.zip.GZIPInputStream
+
+/** A non-success HTTP answer. The message carries the status code only, never the URL. */
+class HttpStatusException(val code: Int) : IOException("HTTP $code")
+
+/**
+ * [HttpFetcher] over HttpURLConnection. Asks for gzip and unwraps it (also for plain .gz files),
+ * follows up to [MAX_REDIRECTS] redirects including http to https, and never puts a URL into an error.
+ */
+class UrlConnectionFetcher(
+    private val connectTimeoutMs: Int = 15_000,
+    private val readTimeoutMs: Int = 60_000,
+    private val userAgent: String = "Mozilla/5.0 (Linux; Android TV) LordOfTheEpgs",
+) : HttpFetcher {
+
+    override fun open(url: String): InputStream {
+        var target = url.trim()
+        var hops = 0
+        while (true) {
+            val conn = connect(target)
+            val code = try {
+                conn.responseCode
+            } catch (e: IOException) {
+                conn.disconnect()
+                throw e
+            }
+            when (code) {
+                in 200..299 -> return wrap(conn)
+                301, 302, 303, 307, 308 -> {
+                    val location = conn.getHeaderField("Location")
+                    conn.disconnect()
+                    if (location == null || ++hops > MAX_REDIRECTS) throw HttpStatusException(code)
+                    target = URI(target).resolve(location).toString()
+                }
+                else -> {
+                    conn.disconnect()
+                    throw HttpStatusException(code)
+                }
+            }
+        }
+    }
+
+    private fun connect(target: String): HttpURLConnection {
+        val conn = try {
+            URL(target).openConnection() as HttpURLConnection
+        } catch (e: ClassCastException) {
+            throw IOException("Only http and https links are supported")
+        } catch (e: java.net.MalformedURLException) {
+            throw IOException("Malformed link")
+        }
+        conn.connectTimeout = connectTimeoutMs
+        conn.readTimeout = readTimeoutMs
+        conn.instanceFollowRedirects = false
+        conn.setRequestProperty("User-Agent", userAgent)
+        conn.setRequestProperty("Accept-Encoding", "gzip")
+        conn.setRequestProperty("Accept", "*/*")
+        return conn
+    }
+
+    private fun wrap(conn: HttpURLConnection): InputStream {
+        val raw = BufferedInputStream(conn.inputStream, 64 * 1024)
+        val encoded = conn.contentEncoding?.equals("gzip", ignoreCase = true) == true
+        raw.mark(2)
+        val b0 = raw.read()
+        val b1 = raw.read()
+        raw.reset()
+        val gzipMagic = b0 == 0x1f && b1 == 0x8b
+        val body: InputStream = if (encoded || gzipMagic) GZIPInputStream(raw, 64 * 1024) else raw
+        return object : FilterInputStream(body) {
+            override fun close() {
+                try {
+                    super.close()
+                } finally {
+                    conn.disconnect()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val MAX_REDIRECTS = 5
+    }
+}

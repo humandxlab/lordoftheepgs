@@ -13,6 +13,9 @@ interface SourceDao {
     @Query("SELECT * FROM sources ORDER BY position")
     fun observeAll(): Flow<List<SourceEntity>>
 
+    @Query("SELECT * FROM sources ORDER BY position")
+    suspend fun all(): List<SourceEntity>
+
     @Query("SELECT * FROM sources WHERE id = :id")
     suspend fun get(id: String): SourceEntity?
 
@@ -21,7 +24,56 @@ interface SourceDao {
 
     @Query("DELETE FROM sources WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("SELECT sourceId, COUNT(*) AS count FROM channels GROUP BY sourceId")
+    fun observeChannelCounts(): Flow<List<SourceChannelCount>>
+
+    @Query("SELECT COUNT(*) FROM channels WHERE sourceId = :sourceId")
+    suspend fun channelCount(sourceId: String): Int
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM sources")
+    suspend fun nextPosition(): Int
+
+    @Query("DELETE FROM airings WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteAiringsOf(sourceId: String)
+
+    @Query("DELETE FROM coverage WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteCoverageOf(sourceId: String)
+
+    @Query("DELETE FROM favorites WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteFavoritesOf(sourceId: String)
+
+    @Query("DELETE FROM recents WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteRecentsOf(sourceId: String)
+
+    @Query("DELETE FROM epg_overrides WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteOverridesOf(sourceId: String)
+
+    @Query("DELETE FROM channel_groups WHERE channelId IN (SELECT id FROM channels WHERE sourceId = :sourceId)")
+    suspend fun deleteGroupsOf(sourceId: String)
+
+    @Query("DELETE FROM channels WHERE sourceId = :sourceId")
+    suspend fun deleteChannelsOf(sourceId: String)
+
+    @Query("DELETE FROM rules WHERE sourceId = :sourceId")
+    suspend fun deleteRulesOf(sourceId: String)
+
+    /** Removes a source and everything that hangs off it, atomically. Global rules stay. */
+    @Transaction
+    suspend fun purge(sourceId: String) {
+        deleteAiringsOf(sourceId)
+        deleteCoverageOf(sourceId)
+        deleteFavoritesOf(sourceId)
+        deleteRecentsOf(sourceId)
+        deleteOverridesOf(sourceId)
+        deleteGroupsOf(sourceId)
+        deleteChannelsOf(sourceId)
+        deleteRulesOf(sourceId)
+        delete(sourceId)
+    }
 }
+
+data class SourceChannelCount(val sourceId: String, val count: Int)
 
 @Dao
 interface ChannelDao {

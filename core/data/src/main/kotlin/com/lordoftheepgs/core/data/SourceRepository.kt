@@ -1,0 +1,183 @@
+package com.lordoftheepgs.core.data
+
+import androidx.room.withTransaction
+import com.lordoftheepgs.core.ingest.HttpFetcher
+import com.lordoftheepgs.core.ingest.LoginRejected
+import com.lordoftheepgs.core.ingest.SourceHealth
+import com.lordoftheepgs.core.ingest.SourceSetup
+import com.lordoftheepgs.core.ingest.SourceStatus
+import com.lordoftheepgs.core.ingest.XtreamAccount
+import com.lordoftheepgs.core.ingest.XtreamClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * What the user typed for a source. [secret] is the Xtream password. On update, null or blank keeps the
+ * stored one. An M3U link that carries a token or login is split: the plain part goes to Room, the full link to the vault.
+ */
+data class SourceDraft(
+    val kind: String,
+    val name: String,
+    val serverUrl: String,
+    val username: String? = null,
+    val secret: String? = null,
+    val epgUrls: List<String> = emptyList(),
+    val serverTimezone: String? = null,
+)
+
+/** One row of the sources list. Holds no secrets, and [host] has no path or query. */
+data class SourceSummary(
+    val id: String,
+    val kind: String,
+    val name: String,
+    val host: String,
+    val channelCount: Int,
+    val lastSyncEpochSec: Long?,
+    val status: SourceStatus,
+    /** A [com.lordoftheepgs.core.ingest.SyncFailure] code from the last attempt, or null. */
+    val lastError: String?,
+)
+
+enum class VerifyResult { Ok, LoginRejected, Unreachable, Invalid }
+
+class SourceRepository(
+    private val db: GuideDatabase,
+    private val vault: CredentialVault,
+    private val fetcher: HttpFetcher,
+    private val now: () -> Instant = Instant::now,
+) {
+    fun observeSources(): Flow<List<SourceSummary>> =
+        combine(db.sources().observeAll(), db.sources().observeChannelCounts()) { sources, counts ->
+            val byId = counts.associate { it.sourceId to it.count }
+            val at = now()
+            sources.map { s ->
+                SourceSummary(
+                    id = s.id,
+                    kind = s.kind,
+                    name = s.name,
+                    host = SourceSetup.displayHost(s.serverUrl),
+                    channelCount = byId[s.id] ?: 0,
+                    lastSyncEpochSec = s.lastSyncEpochSec,
+                    status = s.health().status(at),
+                    lastError = s.lastError,
+                )
+            }
+        }
+
+    /** Saves a new source and returns its id. Throws [IllegalArgumentException] for incomplete input. */
+    suspend fun add(draft: SourceDraft): String {
+        validate(draft, requireSecret = true)
+        val id = UUID.randomUUID().toString()
+        val where = SourceSetup.storedLocation(draft.kind, draft.serverUrl)
+        val secret = if (draft.kind == SourceSetup.KIND_XTREAM) draft.secret else where.secretLink
+        if (secret != null) vault.put(id, secret)
+        try {
+            db.sources().upsert(
+                SourceEntity(
+                    id = id,
+                    kind = draft.kind,
+                    name = draft.name.trim(),
+                    serverUrl = where.serverUrl,
+                    username = draft.username?.trim()?.takeIf { it.isNotEmpty() },
+                    epgUrls = SourceSetup.encodeEpgUrls(draft.epgUrls),
+                    serverTimezone = draft.serverTimezone,
+                    position = db.sources().nextPosition(),
+                    lastSyncEpochSec = null,
+                ),
+            )
+        } catch (e: Exception) {
+            vault.remove(id)
+            throw e
+        }
+        return id
+    }
+
+    /** Changes a source's fields. Sync bookkeeping is kept, except a login failure is cleared so the next sync retries. */
+    suspend fun update(id: String, draft: SourceDraft) {
+        val existing = db.sources().get(id) ?: throw IllegalArgumentException("Unknown source")
+        require(draft.kind == existing.kind) { "A source's type can't be changed" }
+        validate(draft, requireSecret = false)
+        val where = SourceSetup.storedLocation(draft.kind, draft.serverUrl)
+        if (draft.kind == SourceSetup.KIND_XTREAM) {
+            draft.secret?.takeIf { it.isNotBlank() }?.let { vault.put(id, it) }
+        } else if (where.secretLink != null) {
+            vault.put(id, where.secretLink)
+        } else if (where.serverUrl != existing.serverUrl) {
+            vault.remove(id) // a different plain link: the old tokenised one no longer applies
+        }
+        val health = existing.health()
+        db.sources().upsert(
+            existing.copy(
+                name = draft.name.trim(),
+                serverUrl = where.serverUrl,
+                username = draft.username?.trim()?.takeIf { it.isNotEmpty() },
+                epgUrls = SourceSetup.encodeEpgUrls(draft.epgUrls),
+                serverTimezone = draft.serverTimezone ?: existing.serverTimezone,
+                lastError = if (health.lastError == "login_rejected") null else existing.lastError,
+            ),
+        )
+    }
+
+    /** Deletes the source, its lineup, guide data, rules and credentials. */
+    suspend fun remove(id: String) {
+        db.withTransaction { db.sources().purge(id) }
+        vault.remove(id)
+    }
+
+    /** Checks a draft against the provider without saving anything. */
+    suspend fun verify(draft: SourceDraft): VerifyResult = withContext(Dispatchers.IO) {
+        try {
+            validate(draft, requireSecret = true)
+        } catch (e: IllegalArgumentException) {
+            return@withContext VerifyResult.Invalid
+        }
+        try {
+            if (draft.kind == SourceSetup.KIND_XTREAM) {
+                val account = XtreamAccount(draft.serverUrl, draft.username.orEmpty().trim(), draft.secret.orEmpty())
+                if (XtreamClient(account, fetcher).login().authenticated) VerifyResult.Ok else VerifyResult.LoginRejected
+            } else {
+                val head = fetcher.open(draft.serverUrl.trim()).use { s ->
+                    val buf = ByteArray(4096)
+                    String(buf, 0, maxOf(0, s.read(buf)), Charsets.UTF_8)
+                }
+                if (head.contains("#EXT")) VerifyResult.Ok else VerifyResult.Invalid
+            }
+        } catch (e: LoginRejected) {
+            VerifyResult.LoginRejected
+        } catch (e: java.io.IOException) {
+            VerifyResult.Unreachable
+        } catch (e: Exception) {
+            VerifyResult.Invalid
+        }
+    }
+
+    private fun validate(draft: SourceDraft, requireSecret: Boolean) {
+        require(SourceSetup.isSupportedKind(draft.kind)) { "Unsupported source type" }
+        require(draft.name.isNotBlank()) { "Name is missing" }
+        require(draft.serverUrl.isNotBlank()) { "Address is missing" }
+        if (draft.kind == SourceSetup.KIND_XTREAM) {
+            require(!draft.username.isNullOrBlank()) { "Username is missing" }
+            if (requireSecret) require(!draft.secret.isNullOrBlank()) { "Password is missing" }
+        }
+    }
+}
+
+internal fun SourceEntity.health() = SourceHealth(
+    lastSyncEpochSec = lastSyncEpochSec,
+    lastAttemptEpochSec = lastAttemptEpochSec,
+    lastGuideOkEpochSec = lastGuideOkEpochSec,
+    lastError = lastError,
+    consecutiveFailures = consecutiveFailures,
+)
+
+internal fun SourceEntity.withHealth(h: SourceHealth) = copy(
+    lastSyncEpochSec = h.lastSyncEpochSec,
+    lastAttemptEpochSec = h.lastAttemptEpochSec,
+    lastGuideOkEpochSec = h.lastGuideOkEpochSec,
+    lastError = h.lastError,
+    consecutiveFailures = h.consecutiveFailures,
+)

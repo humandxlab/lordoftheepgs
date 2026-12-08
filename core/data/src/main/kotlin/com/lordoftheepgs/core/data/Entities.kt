@@ -1,5 +1,6 @@
 package com.lordoftheepgs.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -18,6 +19,13 @@ data class SourceEntity(
     val serverTimezone: String?,
     val position: Int,
     val lastSyncEpochSec: Long?,
+    /** Last attempt, successful or not: drives retry backoff. */
+    val lastAttemptEpochSec: Long? = null,
+    /** Last time any guide could be read. A lineup-only sync does not move it. */
+    val lastGuideOkEpochSec: Long? = null,
+    /** A [com.lordoftheepgs.core.ingest.SyncFailure] code, never a message or URL. Null after a good sync. */
+    val lastError: String? = null,
+    @ColumnInfo(defaultValue = "0") val consecutiveFailures: Int = 0,
 )
 
 @Entity(
