@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>EPG tool: tidy your TV guide in your browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E0A16;--surface:#1C1529;--surface2:#271C3A;--accent:#A78BFA;--primary:#7C3AED;--text:#F1EDF7;--muted:#B3A9C4;--error:#C0352A;--line:#3A2D52}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px 16px 64px}
+h1{font-size:1.75rem;line-height:1.2;margin:24px 0 8px}
+h2{font-size:1.25rem;margin:0 0 12px;color:var(--text)}
+h3{font-size:1rem;margin:20px 0 8px;color:var(--accent)}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 16px;margin:20px 0}
+label{display:block;margin:12px 0 4px;color:var(--muted)}
+input[type=text],input[type=password]{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--primary);background:var(--primary);color:#fff;font:inherit;font-weight:500;cursor:pointer;text-decoration:none;margin:4px 8px 4px 0}
+button.secondary,.btn.secondary{background:transparent;color:var(--accent);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.link-out{word-break:break-all;display:block;margin-top:12px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.drop{border:2px dashed var(--accent);border-radius:12px;padding:20px 16px;text-align:center;background:var(--bg);margin-bottom:12px}
+.drop.over{background:var(--surface2)}
+.drop strong{display:block;margin-bottom:6px}
+.status{min-height:1.5em;margin:8px 0;color:var(--accent)}
+.status.err,.err{color:#fff;background:var(--error);padding:8px 12px;border-radius:8px}
+.notice{border-left:4px solid var(--accent);padding:8px 12px;background:var(--bg);border-radius:4px;margin:8px 0}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.counts li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.counts b{display:block;font-size:1.5rem;color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;max-height:420px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;background:var(--surface2);color:var(--text);font-weight:500}
+td label{margin:0;display:flex;align-items:center;min-height:44px;min-width:44px;color:var(--text)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--primary);margin:0 10px 0 0}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:.875rem;white-space:nowrap}
+.tag.same{background:var(--primary);color:#fff;border-color:var(--primary)}
+.arrow{color:var(--accent)}
+ul.plain{margin:0;padding-left:20px}
+textarea{width:100%;min-height:120px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.hidden{display:none}
+@media (max-width:480px){main{padding:8px 8px 48px}section{padding:16px 12px}h1{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>EPG tool</h1>
+<p class="muted">Tidy your TV guide before you use it. Everything happens in this browser tab. No file is uploaded anywhere.</p>
+
+<section aria-labelledby="h-get">
+<h2 id="h-get">1. Get your guide file</h2>
+<p>Enter your provider details and we will build the guide link. You open it yourself and save the file it gives you.</p>
+<form id="getForm" autocomplete="off" onsubmit="return false">
+<label for="srv">Server</label>
+<input id="srv" type="text" autocomplete="off" placeholder="provider.example.com:8080" inputmode="url" autocapitalize="off" spellcheck="false">
+<label for="usr">Username</label>
+<input id="usr" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+<label for="pwd">Password</label>
+<input id="pwd" type="password" autocomplete="off">
+<button type="button" id="buildLink">Build my guide link</button>
+</form>
+<p class="muted">Your login stays in this browser. Nothing is sent to us.</p>
+<div id="linkOut" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-drop">
+<h2 id="h-drop">2. Drop your files</h2>
+<div class="drop" id="dropGuide">
+<strong>Guide file (.xml, .xml.gz or .gz)</strong>
+<span class="muted">Drag it here or</span>
+<label class="btn secondary" for="fileGuide" style="margin:6px 0 0 6px;color:var(--accent)">Choose a guide file</label>
+<input id="fileGuide" type="file" accept=".xml,.gz,.xmltv,application/xml,text/xml,application/gzip" class="hidden">
+</div>
+<div class="drop" id="dropM3u">
+<strong>Playlist (.m3u or .m3u8), optional</strong>
+<span class="muted">Drag it here or</span>
+<label class="btn secondary" for="fileM3u" style="margin:6px 0 0 6px;color:var(--accent)">Choose a playlist</label>
+<input id="fileM3u" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain" class="hidden">
+</div>
+<div id="loadStatus" class="status" role="status" aria-live="polite"></div>
+<div class="notice hidden" id="stripNotice"></div>
+<button type="button" class="secondary" id="sampleBtn">Try with sample files</button>
+<button type="button" class="secondary" id="resetBtn">Start over</button>
+</section>
+
+<section aria-labelledby="h-review" id="reviewSec" class="hidden">
+<h2 id="h-review">3. Review</h2>
+<ul class="counts" id="counts"></ul>
+<h3>Suggested matches</h3>
+<p class="muted">Nothing is applied unless you tick it.</p>
+<div id="sugWrap"></div>
+<h3>Unmatched playlist channels</h3>
+<div id="unmatched"></div>
+<h3>Cleaned names preview</h3>
+<div id="cleanPrev"></div>
+</section>
+
+<section aria-labelledby="h-dl" id="dlSec" class="hidden">
+<h2 id="h-dl">4. Download</h2>
+<p>The cleaned guide uses your ticked matches, cleaned names, and drops overlapping programmes (the earlier one stays).</p>
+<div id="dlLinks"></div>
+<h3>Rules file</h3>
+<textarea id="rulesBox" readonly aria-label="Rules JSON"></textarea>
+<button type="button" id="copyBtn">Copy rules JSON</button>
+<span id="copyMsg" class="status" role="status" aria-live="polite"></span>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- Ported from EpgMatcher.kt / Rules.kt ---- */
+const QUALITY_N=/\b(uhd|fhd|hd|sd|4k|8k|hevc|h\.?265|h\.?264|50fps|60fps|backup|raw)\b/gi;
+const PREFIX_N=/^\s*[a-z]{2,3}\s*[|:\-]\s*/i;
+const BRACKETS=/[\[(][^\])]*[\])]/g;
+function normalise(name){
+  return name.replace(PREFIX_N,'').replace(BRACKETS,' ').replace(QUALITY_N,' ')
+    .replace(/\+1/g,' plus1 ').toLowerCase().replace(/[^a-z0-9 ]/g,' ')
+    .split(' ').filter(x=>x.trim()).join(' ');
+}
+const PREFIX_C=/^\s*[A-Z]{2,3}\s*[|:]\s*/;
+const QUALITY_C=/\s*[\[(]?\b(UHD|FHD|HD|SD|4K|8K|HEVC|H\.?265|50FPS|60FPS)\b[\])]?/gi;
+function cleanName(name){
+  const n=name.replace(PREFIX_C,'').replace(QUALITY_C,'').replace(/\s{2,}/g,' ').trim();
+  return n||name.trim();
+}
+function jaccard(a,b){
+  if(!a.size||!b.size)return 0;
+  let i=0;for(const x of a)if(b.has(x))i++;
+  return i/(a.size+b.size-i);
+}
+
+/* ---- XMLTV time (Xmltv.kt parseTime) ---- */
+function parseTime(raw){
+  if(!raw||!raw.trim())return null;
+  const parts=raw.trim().split(/\s+/);
+  const m=/^\d+/.exec(parts[0]);const digits=m?m[0]:'';
+  let d;
+  if(digits.length===14)d=digits;else if(digits.length===12)d=digits+'00';else return null;
+  let off=0;
+  const ot=parts[1]||parts[0].slice(digits.length).trim()||null;
+  if(ot){const o=/^([+-])(\d{2}):?(\d{2})$/.exec(ot);if(!o)return null;off=(o[1]==='-'?-1:1)*(+o[2]*60+ +o[3]);}
+  const t=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+d.slice(8,10),+d.slice(10,12),+d.slice(12,14));
+  return isNaN(t)?null:t-off*60000;
+}
+
+/* ---- M3U (M3u.kt), keeps no stream URLs ---- */
+const ATTR=/([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"/g;
+function attrs(line){const o={};let m;ATTR.lastIndex=0;while((m=ATTR.exec(line)))o[m[1].toLowerCase()]=m[2];return o;}
+function displayName(info){let q=false;for(let i=0;i<info.length;i++){const c=info[i];if(c==='"')q=!q;else if(c===','&&!q)return info.slice(i+1);}return '';}
+function parseM3u(text){
+  const out=[];let info=null,grp=null,dropped=0;
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim().replace(/^﻿/,'');
+    if(!line)continue;
+    const u=line.toUpperCase();
+    if(u.startsWith('#EXTM3U'))continue;
+    if(u.startsWith('#EXTINF')){info=line;grp=null;}
+    else if(u.startsWith('#EXTGRP:'))grp=line.slice(8).trim();
+    else if(line[0]==='#')continue;
+    else{ // a stream URL: counted, never kept
+      if(info){
+        const a=attrs(info);
+        const name=(displayName(info)||a['tvg-name']||'').trim()||'(unnamed)';
+        const groups=((a['group-title']||'').split(';').concat(grp?[grp]:[])).map(s=>s.trim()).filter(Boolean);
+        out.push({name,tvgId:(a['tvg-id']||'').trim()||null,tvgName:(a['tvg-name']||'').trim()||null,logo:(a['tvg-logo']||'').trim()||null,group:[...new Set(groups)].join('; ')});
+        dropped++;
+      }
+      info=null;grp=null;
+    }
+  }
+  return {entries:out,urlsRemoved:dropped};
+}
+
+/* ---- State ---- */
+let guide=null;   // {doc,channels:[{id,names,el}],progs:[{el,ch,s,e}],skipped}
+let playlist=null;// {entries,urlsRemoved}
+let report=null;  // {exact:Map,sugs:Map,unmatched:[]}
+const accepted=new Map(); // playlist index -> xmltv id
+const status=(t,err)=>{const s=$('loadStatus');s.textContent=t;s.className='status'+(err?' err':'');};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+
+/* ---- Step 1 ---- */
+function normServer(s){
+  s=s.trim();if(!s)return '';
+  if(!/^https?:\/\//i.test(s))s='http://'+s;
+  s=s.split('/player_api.php')[0].split('/get.php')[0].replace(/\/+$/,'');
+  return s;
+}
+$('buildLink').addEventListener('click',()=>{
+  const out=$('linkOut');
+  const server=normServer($('srv').value),u=$('usr').value.trim(),p=$('pwd').value;
+  if(!server||!u||!p){out.innerHTML='<p class="err">Fill in the server, username and password first.</p>';return;}
+  const url=server+'/xmltv.php?username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p);
+  out.innerHTML='<p>Open this link yourself. Your browser will show or save the guide. If it shows text, save the page as an .xml file. Then drop that file below.</p><a class="link-out" id="theLink" target="_blank" rel="noopener noreferrer"></a><p class="muted">If the link does not load from a secure page, copy it into a new tab by hand.</p>';
+  const a=$('theLink');a.href=url;a.textContent=url;
+});
+
+/* ---- Step 2 ---- */
+async function readText(file,label){
+  const head=new Uint8Array(await file.slice(0,2).arrayBuffer());
+  const gz=head[0]===0x1f&&head[1]===0x8b;
+  if(!gz)return await file.text();
+  if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot open .gz files. Unzip the file first, or use a current Chrome, Edge, Firefox or Safari.');
+  status('Unpacking '+label+'...');
+  const stream=file.stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).text();
+}
+async function loadGuideFile(file){
+  try{
+    status('Reading '+file.name+' ('+(file.size/1048576).toFixed(1)+' MB)...');await tick();
+    const text=await readText(file,file.name);
+    await loadGuideText(text);
+  }catch(e){guide=null;status(e.message||'Could not read that guide file.',true);}
+}
+async function loadGuideText(text){
+  status('Reading the guide. Big files can take a while...');await tick();
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length||!doc.documentElement||doc.documentElement.nodeName!=='tv')
+    throw new Error('That does not look like an XMLTV guide file.');
+  status('Counting channels and programmes...');await tick();
+  const channels=[];
+  for(const el of doc.documentElement.children){
+    if(el.nodeName!=='channel')continue;
+    const id=(el.getAttribute('id')||'').trim();if(!id)continue;
+    const names=[...el.children].filter(c=>c.nodeName==='display-name').map(c=>c.textContent.trim()).filter(Boolean);
+    channels.push({id,names,el});
+  }
+  const progs=[];let skipped=0,n=0;
+  for(const el of doc.documentElement.children){
+    if(el.nodeName!=='programme')continue;
+    const ch=(el.getAttribute('channel')||'').trim();
+    const s=parseTime(el.getAttribute('start'));let e=parseTime(el.getAttribute('stop'));
+    const hasTitle=[...el.children].some(c=>c.nodeName==='title'&&c.textContent.trim());
+    if(!ch||s==null||!hasTitle||(e!=null&&e<=s)){skipped++;continue;}
+    progs.push({el,ch,s,e});
+    if(++n%20000===0){status('Reading programmes: '+n.toLocaleString()+'...');await tick();}
+  }
+  guide={doc,channels,progs,skipped};
+  status('Guide loaded: '+channels.length.toLocaleString()+' channels, '+progs.length.toLocaleString()+' programmes.');
+  refresh();
+}
+async function loadM3uFile(file){
+  try{
+    status('Reading '+file.name+'...');await tick();
+    const text=await file.text();
+    loadM3uText(text);
+  }catch(e){playlist=null;status(e.message||'Could not read that playlist.',true);}
+}
+function loadM3uText(text){
+  const p=parseM3u(text);
+  if(!p.entries.length)throw new Error('No channels found in that playlist.');
+  playlist=p;
+  const n=$('stripNotice');
+  n.textContent='Stream links were removed as the playlist loaded ('+p.urlsRemoved.toLocaleString()+'). Only names, tvg-id, tvg-name, tvg-logo and group-title are kept, so your login is not held here.';
+  n.classList.remove('hidden');
+  status('Playlist loaded: '+p.entries.length.toLocaleString()+' channels.');
+  refresh();
+}
+function wireDrop(zone,input,handler){
+  input.addEventListener('change',()=>{if(input.files[0])handler(input.files[0]);input.value='';});
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('over');}));
+  zone.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)handler(f);});
+}
+wireDrop($('dropGuide'),$('fileGuide'),loadGuideFile);
+wireDrop($('dropM3u'),$('fileM3u'),loadM3uFile);
+$('resetBtn').addEventListener('click',()=>{guide=null;playlist=null;report=null;accepted.clear();$('stripNotice').classList.add('hidden');status('');$('reviewSec').classList.add('hidden');$('dlSec').classList.add('hidden');});
+
+/* ---- Matching (EpgMatcher.match) ---- */
+function runMatch(){
+  const ids=new Map();guide.channels.forEach(g=>ids.set(g.id.toLowerCase(),g));
+  const exact=new Map(),rest=[];
+  playlist.entries.forEach((c,i)=>{
+    const hit=c.tvgId?ids.get(c.tvgId.toLowerCase()):null;
+    if(hit)exact.set(i,hit.id);else rest.push(i);
+  });
+  const index=[];
+  guide.channels.forEach(g=>(g.names.length?g.names:[g.id]).forEach(n=>index.push({g,n,norm:normalise(n),set:new Set(normalise(n).split(' ').filter(Boolean))})));
+  const sugs=new Map(),unmatched=[];
+  for(const i of rest){
+    const key=normalise(playlist.entries[i].name);
+    const tokens=new Set(key.split(' ').filter(Boolean));
+    const found=[];
+    for(const x of index){
+      if(x.norm===key&&key)found.push({id:x.g.id,name:x.n,ev:'Same name',score:1});
+      else{const sc=jaccard(tokens,x.set);if(sc>=0.5)found.push({id:x.g.id,name:x.n,ev:'Similar name',score:sc});}
+    }
+    found.sort((a,b)=>b.score-a.score);
+    const seen=new Set(),top=[];
+    for(const f of found){if(!seen.has(f.id)){seen.add(f.id);top.push(f);}if(top.length===3)break;}
+    if(top.length)sugs.set(i,top);else unmatched.push(i);
+  }
+  return {exact,sugs,unmatched};
+}
+
+/* ---- Overlaps ---- */
+function finalId(ch){
+  const low=ch.toLowerCase();
+  if(report&&report.exactById.has(low))return report.exactById.get(low);
+  if(report&&report.acceptedById.has(ch))return report.acceptedById.get(ch);
+  return ch;
+}
+function planDrops(){
+  // returns Set of programmes to drop; per final channel, sorted by start, earlier wins
+  const by=new Map();
+  for(const p of guide.progs){const k=finalId(p.ch);if(!by.has(k))by.set(k,[]);by.get(k).push(p);}
+  const drop=new Set();
+  for(const list of by.values()){
+    list.sort((a,b)=>a.s-b.s);
+    let end=-Infinity;
+    for(let i=0;i<list.length;i++){
+      const p=list[i];
+      const pe=p.e!=null?p.e:(list[i+1]?list[i+1].s:p.s);
+      if(p.s<end){drop.add(p);continue;}
+      end=Math.max(end,pe);
+    }
+  }
+  return drop;
+}
+
+/* ---- Review ---- */
+function rebuildMaps(){
+  report.exactById=new Map();
+  report.exact.forEach((xid,i)=>{report.exactById.set(xid.toLowerCase(),playlist.entries[i].tvgId);});
+  report.acceptedById=new Map();
+  accepted.forEach((xid,i)=>{const t=playlist.entries[i].tvgId;if(t)report.acceptedById.set(xid,t);});
+}
+function refresh(){
+  if(!guide){return;}
+  if(playlist){report=runMatch();accepted.clear();}
+  else report={exact:new Map(),sugs:new Map(),unmatched:[]};
+  rebuildMaps();
+  render();
+}
+function render(){
+  rebuildMaps();
+  const now=Date.now(),horizon=now+864e5;
+  const covered=new Set();
+  for(const p of guide.progs){const e=p.e!=null?p.e:p.s;if(p.s<horizon&&e>now)covered.add(p.ch);}
+  const noList=guide.channels.filter(g=>!covered.has(g.id)).length;
+  const drops=planDrops();
+  const sugCount=report.sugs.size;
+  const items=[
+    ['Guide channels',guide.channels.length],['Programmes',guide.progs.length],
+    ['Playlist channels',playlist?playlist.entries.length:'none loaded'],
+    ['Exact matches',report.exact.size],['Suggested matches',sugCount],['Unmatched',report.unmatched.length],
+    ['Guide channels with no listings in the next 24 hours',noList],['Overlaps found',drops.size]
+  ];
+  $('counts').innerHTML=items.map(([k,v])=>'<li><b>'+(typeof v==='number'?v.toLocaleString():esc(v))+'</b>'+esc(k)+'</li>').join('');
+  // suggestions
+  if(!playlist)$('sugWrap').innerHTML='<p class="muted">Add a playlist to see matches. You can still download a cleaned guide.</p>';
+  else if(!sugCount)$('sugWrap').innerHTML='<p class="muted">No suggestions. Every playlist channel was either matched exactly or has no close name in the guide.</p>';
+  else{
+    let h='<button type="button" class="secondary" id="tickSame">Tick all "Same name" matches</button><div class="tablewrap"><table><thead><tr><th>Use</th><th>Playlist channel</th><th>Guide channel</th><th>Why</th></tr></thead><tbody>';
+    report.sugs.forEach((list,i)=>list.forEach((s,k)=>{
+      const cb='sg-'+i+'-'+k;
+      h+='<tr><td><label for="'+cb+'"><input type="checkbox" id="'+cb+'" data-i="'+i+'" data-id="'+esc(s.id)+'" aria-label="Use '+esc(s.name)+' for '+esc(playlist.entries[i].name)+'"></label></td><td>'+esc(playlist.entries[i].name)+'</td><td>'+esc(s.name)+' <span class="muted">('+esc(s.id)+')</span></td><td><span class="tag '+(s.ev==='Same name'?'same':'')+'">'+s.ev+'</span></td></tr>';
+    }));
+    $('sugWrap').innerHTML=h+'</tbody></table></div>';
+    $('sugWrap').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',onTick));
+    $('tickSame').addEventListener('click',()=>{
+      $('sugWrap').querySelectorAll('input[type=checkbox]').forEach(cb=>{
+        const s=report.sugs.get(+cb.dataset.i).find(x=>x.id===cb.dataset.id);
+        if(s.ev==='Same name'&&!accepted.has(+cb.dataset.i)){cb.checked=true;accepted.set(+cb.dataset.i,cb.dataset.id);}
+      });
+      afterTick();
+    });
+  }
+  // unmatched
+  $('unmatched').innerHTML=!playlist?'<p class="muted">No playlist loaded.</p>':report.unmatched.length?'<ul class="plain">'+report.unmatched.slice(0,300).map(i=>'<li>'+esc(playlist.entries[i].name)+'</li>').join('')+(report.unmatched.length>300?'<li class="muted">and '+(report.unmatched.length-300)+' more</li>':'')+'</ul>':'<p class="muted">Nothing left unmatched.</p>';
+  // cleaned names
+  const names=[];
+  const src=playlist?playlist.entries.map(e=>e.name):guide.channels.map(g=>g.names[0]||g.id);
+  src.forEach(n=>{const c=cleanName(n);if(c!==n)names.push([n,c]);});
+  $('cleanPrev').innerHTML=names.length?'<div class="tablewrap"><table><thead><tr><th>Original</th><th></th><th>Cleaned</th></tr></thead><tbody>'+names.slice(0,300).map(([a,b])=>'<tr><td>'+esc(a)+'</td><td class="arrow" aria-label="becomes">&rarr;</td><td>'+esc(b)+'</td></tr>').join('')+'</tbody></table></div>'+(names.length>300?'<p class="muted">Showing 300 of '+names.length+'.</p>':''):'<p class="muted">No names needed cleaning.</p>';
+  $('reviewSec').classList.remove('hidden');
+  buildDownloads(drops);
+}
+function onTick(e){
+  const cb=e.target,i=+cb.dataset.i;
+  if(cb.checked){
+    $('sugWrap').querySelectorAll('input[data-i="'+i+'"]').forEach(o=>{if(o!==cb)o.checked=false;});
+    accepted.set(i,cb.dataset.id);
+  }else accepted.delete(i);
+  afterTick();
+}
+function afterTick(){rebuildMaps();updateCountsOnly();}
+function updateCountsOnly(){
+  // refresh counts and downloads without rebuilding the table (keeps ticks)
+  const sc=$('sugWrap').scrollTop;
+  const checked=[...$('sugWrap').querySelectorAll('input:checked')].map(c=>c.id);
+  const keep=document.activeElement&&document.activeElement.id;
+  const y=window.scrollY;
+  render();
+  checked.forEach(id=>{const c=$(id);if(c)c.checked=true;});
+  if(keep&&$(keep))$(keep).focus({preventScroll:true});
+  window.scrollTo(0,y);
+}
+
+/* ---- Download ---- */
+let urls=[];
+function buildDownloads(drops){
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  const doc=guide.doc;
+  // work on a clone so repeated ticks never compound
+  const clone=doc.cloneNode(true);
+  const srcChannels=[...doc.documentElement.children].filter(e=>e.nodeName==='channel');
+  const srcProgs=[...doc.documentElement.children].filter(e=>e.nodeName==='programme');
+  const cch=[...clone.documentElement.children].filter(e=>e.nodeName==='channel');
+  const cpr=[...clone.documentElement.children].filter(e=>e.nodeName==='programme');
+  const chanMap=new Map(srcChannels.map((e,i)=>[e,cch[i]]));
+  const progMap=new Map(srcProgs.map((e,i)=>[e,cpr[i]]));
+  for(const g of guide.channels){
+    const el=chanMap.get(g.el);if(!el)continue;
+    el.setAttribute('id',finalId(g.id));
+    [...el.children].filter(c=>c.nodeName==='display-name').forEach(c=>{c.textContent=cleanName(c.textContent);});
+  }
+  for(const p of guide.progs){
+    const el=progMap.get(p.el);if(!el)continue;
+    if(drops.has(p)){el.parentNode.removeChild(el);continue;}
+    el.setAttribute('channel',finalId(p.ch));
+  }
+  const xml=new XMLSerializer().serializeToString(clone);
+  const xmlBlob=new Blob([xml.startsWith('<?xml')?xml:'<?xml version="1.0" encoding="UTF-8"?>\n'+xml],{type:'application/xml'});
+  const overrides={};
+  accepted.forEach((xid,i)=>{const e=playlist.entries[i];overrides[e.tvgId||e.name]=xid;});
+  const rules={format:'lotepg-rules',v:1,overrides,cleanNames:true};
+  const json=JSON.stringify(rules,null,2);
+  const jBlob=new Blob([json],{type:'application/json'});
+  const ux=URL.createObjectURL(xmlBlob),uj=URL.createObjectURL(jBlob);urls.push(ux,uj);
+  $('dlLinks').innerHTML='<a class="btn" id="dlXml" href="'+ux+'" download="guide-cleaned.xml">Download cleaned guide (.xml)</a><a class="btn secondary" id="dlJson" href="'+uj+'" download="lotepg-rules.json">Download rules (.json)</a><p class="muted">'+accepted.size+' match'+(accepted.size===1?'':'es')+' applied, '+drops.size.toLocaleString()+' overlapping programme'+(drops.size===1?'':'s')+' dropped.</p>';
+  $('rulesBox').value=json;
+  $('dlSec').classList.remove('hidden');
+}
+$('copyBtn').addEventListener('click',async()=>{
+  const t=$('rulesBox').value,m=$('copyMsg');
+  try{await navigator.clipboard.writeText(t);m.textContent='Copied.';m.className='status';}
+  catch(e){
+    const b=$('rulesBox');b.focus();b.select();
+    try{document.execCommand('copy');m.textContent='Copied.';m.className='status';}
+    catch(e2){m.textContent='Could not copy. Select the text above and copy it by hand.';m.className='status err';}
+  }
+});
+
+/* ---- Sample ---- */
+const stamp=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,'0');return d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+p(d.getUTCHours())+p(d.getUTCMinutes())+p(d.getUTCSeconds())+' +0000';};
+function sampleGuide(){
+  const base=Math.floor(Date.now()/36e5)*36e5-36e5; // an hour ago, on the hour
+  const chans=[['north.one','Northlight One'],['north.two','Northlight Two'],['harbor.news','Harbor News'],['harbor.news.west','Harbor News West'],['cinema.vale','Vale Cinema'],['kids.pip','Pip Kids'],['sports.ridge','Ridge Sports 1'],['empty.chan','Quiet Channel']];
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="sample">\n';
+  chans.forEach(([id,n])=>{x+='<channel id="'+id+'"><display-name>'+n+'</display-name></channel>\n';});
+  const titles={'north.one':['Morning Hills','Garden Hour','Evening Bulletin','Quiz Night'],'north.two':['Cooking Together','Old Films Club','Late Talk','Quiet Hours'],'harbor.news':['Harbor Today','Weather Watch','Business Tide','Harbor Tonight'],'harbor.news.west':['West Coast Update','Weather West','Market West','Late West'],'cinema.vale':['The Lantern Road','Paper Boats','Night Train North','Coastal Heist'],'kids.pip':['Pip and the Moon','Blocks','Story Cove','Dance Along'],'sports.ridge':['Ridge Live','Mountain Race','Match Replay','Sports Talk']};
+  for(const id in titles){
+    titles[id].forEach((t,i)=>{
+      const s=base+i*36e5*1.5,e=s+36e5*1.5;
+      x+='<programme start="'+stamp(s)+'" stop="'+stamp(e)+'" channel="'+id+'"><title>'+t+'</title><desc>Invented sample programme.</desc></programme>\n';
+    });
+  }
+  // a deliberate overlap on Vale Cinema
+  x+='<programme start="'+stamp(base+36e5*.5)+'" stop="'+stamp(base+36e5*1.2)+'" channel="cinema.vale"><title>Overlapping Rerun</title></programme>\n';
+  return x+'</tv>';
+}
+function sampleM3u(){
+  return '#EXTM3U\n'+
+  '#EXTINF:-1 tvg-id="north.one" tvg-name="UK | Northlight One HD" tvg-logo="http://logos.example/n1.png" group-title="Entertainment",UK | Northlight One HD\nhttp://sample.invalid:8080/live/demouser/demopass/1001.ts\n'+
+  '#EXTINF:-1 tvg-id="" tvg-name="Northlight Two FHD" group-title="Entertainment",US: Northlight Two FHD\nhttp://sample.invalid:8080/live/demouser/demopass/1002.ts\n'+
+  '#EXTINF:-1 tvg-id="harbor.news" group-title="News",Harbor News (HD)\nhttp://sample.invalid:8080/live/demouser/demopass/1003.ts\n'+
+  '#EXTINF:-1 tvg-id="" group-title="News",Harbor News West 4K\nhttp://sample.invalid:8080/live/demouser/demopass/1004.ts\n'+
+  '#EXTINF:-1 tvg-id="" group-title="Movies",Vale Cinemas\nhttp://sample.invalid:8080/live/demouser/demopass/1005.ts\n'+
+  '#EXTINF:-1 tvg-id="" group-title="Kids",Pip Kids +1\nhttp://sample.invalid:8080/live/demouser/demopass/1006.ts\n'+
+  '#EXTINF:-1 tvg-id="" group-title="Sports",Ridge Sports\nhttp://sample.invalid:8080/live/demouser/demopass/1007.ts\n'+
+  '#EXTINF:-1 tvg-id="" group-title="Misc",Zebra Shopping\nhttp://sample.invalid:8080/live/demouser/demopass/1008.ts\n';
+}
+$('sampleBtn').addEventListener('click',async()=>{
+  try{await loadGuideText(sampleGuide());loadM3uText(sampleM3u());status('Sample loaded: invented channels and programmes, plus a playlist with a made-up login link that was stripped.');}
+  catch(e){status(e.message,true);}
+});
+})();
+</script>
+</body>
+</html>
