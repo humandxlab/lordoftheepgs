@@ -105,7 +105,7 @@ class SourceRepository(
         if (draft.kind == SourceSetup.KIND_XTREAM) {
             draft.secret?.takeIf { it.isNotBlank() }?.let { vault.put(id, it) }
         } else if (where.secretLink != null) {
-            vault.put(id, where.secretLink)
+            vault.put(id, where.secretLink!!)
         } else if (where.serverUrl != existing.serverUrl) {
             vault.remove(id) // a different plain link: the old tokenised one no longer applies
         }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +48,7 @@ fun EpgWizardScreen(
 }
 
 @Composable
-private fun StepContent(
+private fun ColumnScope.StepContent(
     state: WizardUiState.Step,
     onAnswer: (String, Boolean) -> Unit,
     onSkip: () -> Unit,
@@ -107,7 +108,7 @@ private fun ProposalRow(row: WizardRowUi, onAnswer: (String, Boolean) -> Unit) {
 }
 
 @Composable
-private fun SummaryContent(state: WizardUiState.Summary, onBack: () -> Unit, onUndo: () -> Unit, onFinish: () -> Unit) {
+private fun ColumnScope.SummaryContent(state: WizardUiState.Summary, onBack: () -> Unit, onUndo: () -> Unit, onFinish: () -> Unit) {
     Text("Summary", fontSize = 28.sp, fontWeight = FontWeight.Bold)
     Text(
         "${state.accepted} change(s) accepted, ${state.report.total} channel change(s). Originals are kept and every change can be undone.",
