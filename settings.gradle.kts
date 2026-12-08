@@ -33,5 +33,6 @@ if (!jvmOnly) {
     include(":feature:wizard")
     include(":feature:player")
     include(":feature:onboarding")
+    include(":feature:vod")
     include(":app")
 }
