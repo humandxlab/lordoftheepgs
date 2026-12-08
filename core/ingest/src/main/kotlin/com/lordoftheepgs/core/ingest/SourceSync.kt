@@ -1,0 +1,125 @@
+package com.lordoftheepgs.core.ingest
+
+import com.lordoftheepgs.core.model.Channel
+import com.lordoftheepgs.core.model.ChannelId
+import com.lordoftheepgs.core.model.Generation
+import com.lordoftheepgs.core.model.GenerationPublisher
+import com.lordoftheepgs.core.model.PublishReport
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+
+/** A source as the sync sees it. Credentials are passed in at sync time, never stored here. */
+sealed interface SourceInput {
+    val id: String
+    /** Extra guide URLs the user added; tried after the provider's own. */
+    val extraEpgUrls: List<String>
+
+    data class Xtream(override val id: String, val account: XtreamAccount, override val extraEpgUrls: List<String> = emptyList()) : SourceInput
+    data class M3u(override val id: String, val playlistUrl: String, override val extraEpgUrls: List<String> = emptyList()) : SourceInput
+}
+
+class LoginRejected(message: String) : IOException(message)
+
+data class SyncedChannel(
+    val channel: Channel,
+    /** The name before rules ran, so the user can always see and restore it. */
+    val providerName: String,
+    val streamUrl: String,
+    val hiddenReason: String?,
+)
+
+data class GuideFetch(val url: String, val stats: XmltvStats?, val error: String?)
+
+data class SyncOutcome(
+    val sourceId: String,
+    val channels: List<SyncedChannel>,
+    val ruleChanges: List<RuleChange>,
+    val matches: MatchReport,
+    val guides: List<GuideFetch>,
+    /** Null when no guide could be read: the previous generation stays as the last good one. */
+    val publish: PublishReport?,
+    val account: XtreamAccountInfo?,
+)
+
+/**
+ * One refresh of one source: lineup, rules, guide, matching and per-channel publish.
+ * Pure Kotlin over [HttpFetcher], so the whole pipeline runs in unit tests.
+ */
+class SourceSync(private val http: HttpFetcher, private val now: () -> Instant = Instant::now) {
+
+    fun sync(
+        input: SourceInput,
+        rules: List<Rule>,
+        epgOverrides: Map<ChannelId, String>,
+        previous: Generation?,
+        freshness: Duration = Duration.ofHours(36),
+    ): SyncOutcome {
+        val (raw, streamUrls, providerGuides, account) = when (input) {
+            is SourceInput.Xtream -> lineupFromXtream(input)
+            is SourceInput.M3u -> lineupFromM3u(input)
+        }
+        val ruled = RuleEngine.apply(raw, rules)
+        val providerNames = raw.associate { it.id to it.name }
+        val withOverrides = (ruled.visible + raw.filter { it.id in ruled.hidden })
+            .map { c -> epgOverrides[c.id]?.let { c.copy(epgChannelId = it) } ?: c }
+        val order = (ruled.visible.map { it.id } + raw.map { it.id }).distinct().withIndex().associate { (i, id) -> id to i }
+        val channels = withOverrides.sortedBy { order[it.id] }
+
+        val collector = AiringCollector(channels)
+        val guides = (providerGuides + input.extraEpgUrls).distinct().map { url ->
+            try {
+                GuideFetch(url, http.open(url).use { XmltvParser.parse(it, collector) }, null)
+            } catch (e: Exception) {
+                GuideFetch(url, null, e.javaClass.simpleName) // never the URL's credentials or the body
+            }
+        }
+
+        val matches = EpgMatcher.match(channels, collector.xmltvChannels.distinctBy { it.id })
+        val publish = if (guides.any { it.stats != null }) {
+            val at = now()
+            GenerationPublisher.publish(
+                previous = previous,
+                update = collector.airings(),
+                lineup = channels.map { it.id }.toSet(),
+                newId = "${input.id}-${at.epochSecond}",
+                fetchedAt = at,
+                now = at,
+                freshness = freshness,
+            )
+        } else {
+            null
+        }
+
+        return SyncOutcome(
+            sourceId = input.id,
+            channels = channels.map { SyncedChannel(it, providerNames.getValue(it.id), streamUrls.getValue(it.id), ruled.hidden[it.id]) },
+            ruleChanges = ruled.changes,
+            matches = matches,
+            guides = guides,
+            publish = publish,
+            account = account,
+        )
+    }
+
+    private data class Lineup(val channels: List<Channel>, val streamUrls: Map<ChannelId, String>, val guideUrls: List<String>, val account: XtreamAccountInfo?)
+
+    private fun lineupFromXtream(input: SourceInput.Xtream): Lineup {
+        val client = XtreamClient(input.account, http)
+        val info = client.login()
+        if (!info.authenticated) throw LoginRejected("The provider didn't accept this login")
+        val streams = client.liveStreams()
+        val channels = LineupMapper.fromXtream(input.id, streams, client.liveCategories())
+        val ext = if (info.allowedFormats.isEmpty() || "ts" in info.allowedFormats) "ts" else info.allowedFormats.first()
+        val urls = streams.associate { ChannelId("${input.id}:${it.streamId}") to client.urls.live(it.streamId, ext) }
+        return Lineup(channels, urls, listOf(client.urls.xmltv()), info)
+    }
+
+    private fun lineupFromM3u(input: SourceInput.M3u): Lineup {
+        val playlist = http.open(input.playlistUrl).use { M3uParser.parse(it.reader()) }
+        val channels = LineupMapper.fromM3u(input.id, playlist)
+        val byUrl = playlist.entries.distinctBy { it.url }
+        val urls = channels.zip(byUrl).associate { (c, e) -> c.id to e.url }
+        return Lineup(channels, urls, playlist.header.epgUrls, null)
+    }
+}

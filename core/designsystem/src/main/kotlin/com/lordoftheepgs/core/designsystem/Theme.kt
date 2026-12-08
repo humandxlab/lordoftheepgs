@@ -24,7 +24,7 @@ object Purple {
     val TextSecondary = Color(0xFFB3A9C4)
     val TextBody = Color(0xFFD3CCE0)
     val Live = Color(0xFFC0352A) // white text 5.55:1
-    val Stale = Color(0xFFF2B84B)
+    val Stale = Color(0xFFE9A8F2) // orchid: the palette avoids yellow, green and cream
     val FocusRing = Color(0xFFFFFFFF)
 }
 
