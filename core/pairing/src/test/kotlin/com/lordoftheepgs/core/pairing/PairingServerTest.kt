@@ -8,8 +8,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PairingServerTest {
@@ -212,7 +210,5 @@ class PairingServerTest {
         s.stop()
         val refused = try { Socket(InetAddress.getLoopbackAddress(), port).close(); false } catch (_: java.io.IOException) { true }
         assertTrue(refused)
-        assertNotNull(s)
-        assertNull(null)
     }
 }
