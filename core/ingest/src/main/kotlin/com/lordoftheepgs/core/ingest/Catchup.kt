@@ -25,7 +25,10 @@ object Catchup {
         serverZone: ZoneId,
         extension: String = "ts",
     ): CatchupResult {
-        val window = window(start, end, now, archiveDays) ?: return CatchupResult.Unsupported(lastReason)
+        val window = when (val w = window(start, end, now, archiveDays)) {
+            is Window.Blocked -> return CatchupResult.Unsupported(w.reason)
+            is Window.Span -> w.duration
+        }
         val minutes = maxOf(1L, (window.seconds + 59) / 60)
         return CatchupResult.Url(urls.timeshift(streamId, start, minutes, serverZone, extension))
     }
@@ -40,7 +43,10 @@ object Catchup {
         serverZone: ZoneId = ZoneOffset.UTC,
     ): CatchupResult {
         if (catchup == null) return CatchupResult.Unsupported("Channel has no catch-up")
-        val window = window(start, end, now, catchup.days) ?: return CatchupResult.Unsupported(lastReason)
+        val window = when (val w = window(start, end, now, catchup.days)) {
+            is Window.Blocked -> return CatchupResult.Unsupported(w.reason)
+            is Window.Span -> w.duration
+        }
         val ctx = Ctx(start, minOf(end, now), now, window)
         val source = catchup.source?.trim()?.ifEmpty { null }
         return when (val mode = catchup.mode.trim().lowercase()) {
@@ -73,22 +79,18 @@ object Catchup {
 
     private class Ctx(val start: Instant, val end: Instant, val now: Instant, val duration: Duration)
 
-    // Set by window() when it returns null; Catchup is used from one call at a time per thread of work,
-    // so the reason is returned through a thread-local rather than a shared field.
-    private val reasonHolder = ThreadLocal<String>()
-    private var lastReason: String
-        get() = reasonHolder.get() ?: "Outside the archive window"
-        set(v) = reasonHolder.set(v)
+    /** Either the playable span or the reason there is none. */
+    private sealed interface Window {
+        data class Span(val duration: Duration) : Window
+        data class Blocked(val reason: String) : Window
+    }
 
-    private fun window(start: Instant, end: Instant, now: Instant, days: Int): Duration? {
-        if (days <= 0) { lastReason = "Channel keeps no archive"; return null }
-        if (start.isAfter(now)) { lastReason = "Programme has not started yet"; return null }
-        if (start.isBefore(now.minus(Duration.ofDays(days.toLong())))) {
-            lastReason = "Outside the $days-day archive window"; return null
-        }
-        val clamped = minOf(end, now)
-        if (!clamped.isAfter(start)) { lastReason = "Programme has no duration"; return null }
-        return Duration.between(start, clamped)
+    private fun window(start: Instant, end: Instant, now: Instant, days: Int): Window = when {
+        days <= 0 -> Window.Blocked("Channel keeps no archive")
+        start.isAfter(now) -> Window.Blocked("Programme has not started yet")
+        start.isBefore(now.minus(Duration.ofDays(days.toLong()))) -> Window.Blocked("Outside the $days-day archive window")
+        !minOf(end, now).isAfter(start) -> Window.Blocked("Programme has no duration")
+        else -> Window.Span(Duration.between(start, minOf(end, now)))
     }
 
     private fun flussonic(liveUrl: String, ctx: Ctx): CatchupResult {
