@@ -43,8 +43,11 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":core:designsystem"))
     implementation(project(":feature:guide"))
-    // M0 runs on the synthetic fixture lineup. Replaced by real sources in M1/M3.
+    implementation(project(":feature:player"))
+    implementation(project(":core:data"))
+    // Sample lineup shown until the first playlist is added.
     implementation(project(":core:testing"))
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     debugImplementation(libs.compose.ui.tooling)
