@@ -1,0 +1,84 @@
+package com.lordoftheepgs.core.ingest
+
+import com.lordoftheepgs.core.model.Airing
+import com.lordoftheepgs.core.model.CatchupCapability
+import com.lordoftheepgs.core.model.Channel
+import com.lordoftheepgs.core.model.ChannelId
+
+/** Turns raw source data into the guide's [Channel] model. Channel IDs come from provider IDs, never names. */
+object LineupMapper {
+    fun fromXtream(sourceId: String, streams: List<XtreamLiveStream>, categories: List<XtreamCategory>): List<Channel> {
+        val names = categories.associate { it.id to it.name }
+        return streams.map { s ->
+            Channel(
+                id = ChannelId("$sourceId:${s.streamId}"),
+                name = s.name,
+                displayNumber = s.number,
+                groups = s.categoryIds.mapNotNull { names[it] }.distinct(),
+                logoUrl = s.icon,
+                epgChannelId = s.epgChannelId,
+                catchup = s.archiveDays.takeIf { it > 0 }?.let(::CatchupCapability),
+            )
+        }
+    }
+
+    /** M3U has no stream ID, so the URL path is the identity; duplicates of the same URL collapse. */
+    fun fromM3u(sourceId: String, playlist: Playlist): List<Channel> =
+        playlist.entries.distinctBy { it.url }.map { e ->
+            Channel(
+                id = ChannelId("$sourceId:${stableKey(e)}"),
+                name = e.name,
+                displayNumber = e.channelNumber,
+                groups = e.groups,
+                logoUrl = e.logo,
+                epgChannelId = e.tvgId,
+                catchup = e.catchup?.let { CatchupCapability(it.days) },
+            )
+        }
+
+    private fun stableKey(e: PlaylistEntry): String {
+        // Xtream-style M3U URLs end in /<streamId>.<ext>: use the number when it's there.
+        val last = e.url.substringBefore('?').substringAfterLast('/').substringBeforeLast('.')
+        return if (last.isNotEmpty() && last.all { it.isDigit() }) last else Integer.toHexString(e.url.hashCode())
+    }
+}
+
+/**
+ * Collects programmes for joined channels into [Airing]s. Fills a missing stop with the next start
+ * on the same channel and drops overlaps, keeping the earlier airing.
+ */
+class AiringCollector(channels: List<Channel>) : XmltvSink {
+    private val byEpgId: Map<String, List<ChannelId>> = channels
+        .filter { it.epgChannelId != null }
+        .groupBy({ it.epgChannelId!!.lowercase() }, { it.id })
+    private val pending = HashMap<String, MutableList<XmltvProgramme>>()
+    val xmltvChannels = mutableListOf<XmltvChannel>()
+    var unjoinedProgrammes = 0
+        private set
+
+    override fun channel(channel: XmltvChannel) { xmltvChannels += channel }
+
+    override fun programme(programme: XmltvProgramme) {
+        val key = programme.channelId.lowercase()
+        if (key !in byEpgId) { unjoinedProgrammes++; return }
+        pending.getOrPut(key) { mutableListOf() } += programme
+    }
+
+    fun airings(): Map<ChannelId, List<Airing>> {
+        val out = HashMap<ChannelId, MutableList<Airing>>()
+        for ((key, list) in pending) {
+            val sorted = list.sortedBy { it.start }
+            val built = mutableListOf<Airing>()
+            sorted.forEachIndexed { i, p ->
+                val end = p.stop ?: sorted.getOrNull(i + 1)?.start ?: return@forEachIndexed
+                val last = built.lastOrNull()
+                if (!end.isAfter(p.start) || (last != null && p.start.isBefore(last.end))) return@forEachIndexed
+                built += Airing("${p.channelId}@${p.start.epochSecond}", ChannelId("xmltv:${p.channelId}"), p.title, p.start, end, p.description)
+            }
+            for (channelId in byEpgId.getValue(key)) {
+                out.getOrPut(channelId) { mutableListOf() } += built.map { it.copy(id = "${channelId.value}@${it.start.epochSecond}", channelId = channelId) }
+            }
+        }
+        return out
+    }
+}

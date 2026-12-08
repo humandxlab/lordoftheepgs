@@ -21,7 +21,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Test core modules
-        run: ./gradlew -PjvmOnly=true :core:model:test :core:testing:test --console=plain
+        run: ./gradlew -PjvmOnly=true :core:model:test :core:testing:test :core:ingest:test --console=plain
 
   android:
     name: Android (build, lint, unit tests)
@@ -34,7 +34,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, lint and test
-        run: ./gradlew assembleDebug lintDebug testDebugUnitTest :core:model:test --continue --console=plain
+        run: ./gradlew assembleDebug lintDebug testDebugUnitTest :core:model:test :core:ingest:test --continue --console=plain
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
