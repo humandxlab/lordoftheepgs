@@ -7,6 +7,7 @@ enum class GuideView { GRID, NOW_AND_NEXT }
 sealed interface ChannelFilter {
     data object All : ChannelFilter
     data object Favorites : ChannelFilter
+    data object Recents : ChannelFilter
     data class Group(val name: String) : ChannelFilter
 }
 
