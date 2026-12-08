@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SourceEntity::class, ChannelEntity::class, ChannelGroupEntity::class, AiringEntity::class,
         CoverageEntity::class, FavoriteEntity::class, RecentEntity::class, RuleEntity::class,
         EpgOverrideEntity::class, ViewerStateEntity::class,
+        RecordingRuleEntity::class, RecordingEntity::class, ReminderEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class GuideDatabase : RoomDatabase() {
@@ -21,12 +22,16 @@ abstract class GuideDatabase : RoomDatabase() {
     abstract fun channels(): ChannelDao
     abstract fun airings(): AiringDao
     abstract fun viewer(): ViewerDao
+    abstract fun recordingRules(): RecordingRuleDao
+    abstract fun recordings(): RecordingDao
+    abstract fun reminders(): ReminderDao
+    abstract fun dvrGuide(): DvrGuideDao
 
     companion object {
         fun create(context: Context): GuideDatabase =
             Room.databaseBuilder(context.applicationContext, GuideDatabase::class.java, "guide.db")
                 // Schema changes ship with tested migrations; never wipe a user's favourites silently.
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         /** Adds per-source sync bookkeeping; every existing row keeps its data. */
@@ -36,6 +41,29 @@ abstract class GuideDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE sources ADD COLUMN lastGuideOkEpochSec INTEGER")
                 db.execSQL("ALTER TABLE sources ADD COLUMN lastError TEXT")
                 db.execSQL("ALTER TABLE sources ADD COLUMN consecutiveFailures INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Adds recording rules, recordings and reminders; existing tables are untouched. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recording_rules` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `channelId` TEXT, " +
+                        "`title` TEXT, `startEpochSec` INTEGER, `endEpochSec` INTEGER, `localTime` TEXT, `durationSec` INTEGER, " +
+                        "`days` TEXT, `zone` TEXT, `createdAtSec` INTEGER NOT NULL, `startEarlySec` INTEGER NOT NULL, " +
+                        "`stopLateSec` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recordings` (`id` TEXT NOT NULL, `channelId` TEXT NOT NULL, `channelName` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `startEpochSec` INTEGER NOT NULL, `endEpochSec` INTEGER NOT NULL, `status` TEXT NOT NULL, " +
+                        "`filePath` TEXT, `sizeBytes` INTEGER NOT NULL, `ruleIds` TEXT NOT NULL, `error` TEXT, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_recordings_status` ON `recordings` (`status`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reminders` (`airingId` TEXT NOT NULL, `channelId` TEXT NOT NULL, `channelName` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `startEpochSec` INTEGER NOT NULL, `leadSec` INTEGER NOT NULL, `autoSwitch` INTEGER NOT NULL, " +
+                        "`status` TEXT NOT NULL, PRIMARY KEY(`airingId`))",
+                )
             }
         }
     }
