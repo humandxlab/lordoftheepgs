@@ -27,6 +27,7 @@ val jvmOnly = providers.gradleProperty("jvmOnly").orNull == "true" ||
         !file("local.properties").exists())
 if (!jvmOnly) {
     include(":core:designsystem")
+    include(":core:data")
     include(":feature:guide")
     include(":app")
 }
