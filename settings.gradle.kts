@@ -34,5 +34,6 @@ if (!jvmOnly) {
     include(":feature:player")
     include(":feature:onboarding")
     include(":feature:vod")
+    include(":feature:settings")
     include(":app")
 }
