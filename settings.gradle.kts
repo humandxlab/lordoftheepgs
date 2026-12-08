@@ -31,5 +31,6 @@ if (!jvmOnly) {
     include(":core:data")
     include(":feature:guide")
     include(":feature:player")
+    include(":feature:onboarding")
     include(":app")
 }

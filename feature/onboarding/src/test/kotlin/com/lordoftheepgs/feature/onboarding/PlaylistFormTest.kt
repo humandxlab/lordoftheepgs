@@ -1,0 +1,51 @@
+package com.lordoftheepgs.feature.onboarding
+
+import com.lordoftheepgs.core.ingest.SourceInput
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PlaylistFormTest {
+    @Test fun validXtream() {
+        assertNull(PlaylistForm.Xtream("Home", "http://host:8080", "u", "p").validate())
+    }
+
+    @Test fun xtreamNeedsHttpScheme() {
+        assertNotNull(PlaylistForm.Xtream("Home", "host:8080", "u", "p").validate())
+    }
+
+    @Test fun xtreamNeedsCredentials() {
+        assertNotNull(PlaylistForm.Xtream("Home", "https://host", "", "p").validate())
+        assertNotNull(PlaylistForm.Xtream("Home", "https://host", "u", "").validate())
+    }
+
+    @Test fun nameRequired() {
+        assertNotNull(PlaylistForm.M3u("  ", "https://host/list.m3u").validate())
+    }
+
+    @Test fun m3uEpgOptionalButChecked() {
+        assertNull(PlaylistForm.M3u("A", "https://host/list.m3u").validate())
+        assertNull(PlaylistForm.M3u("A", "https://host/list.m3u", "https://host/epg.xml").validate())
+        assertNotNull(PlaylistForm.M3u("A", "https://host/list.m3u", "ftp://host/epg.xml").validate())
+    }
+
+    @Test fun stalkerMac() {
+        assertNull(PlaylistForm.Stalker("S", "http://portal/c/", "00:1A:79:12:34:56").validate())
+        assertNotNull(PlaylistForm.Stalker("S", "http://portal/c/", "00:1A:79:12:34").validate())
+        assertNotNull(PlaylistForm.Stalker("S", "http://portal/c/", "00-1A-79-12-34-56").validate())
+        assertNotNull(PlaylistForm.Stalker("S", "http://portal/c/", "ZZ:1A:79:12:34:56").validate())
+    }
+
+    @Test fun toStringHidesSecrets() {
+        val text = PlaylistForm.Xtream("Home", "http://secret-host", "alice", "hunter2").toString()
+        assertTrue("hunter2" !in text && "alice" !in text && "secret-host" !in text)
+    }
+
+    @Test fun mapsToSourceInput() {
+        val m3u = PlaylistForm.M3u("A", " https://h/l.m3u ", "https://h/e.xml").toSourceInput("id1")
+        assertEquals(SourceInput.M3u("id1", "https://h/l.m3u", listOf("https://h/e.xml")), m3u)
+        assertNull(PlaylistForm.Stalker("S", "http://p", "00:1A:79:12:34:56").toSourceInput("id2"))
+    }
+}
