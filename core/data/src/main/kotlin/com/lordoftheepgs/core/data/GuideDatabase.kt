@@ -13,8 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CoverageEntity::class, FavoriteEntity::class, RecentEntity::class, RuleEntity::class,
         EpgOverrideEntity::class, ViewerStateEntity::class,
         RecordingRuleEntity::class, RecordingEntity::class, ReminderEntity::class,
+        VodProgressEntity::class, VodFavoriteEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class GuideDatabase : RoomDatabase() {
@@ -26,12 +27,13 @@ abstract class GuideDatabase : RoomDatabase() {
     abstract fun recordings(): RecordingDao
     abstract fun reminders(): ReminderDao
     abstract fun dvrGuide(): DvrGuideDao
+    abstract fun vod(): VodDao
 
     companion object {
         fun create(context: Context): GuideDatabase =
             Room.databaseBuilder(context.applicationContext, GuideDatabase::class.java, "guide.db")
                 // Schema changes ship with tested migrations; never wipe a user's favourites silently.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
 
         /** Adds per-source sync bookkeeping; every existing row keeps its data. */
@@ -64,6 +66,18 @@ abstract class GuideDatabase : RoomDatabase() {
                         "`title` TEXT NOT NULL, `startEpochSec` INTEGER NOT NULL, `leadSec` INTEGER NOT NULL, `autoSwitch` INTEGER NOT NULL, " +
                         "`status` TEXT NOT NULL, PRIMARY KEY(`airingId`))",
                 )
+            }
+        }
+
+        /** Adds movie/episode resume points and VOD favourites; existing tables are untouched. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `vod_progress` (`contentId` TEXT NOT NULL, `positionMs` INTEGER NOT NULL, " +
+                        "`durationMs` INTEGER NOT NULL, `lastWatchedMs` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                        "`sourceId` TEXT NOT NULL, PRIMARY KEY(`contentId`))",
+                )
+                db.execSQL("CREATE TABLE IF NOT EXISTS `vod_favorites` (`contentId` TEXT NOT NULL, PRIMARY KEY(`contentId`))")
             }
         }
     }
