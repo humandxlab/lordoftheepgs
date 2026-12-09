@@ -150,9 +150,13 @@ class Gate:
     def submit(self, wait=90):
         """Presses Add playlist and waits for channels or an error. Returns ('ok'|'error'|'none', text)."""
         tv = self.tv
-        if not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
+        txt = tv.screen_text()
+        if re.search(CHANNEL, txt) or not re.search(r"Server URL|Username|Portal|M3U|Playlist URL|MAC|Local file", txt):
+            self.step("the keyboard's Done on the last box sent the form")
+        elif not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
             raise Blocked("could not move to the Add playlist button")
-        self.step("pressed Add playlist")
+        else:
+            self.step("pressed Add playlist")
         end = time.time() + wait
         while time.time() < end:
             if not tv.alive():
