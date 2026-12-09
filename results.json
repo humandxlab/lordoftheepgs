@@ -1,0 +1,172 @@
+{
+ "verdict": "PASS",
+ "build": "matriarch-tv.apk sha256 1e2cc5382d465f4bf94221568b9b7c5ddbe34ac00f51de08ad520900b8d3fe94, live on the download site",
+ "results": [
+  {
+   "id": "J01",
+   "title": "First run: Welcome screen and remote focus",
+   "covers": "first-run setup",
+   "status": "PASS",
+   "steps": [
+    "ok: remote reaches 'Add playlist' on Welcome",
+    "ok: remote reaches 'Set up from your phone' on Welcome",
+    "ok: remote reaches 'free channels|sample channels' on Welcome"
+   ],
+   "shots": [
+    "J01-01-welcome.png"
+   ],
+   "detail": "",
+   "requests": [],
+   "seconds": 20
+  },
+  {
+   "id": "J04",
+   "title": "Xtream logins that should fail clearly",
+   "covers": "Xtream Codes login",
+   "status": "PASS",
+   "steps": [
+    "-- wrong password",
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: https://sperm-remained-medicine-enabled.trycloudflare.com",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "message: The provider rejected this login. Check the username and password.",
+    "ok: wrong password: a clear message (The provider rejected this login. Check the username and password.)",
+    "ok: wrong password: the app stays open on the form",
+    "-- wrong password on an https panel that answers HTTP 401 (like the real provider)",
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: https://sperm-remained-medicine-enabled.trycloudflare.com/cf401",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "message: The provider rejected this login (HTTP 401). Check the username and password, including capitals.",
+    "ok: wrong password on an https panel that answers HTTP 401 (like the real provider): a clear message (The provider rejected this login (HTTP 401). Check the username and password, including capitals.)",
+    "ok: wrong password on an https panel that answers HTTP 401 (like the real provider): the app stays open on the form",
+    "-- wrong password on an http panel that answers HTTP 401",
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: http://10.0.2.2:8080/cf401",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "message: The provider rejected this login (HTTP 401). Check the username and password, including capitals.",
+    "ok: wrong password on an http panel that answers HTTP 401: a clear message (The provider rejected this login (HTTP 401). Check the username and password, including capitals.)",
+    "ok: wrong password on an http panel that answers HTTP 401: the app stays open on the form",
+    "-- server that does not exist",
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: http://10.0.2.2:9",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "message: That server turned the connection away. Check the port, or try http:// instead of https://.",
+    "ok: server that does not exist: a clear message (That server turned the connection away. Check the port, or try http:// instead of https://.)",
+    "ok: server that does not exist: the app stays open on the form"
+   ],
+   "shots": [
+    "J04-01-form-filled.png",
+    "J04-02-after-add.png",
+    "J04-03-form-filled.png",
+    "J04-04-after-add.png",
+    "J04-05-form-filled.png",
+    "J04-06-after-add.png",
+    "J04-07-form-filled.png",
+    "J04-08-after-add.png"
+   ],
+   "detail": "",
+   "requests": [
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/cf401/player_api.php?username=qa_user&password=*** -> 401 ",
+    "GET http://10.0.2.2:8080/cf401/player_api.php?username=qa_user&password=*** -> 401 "
+   ],
+   "seconds": 418
+  },
+  {
+   "id": "J10",
+   "title": "Catch-up from a past airing",
+   "covers": "C1, C2 catch-up",
+   "status": "PASS",
+   "steps": [
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: https://sperm-remained-medicine-enabled.trycloudflare.com",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "ok: the airing before the live one is marked Catch-up",
+    "ok: a past airing on an archive channel plays through the provider's catch-up"
+   ],
+   "shots": [
+    "J10-01-form-filled.png",
+    "J10-02-past-airing.png",
+    "J10-03-after-ok.png",
+    "J10-04-catchup.png"
+   ],
+   "detail": "",
+   "requests": [
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=***&action=get_live_streams -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=***&action=get_live_categories -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/xmltv.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/105.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/104.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/101.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/103.png -> 404 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/102.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/timeshift/qa_user/***/30/2026-12-09:17-30/101.ts -> 200 catch-up 101"
+   ],
+   "seconds": 133
+  },
+  {
+   "id": "J18",
+   "title": "Settings sections",
+   "covers": "Settings",
+   "status": "PASS",
+   "steps": [
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: https://sperm-remained-medicine-enabled.trycloudflare.com",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "ok: Settings > Playlists lists the added playlist"
+   ],
+   "shots": [
+    "J18-01-form-filled.png",
+    "J18-02-playlists.png",
+    "J18-03-tv-guide.png",
+    "J18-04-appearance.png",
+    "J18-05-playback.png",
+    "J18-06-channels.png",
+    "J18-07-recordings.png",
+    "J18-08-parental-control.png",
+    "J18-09-remote-buttons.png",
+    "J18-10-backup-and-restore.png"
+   ],
+   "detail": "",
+   "requests": [
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=***&action=get_live_streams -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/player_api.php?username=qa_user&password=***&action=get_live_categories -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/xmltv.php?username=qa_user&password=*** -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/104.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/103.png -> 404 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/101.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/102.png -> 200 ",
+    "GET https://sperm-remained-medicine-enabled.trycloudflare.com/logos/105.png -> 200 "
+   ],
+   "seconds": 192
+  }
+ ]
+}
