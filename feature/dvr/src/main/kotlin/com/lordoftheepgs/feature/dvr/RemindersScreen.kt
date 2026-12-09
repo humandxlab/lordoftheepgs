@@ -59,8 +59,8 @@ fun RemindersScreen(
         Text("Reminders", style = LotType.Title, color = LotSurface.TextPrimary)
         LazyColumn(
             Modifier.fillMaxWidth().focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
-        ) {
+            verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+) {
             items(reminders, key = { it.airingId }) { r ->
                 val where = channelNames[r.channelId]
                 val note = if (r.status == ReminderStatus.NoLongerListed) "No longer in the guide" else null

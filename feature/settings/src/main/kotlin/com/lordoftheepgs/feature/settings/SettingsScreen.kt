@@ -125,8 +125,8 @@ fun SettingsScreen(
         Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
             LazyColumn(
                 Modifier.width(280.dp).fillMaxHeight().focusRestorer(firstCategory),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
-            ) {
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xs), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+) {
                 items(SettingsCategory.entries, key = { it.name }) { c ->
                     CategoryItem(
                         label = c.label,
@@ -164,8 +164,8 @@ private fun ChoiceDialog(spec: ChoiceSpec, onDismiss: () -> Unit) {
         GlassDialog(title = spec.title, width = 420.dp) {
             LazyColumn(
                 Modifier.height((spec.options.size.coerceAtMost(6) * 56).dp).focusRestorer(selected),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.s),
-            ) {
+                verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+) {
                 itemsIndexedCompat(spec.options) { i, label ->
                     LotButton(
                         label,

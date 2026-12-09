@@ -131,8 +131,8 @@ fun VodHomeScreen(
         } else {
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.xl),
-            ) {
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xl), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+) {
                 if (hero != null) item(key = "hero") { Hero(hero) }
                 items(rails, key = { it.key }) { rail -> RailRow(rail) }
             }

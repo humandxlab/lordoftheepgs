@@ -186,7 +186,7 @@ fun GuideScreen(
                         .background(colors.nowLine),
                 )
             }
-            LazyColumn(
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp), 
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRestorer(),
             ) {

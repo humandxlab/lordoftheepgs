@@ -208,6 +208,24 @@ for t in teal contrast blue light daylight custom purple; do
   key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
   shot "81-theme-$t-settings" 2
 done
+# Largest text size: the guide, settings, add playlist and the Back menu must not clip or overlap.
+adb shell am start -n $PKG/.MainActivity --es font_scale 1.5 > /dev/null
+open guide
+shot 82-large-text-guide 4
+key KEYCODE_BACK
+shot 83-back-menu 2
+key KEYCODE_DPAD_RIGHT
+open settings
+shot 84-large-text-settings 3
+open add_playlist_real
+shot 85-large-text-add-playlist 3
+adb shell am start -n $PKG/.MainActivity --es font_scale 1.0 > /dev/null
+open guide
+key KEYCODE_BACK
+shot 86-back-menu-normal 2
+key KEYCODE_BACK
+shot 87-exit-prompt 2
+key KEYCODE_BACK
 # Update notice from a newer version.json on the fake provider; OK dismisses it.
 mkdir -p /tmp/lot-update && echo '{"versionCode":999999,"versionName":"9.9.9","url":"https://matriarch.humandx.ca/tv"}' > /tmp/lot-update/version.json
 python3 -m http.server 8766 --directory /tmp/lot-update > /dev/null 2>&1 & UPD=$!

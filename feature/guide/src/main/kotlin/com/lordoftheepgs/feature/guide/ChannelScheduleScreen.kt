@@ -81,8 +81,8 @@ fun ChannelScheduleScreen(
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f).focusRestorer(),
                 state = listState,
-                verticalArrangement = Arrangement.spacedBy(LotSpace.s),
-            ) {
+                verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+) {
                 days.forEach { day ->
                     item(key = "day:${day.date}") {
                         Text(day.label, style = LotType.Headline, color = LotSurface.TextPrimary, modifier = Modifier.padding(top = LotSpace.m, bottom = LotSpace.xs))

@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity(), ActivityActions {
         if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
         if (intent?.getStringExtra("src_kind") != null && isDebuggable()) addTestSource(intent)
         if (intent?.getBooleanExtra("free_channels", false) == true && isDebuggable()) app.addFreeChannels()
+        intent?.getStringExtra("font_scale")?.toFloatOrNull()?.let { f ->
+            if (isDebuggable()) app.updateSettings(app.settings.copy(fontScale = f))
+        }
         intent?.getStringExtra("update_url")?.let { u ->
             if (isDebuggable()) { app.versionUrl = u; scope.launch { app.checkForUpdate(manual = true) } }
         }

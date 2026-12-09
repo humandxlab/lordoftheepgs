@@ -150,7 +150,7 @@ private fun ColumnScope.SummaryContent(state: WizardUiState.Summary, onBack: () 
             color = LotSurface.TextSecondary,
         )
     }
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LotSpace.m), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
         items(state.report.byStep.entries.toList(), key = { it.key?.name ?: "other" }) { (step, changes) ->
             SummaryStep(step, changes)
         }
