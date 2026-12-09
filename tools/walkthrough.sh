@@ -45,10 +45,10 @@ shot 26-settings-moved 1
 # Live video: a test playlist of public HLS streams with a TV Guide around now. Checks playback,
 # the banner, mini guide, menu, the preview inside the guide, PiP and multiview.
 python3 "$(dirname "$0")/test-guide.py" /tmp/lot-test > /dev/null
-EXT=/sdcard/Android/data/$PKG/files
-adb shell mkdir -p "$EXT"
-adb push /tmp/lot-test/test.m3u "$EXT/test.m3u" > /dev/null
-adb push /tmp/lot-test/test.xml "$EXT/test.xml" > /dev/null
+for f in test.m3u test.xml; do
+  adb exec-in run-as $PKG sh -c "mkdir -p files && cat > files/$f" < "/tmp/lot-test/$f"
+done
+adb shell run-as $PKG ls -l files | tee "$OUT/test-files.txt"
 adb shell am start -n $PKG/.MainActivity --ez test_playlist true > /dev/null
 shot 30-live-loading 4
 sleep 25

@@ -141,14 +141,13 @@ class MainActivity : ComponentActivity(), ActivityActions {
     }
 
     /**
-     * Debug builds only: adds the M3U and XMLTV files the emulator check pushed into this app's own
-     * external files folder, so live playback, the guide preview, PiP and multiview can be photographed.
+     * Debug builds only: adds the M3U and XMLTV files the emulator check copied into this app's own
+     * files folder, so live playback, the guide preview, PiP and multiview can be photographed.
      */
     private fun addTestPlaylist() {
-        val dir = getExternalFilesDir(null) ?: return
-        val m3u = java.io.File(dir, "test.m3u")
-        val xml = java.io.File(dir, "test.xml")
-        if (!m3u.exists()) return
+        val m3u = java.io.File(filesDir, "test.m3u")
+        val xml = java.io.File(filesDir, "test.xml")
+        if (!m3u.exists()) return app.say("No test playlist on this device")
         app.addDraft(
             com.lordoftheepgs.core.data.SourceDraft(
                 com.lordoftheepgs.core.ingest.SourceSetup.KIND_M3U, "Test streams", "file://" + m3u.absolutePath,
