@@ -10,6 +10,8 @@ tunnel. Path prefixes change behaviour for any endpoint:
   /r/...         301 redirect to the same path without /r
   /r302/...      302 redirect, same idea
   /cf401/...     wrong or missing logins get HTTP 401 with a small JSON body (like DS's provider)
+  /big/...       a large provider: 15,000+ live channels in 300 groups, 20,000 films, 5,000 series
+                 and an XMLTV of about 120 MB (36 airings per channel), streamed as it is made
 Logins:
   qa_user / qa_pass      good account with live, VOD, series and catch-up
   qa_user / wrong        auth 0 (wrong password)
@@ -53,6 +55,15 @@ SERIES = [(301, "Northline Stories", "20")]
 EPISODES = [(3011, 1, 1, "Pilot"), (3012, 1, 2, "Second Shift")]
 TITLES = ["Morning Report", "City Desk", "Late Edition", "The Panel", "Weather Watch", "Headlines",
           "Feature Hour", "Night Desk"]
+
+# The large provider behind /big: the six channels above plus 15,000 more.
+BIG_N = 15000
+BIG_CATS = [(str(100 + i), f"{('CA', 'US', 'UK', 'FR', 'DE', 'IT', 'ES', 'IN', 'AR', 'PT')[i % 10]} | Group {i}")
+            for i in range(300)]
+BIG_CHANNELS = [(10000 + i, 100 + i, f"{BIG_CATS[i % 300][1].split(' |')[0]} | Channel {i} HD", BIG_CATS[i % 300][0],
+                 f"big{i}.qa", 7 if i % 10 == 0 else 0, f"ch{1 + i % 4}") for i in range(BIG_N)]
+BIG_VOD = [(500000 + i, f"QA Film {i} ({1980 + i % 45})", "10", "mp4") for i in range(20000)]
+BIG_SERIES = [(700000 + i, f"QA Series {i}", "20") for i in range(5000)]
 
 LOG_LOCK = threading.Lock()
 ARGS = None
@@ -190,7 +201,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.strict401 = False
+        self.big = False
         path = self.path
+        if path.startswith("/big/"):
+            path = path[len("/big"):]
+            self.big = True
         if path.startswith("/veryslow/"):
             time.sleep(45)
             path = path[len("/veryslow"):]
@@ -263,7 +278,12 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def channel(sid):
+        if 10000 <= sid < 10000 + BIG_N:
+            return BIG_CHANNELS[sid - 10000]
         return next((c for c in CHANNELS if c[0] == sid), None)
+
+    def chans(self):
+        return CHANNELS + BIG_CHANNELS if getattr(self, "big", False) else CHANNELS
 
     # ---- Xtream --------------------------------------------------------------------------
     def auth(self, q):
@@ -299,7 +319,8 @@ class Handler(BaseHTTPRequestHandler):
                                 "timezone": "America/Toronto", "timestamp_now": int(time.time()),
                                 "time_now": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "xui": True}})
         if action == "get_live_categories":
-            return self.json([{"category_id": c, "category_name": n, "parent_id": 0} for c, n in CATEGORIES])
+            cats = CATEGORIES + (BIG_CATS if self.big else [])
+            return self.json([{"category_id": c, "category_name": n, "parent_id": 0} for c, n in cats])
         if action == "get_live_streams":
             cat = q.get("category_id")
             return self.json([{
@@ -307,7 +328,7 @@ class Handler(BaseHTTPRequestHandler):
                 "stream_icon": f"{self.base()}/logos/{sid}.png", "epg_channel_id": epg or None,
                 "added": "1700000000", "is_adult": 0, "category_id": c, "category_ids": [int(c)],
                 "custom_sid": "", "tv_archive": 1 if arch else 0, "direct_source": "",
-                "tv_archive_duration": arch} for sid, num, name, c, epg, arch, _ in CHANNELS
+                "tv_archive_duration": arch} for sid, num, name, c, epg, arch, _ in self.chans()
                 if not cat or cat == c])
         if action == "get_vod_categories":
             return self.json([{"category_id": "10", "category_name": "Movies", "parent_id": 0}])
@@ -316,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
                                "stream_icon": f"{self.base()}/logos/{sid}.png", "rating": "7.1",
                                "rating_5based": 3.5, "added": "1700000000", "category_id": c,
                                "container_extension": ext, "custom_sid": "", "direct_source": ""}
-                              for i, (sid, n, c, ext) in enumerate(VOD)])
+                              for i, (sid, n, c, ext) in enumerate(VOD + (BIG_VOD if self.big else []))])
         if action == "get_vod_info":
             sid = int(q.get("vod_id", 0))
             v = next((x for x in VOD if x[0] == sid), VOD[0])
@@ -330,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json([{"num": 1, "name": n, "series_id": sid, "cover": f"{self.base()}/logos/{sid}.png",
                                "plot": "A QA test series.", "genre": "Drama", "releaseDate": "2024-01-01",
                                "rating": "7", "category_id": c, "last_modified": "1700000000"}
-                              for sid, n, c in SERIES])
+                              for sid, n, c in SERIES + (BIG_SERIES if self.big else [])])
         if action == "get_series_info":
             return self.json({"seasons": [{"season_number": 1, "name": "Season 1", "episode_count": 2}],
                               "info": {"name": SERIES[0][1], "plot": "A QA test series.",
@@ -368,8 +389,9 @@ class Handler(BaseHTTPRequestHandler):
         out = q.get("output", "ts")
         ext = "m3u8" if out in ("m3u8", "hls") else "ts"
         lines = [f'#EXTM3U url-tvg="{self.base()}/xmltv.php?username={u}&password={pw}"']
-        for sid, num, name, c, epg, arch, _ in CHANNELS:
-            group = dict(CATEGORIES)[c]
+        groups = dict(CATEGORIES + BIG_CATS)
+        for sid, num, name, c, epg, arch, _ in self.chans():
+            group = groups[c]
             extra = f' catchup="xc" catchup-days="{arch}"' if arch else ""
             lines.append(f'#EXTINF:-1 tvg-id="{epg}" tvg-name="{name}" tvg-logo="{self.base()}/logos/{sid}.png" '
                          f'group-title="{group}"{extra},{name}')
@@ -398,7 +420,48 @@ class Handler(BaseHTTPRequestHandler):
     def xtream_xmltv(self, q):
         if not self.auth(q):
             return
+        if self.big:
+            return self.big_xmltv()
         self.send(200, self.xmltv(), "application/xml")
+
+    def big_xmltv(self):
+        """About 120 MB of XMLTV, written as it is made (no Content-Length, like many panels)."""
+        self.send_response(200)
+        self.send_header("Content-Type", "application/xml")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        sent = 0
+        fmt = lambda t: t.strftime("%Y%m%d%H%M%S +0000")
+        try:
+            head = self.xmltv().rsplit("</tv>", 1)[0]
+            self.wfile.write(head.encode())
+            sent += len(head)
+            buf = []
+            for sid, num, name, *_r in BIG_CHANNELS:
+                buf.append(f'  <channel id="big{sid - 10000}.qa"><display-name>{escape(name)}</display-name>'
+                           f'<icon src="{self.base()}/logos/{sid}.png"/></channel>\n')
+            chunk = "".join(buf).encode()
+            self.wfile.write(chunk)
+            sent += len(chunk)
+            start = now().replace(minute=0) - dt.timedelta(hours=6)
+            slots = [(fmt(start + dt.timedelta(minutes=30 * k)), fmt(start + dt.timedelta(minutes=30 * (k + 1))))
+                     for k in range(36)]
+            for i in range(BIG_N):
+                buf = []
+                for k, (a, b) in enumerate(slots):
+                    t = TITLES[(i + k) % len(TITLES)]
+                    buf.append(f'  <programme start="{a}" stop="{b}" channel="big{i}.qa"><title lang="en">{t}</title>'
+                               f'<desc lang="en">{t}: a QA listing for channel {i}, slot {k}, long enough to look '
+                               f'like a real description from a provider guide.</desc>'
+                               f'<category lang="en">News</category></programme>\n')
+                chunk = "".join(buf).encode()
+                self.wfile.write(chunk)
+                sent += len(chunk)
+            self.wfile.write(b"</tv>\n")
+        except (BrokenPipeError, ConnectionResetError):
+            self.log(200, f"big xmltv: client stopped after {sent // 1_000_000} MB")
+            return
+        self.log(200, f"big xmltv: {sent // 1_000_000} MB")
 
     def xtream_media(self, kind, user, pw, sid, ext, rest):
         if (user, pw) not in GOOD:

@@ -766,6 +766,51 @@ class Gate:
         if flags:
             raise Fail(f"{len(flags)} layout flags across themes and text sizes; first: {flags[:3]}")
 
+    def j25_scale(self):
+        """A big real-world provider: 15,000+ channels, 20,000 films, 5,000 series and a ~170 MB XMLTV,
+        on a 2 GB box. The guide must stay responsive while the guide data imports."""
+        tv = self.tv
+        bad = r"FATAL EXCEPTION|OutOfMemoryError|ANR in com\.lordoftheepgs|Application Not Responding|lowmemorykiller.*lordoftheepgs|Kill.*com\.lordoftheepgs"
+        def problems():
+            log = tv.adb("logcat -d -b main -b system -b crash", timeout=60)
+            return sorted({l.strip()[:200] for l in log.splitlines() if re.search(bad, l)})
+        self.add_xtream(self.a.local + "/big")
+        tv.adb("logcat -c -b all")
+        res, txt = self.submit(wait=240)
+        self.shot("after-add")
+        if res != "ok":
+            p = problems()
+            raise Fail(f"the big playlist did not load ({res}); {p[:3] if p else txt[:200]}")
+        self.step("ok: the 15,000-channel lineup loaded")
+        keys = ["down"] * 15 + ["right"] * 4 + ["up"] * 8 + ["left"] * 3 + ["down"] * 30 + ["up"] * 12
+        end, i, checks, slow = time.time() + 300, 0, 0, []
+        while time.time() < end:
+            t0 = time.time()
+            tv.press(keys[i % len(keys)], wait=0.6)
+            i += 1
+            if i % 20 == 0:
+                checks += 1
+                if not tv.alive():
+                    raise Fail(f"the app died {int(300 - (end - time.time()))} s into scrolling the big guide: {problems()[:3]}")
+                if not tv.in_front() or tv.has(r"isn.t responding|keeps stopping|has stopped"):
+                    self.shot("not-responding")
+                    raise Fail(f"the app stopped responding while scrolling the big guide: {problems()[:3]}")
+                ts = time.time()
+                tv.focused()
+                if time.time() - ts > 5:
+                    slow.append(round(time.time() - ts, 1))
+                if checks % 5 == 1:
+                    self.shot(f"scroll-{checks:02d}")
+        mem = re.search(r"TOTAL\s+(?:PSS:\s*)?(\d+)", tv.adb("shell dumpsys meminfo com.lordoftheepgs.tv"))
+        self.step(f"pressed {i} keys over 5 minutes; app memory {int(mem.group(1)) // 1024 if mem else '?'} MB")
+        if slow:
+            self.step(f"note: the screen took over 5 s to answer {len(slow)} times: {slow[:5]}")
+        reqs = self.requests(0, r"xmltv")
+        self.step(f"guide data requests: {[r.get('note', '') for r in reqs][:3]}")
+        p = problems()
+        self.check(not p, f"no crash, out-of-memory or not-responding while the big guide imported and scrolled ({p[:3]})")
+        self.check(tv.alive() and tv.in_front(), "the app is still open on the guide after 5 minutes")
+
     def j21_logos(self):
         tv = self.tv
         self.setup_xtream()
@@ -927,6 +972,7 @@ class Gate:
         R("J21", "Channel logos: fallback, inversion, hide", self.j21_logos, "logos")
         R("J22", "Name reads MatriArch TV", self.j22_name, "branding")
         R("J23", "Update in place keeps everything", self.j23_upgrade, "updates")
+        R("J25", "Big provider: 15,000 channels, 170 MB guide, 2 GB box", self.j25_scale, "scale, memory")
         R("J24", "Layout: no cut-off focus or overlaps, all themes and text sizes", self.j24_layout_sweep, "layout")
 
     def report(self, build):

@@ -46,6 +46,7 @@ the mock's request log). The workflow never fails a run.
 | J22 | Name | Welcome and the launcher say "MatriArch TV" in that exact case, with no old names; the moth logo is checked by eye from screenshots |
 | J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
 | J24 | Layout sweep | Guide, channel menu, Settings and Add playlist in every preset theme at normal and large (1.3×) system text. Each screenshot (in every journey) is checked for focus highlights cut off at a container edge, overlapping controls or text, and text spilling out of its button |
+| J25 | Big provider | Xtream with 15,000+ live channels in 300 groups, 20,000 films, 5,000 series and a ~170 MB XMLTV, on a 2 GB emulator. The guide sits and scrolls for 5 minutes while the guide data imports; any crash, out-of-memory, not-responding or kill fails it |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.
