@@ -12,6 +12,9 @@ adb shell settings put global stay_on_while_plugged_in 7 || true
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell wm size > "$OUT/screen-size.txt"
 AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)
+[ -n "$SIGNER" ] && "$SIGNER" verify --print-certs "$APK" 2>/dev/null | grep -E "DN:|SHA-256" > "$OUT/signer.txt"
+sha256sum "$APK" > "$OUT/apk-sha256.txt"
 [ -n "$AAPT" ] && "$AAPT" dump badging "$APK" | grep -oE "application-label:'[^']*'" | cut -d"'" -f2 > "$OUT/app-label.txt"
 # Push partial results every few minutes so defects can go out before the run ends.
 ( while sleep 180; do

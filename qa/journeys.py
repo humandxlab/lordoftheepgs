@@ -805,8 +805,13 @@ class Gate:
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
         verdict = "PASS" if self.results and passed == len(self.results) else "FAIL"
+        signer = ""
+        try:
+            signer = open(os.path.join(self.a.out, "signer.txt")).read().strip().replace("\n", "; ")
+        except OSError:
+            pass
         lines = [f"# MatriArch TV release gate: {verdict}", "",
-                 f"Build: {build}  ", f"Journeys passed: {passed} of {len(self.results)}  ",
+                 f"Build: {build}  ", f"Signer: {signer or 'unknown'}  ", f"Journeys passed: {passed} of {len(self.results)}  ",
                  "Driven on an Android TV emulator (API 30, 1080p) with remote keys only, against the mock provider "
                  "over https (public certificate) and plain http. Typing uses the keyboard input a remote's "
                  "keyboard or voice would. An emulator run does not replace one test on the real box.", "",
