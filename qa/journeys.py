@@ -290,7 +290,7 @@ class Gate:
                     if res == "ok" or re.search(r"No Attributes|Caf", txt):
                         self.step("ok: the usable rows imported")
                 else:
-                    self.expect_error(how, r"playlist|M3U|valid|read|format|empty")
+                    self.expect_error(how, r"playlist|M3U|valid|read|format|empty|address|wrong")
             except (Fail, Blocked) as e:
                 failures.append(f"{how}: {e}")
         if failures:

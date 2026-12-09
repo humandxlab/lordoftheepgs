@@ -242,6 +242,9 @@ class TV:
                 key = "down" if dy > 0 else "up"
             else:
                 key = ("down" if dy > 0 else "up") if abs(dy) >= abs(dx) * 0.6 else ("right" if dx > 0 else "left")
+            if "EditText" in f.cls and key in ("left", "right"):
+                # Left and Right move the cursor inside a text box: leave it vertically.
+                key = "down" if dy >= 0 else "up"
             pos = (f.l, f.t, f.r, f.b)
             if pos == last and "EditText" in f.cls and "enter" not in tried:
                 self.notes.append(f"arrow keys could not leave the text box at {pos}; used the keyboard's Next")
