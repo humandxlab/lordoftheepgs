@@ -1,0 +1,121 @@
+guide sizes: {'US1': 'error HTTPError', 'CA1': 'error HTTPError', 'UK1': 2841042, 'PLEX1': 4876430, 'DISTROTV1': 19499, 'RAKUTEN_EN1': 'error HTTPError', 'ALJAZEERA1': 6209, 'IE1': 2479027, 'AU1': 3630913}
+OK  | Australia | 10 Bold | 10Bold.au | 
+OK  | Australia | TVSN | TVSN.au | AU1:TVSN.au:0
+BAD | Australia | Racing.com | Racingcom.au | AU1:Racingcom.au:155
+OK  | Australia | C31 Melbourne | C31Melbourne.au | 
+BAD | Canada | CBC News | CBCNewsNetwork.ca | PLEX1:plex.tv.CBC.News.plex:96
+BAD | Canada | CPAC (EN) | CPACEnglish.ca | 
+OK  | Canada | ICI RDI | IciRDI.ca | 
+BAD | Canada | Noovo |  | 
+BAD | Canada | Télé Québec | CIVMDT.ca | 
+OK  | Canada | Savoir Média | CFTUDT.ca | 
+BAD | Canada | CPAC (FR) | CPACFrench.ca | 
+OK  | Canada | ICI Montreal | CBFTDT.ca | 
+OK  | Canada | Toronto 360 TV | Toronto360.tv | 
+OK  | Ireland | TG4 | TG4.ie | 
+BAD | Ireland | Houses of the Oireachtas Channel | OireachtasTV.ie | 
+OK  | Ireland | RTÉ One | RTEOne.ie | 
+OK  | Ireland | RTÉ2 | RTE2.ie | 
+OK  | Ireland | Virgin Media 1 | VirginMediaOne.ie | 
+OK  | Ireland | Virgin Media 2 | VirginMediaTwo.ie | 
+OK  | Ireland | Virgin Media 3 | VirginMediaThree.ie | 
+OK  | Ireland | Virgin Media 4 | VirginMediaFour.ie | 
+OK  | Ireland | RTE News | RTENews.ie | 
+OK  | UK | TJC | TJC.uk | UK1:TJC.uk:0
+OK  | UK | Jewellery Maker | JewelleryMaker.uk | UK1:JewelleryMaker.uk:84
+OK  | UK | Hobby Maker | HobbyMaker.uk | UK1:HobbyMaker.uk:0
+OK  | UK | BBC News | BBCNews.uk | IE1:BBC.News.ie:227,AU1:BBCNews.au:393
+OK  | UK | GB News | GBNews.uk | AU1:GBNews.au:78
+OK  | UK | Bloomberg TV | BloombergTVEurope.uk | 
+OK  | UK | NHK World Japan | NHKWorldJapan.jp | AU1:NHKWorld-Japan.au:368
+OK  | UK | Arirang World | ArirangWorld.kr | 
+OK  | UK | TRT World | TRTWorld.tr | UK1:TRT.World.uk:181
+OK  | UK | Now 70s | Now70s.uk | 
+OK  | UK | Now 80s | Now80s.uk | 
+OK  | UK | Now Rock | NowRock.uk | 
+OK  | UK | BBC World Service | BBCRadioWorldService.uk | 
+OK  | USA | Retro TV | RetroTVEast.us | 
+BAD | USA | Stadium | Stadium.us | PLEX1:plex.tv.Stadium.plex:44
+OK  | USA | Heartland | HeartlandEastern.us | PLEX1:plex.tv.Heartland.plex:114
+OK  | USA | Rev'n | RevnTV.us | 
+OK  | USA | Bloomberg | BloombergTelevision.us | IE1:Bloomberg.ie:86
+OK  | USA | ABC News | ABCNews.us | 
+BAD | USA | CBS News | CBSNews.us | 
+OK  | USA | NBC News | NBCNewsNow.us | 
+BAD | USA | Reuters TV | ReutersTV.us | 
+OK  | USA | NASA TV Media | NASATVMedia.us | 
+OK  | USA | BBC Food | BBCFood.us | PLEX1:plex.tv.BBC.Food.plex:126
+OK  | USA | BBC Home | BBCHome.us | 
+BAD | USA | Docurama | Docurama.us | 
+OK  | USA | Drybar Comedy | DryBarComedy.us | 
+OK  | USA | Music Channel | Boni-Records.com.us | 
+BAD | USA | Stryk TV | StrykTV.us | 
+OK  | USA | FOX Live Now | FOXLiveNow.us | 
+OK  | USA | Cheddar | Cheddar.us | PLEX1:plex.tv.Cheddar.plex:149
+OK  | USA | Court TV | CourtTV.us | UK1:Court.TV.uk:0,PLEX1:plex.tv.Court.TV.plex:100
+OK  | USA | WeatherNation | WeatherNation.us | 
+OK  | USA | America's Voice | AmericasVoice.us | 
+OK  | USA | Newsmax TV | Newsmax.us | DISTROTV1:Newsmax.TV.distro:0
+OK  | USA | America TeVe | AmericaTeVe.us | 
+OK  | USA | Botflix TV |  | 
+OK  | USA | Botflix Radioo |  | 
+OK  | Documentaries (EN) | Peer TV South Tyrol | PeerTV.it | 
+BAD | VOD Movies (EN) | FilmRise Movies | FilmRiseFreeMovies.us | 
+BAD | VOD Movies (EN) | FilmRise Sci-Fi | FilmRiseSciFi.us | PLEX1:plex.tv.FilmRise.Sci-Fi.plex:53
+OK  | VOD Movies (EN) | Pluto TV Spotlight |  | 
+OK  | VOD Movies (EN) | Pluto TV Action |  | 
+OK  | VOD Movies (EN) | Pluto TV Comedy |  | 
+OK  | VOD Movies (EN) | Pluto TV Drama |  | 
+OK  | VOD Movies (EN) | Pluto TV Fantastic |  | 
+OK  | VOD Movies (EN) | Pluto TV Romance |  | 
+OK  | VOD Movies (EN) | Pluto TV Crime Movies |  | 
+OK  | VOD Movies (EN) | Pluto TV Thrillers |  | 
+OK  | VOD Movies (EN) | Pluto TV Horror |  | 
+OK  | VOD Movies (EN) | Pluto TV Terror |  | 
+OK  | VOD Movies (EN) | Black Cinema |  | 
+OK  | VOD Movies (EN) | Pluto TV Staff Picks |  | 
+OK  | VOD Movies (EN) | Pluto TV Documentaries |  | 
+OK  | VOD Movies (EN) | 90s Throwback |  | 
+OK  | VOD Movies (EN) | 80s Rewind |  | 
+OK  | VOD Movies (EN) | 70s Cinema |  | 
+OK  | VOD Movies (EN) | Paramount Movie Channel |  | 
+OK  | VOD Movies (EN) | Pluto TV Westerns |  | 
+OK  | VOD Movies (EN) | Classic Movies |  | 
+OK  | VOD Movies (EN) | Pluto TV Cult Films |  | 
+OK  | VOD Movies (EN) | Flicks of Fury |  | 
+OK  | VOD Movies (EN) | The Asylum |  | PLEX1:plex.tv.The.Asylum.plex:59
+BAD | VOD Movies (EN) | Film Detective |  | 
+OK  | VOD Movies (EN) | Action Hollywood Movies |  | PLEX1:plex.tv.Action.Hollywood.Movies.plex:47,AU1:ActionHollywoodMovies.au:0
+OK  | Music (EN) | Now 70's |  | UK1:NOW.70s.uk:57
+OK  | Music (EN) | Now 80's |  | UK1:NOW.80s.uk:62
+OK  | Music (EN) | NOW Rock |  | UK1:Now.Rock.uk:90
+OK  | News | DW | DWEnglish.de | 
+OK  | News | Al Jazeera | AlJazeeraEnglish.qa | AU1:AlJazeera.au:221
+OK  | News | CGTN | CGTN.cn | DISTROTV1:CGTN.distro:0,AU1:CGTN.au:264
+OK  | News | NBC News NOW | NBCNewsNOW.us | PLEX1:plex.tv.NBC.News.NOW.plex:95,AU1:NBCNEWSNOW.au:141
+OK  | News | Reuters | ReutersTV.us | 
+BAD | News | The Guardian | TheGuardian.uk | 
+OK  | News | CBS News | CBSNews.us | 
+OK  | News | ABC News Live | ABCNewsLive.us | 
+OK  | News | LiveNOW from FOX | LiveNOWFromFOX.us | 
+BAD | News | CBC News Network | CBCNewsNetwork.ca | 
+BAD | News | Ticker News | tickerNews.au | 
+OK  | News | India Today | IndiaToday.in | 
+OK  | News | Metro Globe Network | MetroGlobeNetwork.id | 
+BAD | News | i24 News | i24NEWSEnglishWorld.il | 
+OK  | News | Scripps News | ScrippsNews.us | PLEX1:plex.tv.Scripps.News.plex:107
+OK  | News | USA Today | USATODAY.us | PLEX1:plex.tv.USA.TODAY.plex:158
+OK  | News | Global News | GlobalNews.ca | 
+OK  | News | SABC News | SABCNews.gh | 
+OK  | Business | Cheddar News | CheddarNews.us | 
+OK  | Business | Bloomberg TV+ | BloombergTVPlus.us | PLEX1:plex.tv.Bloomberg.TV.plex:60
+OK  | Business | Bloomberg Television (US) | BloombergTV.us | 
+OK  | Business | Bloomberg Television (Europe) | BloombergTVEurope.uk | 
+OK  | Business | Yahoo! Finance | YahooFinance.us | PLEX1:plex.tv.Yahoo.Finance.plex:145
+OK  | Business | CNBC Europe | CNBCEurope.uk | IE1:CNBC.Europe.ie:0
+BAD | Business | CNBC Indonesia | CNBCIndonesia.id | 
+BAD | Business | Ausbiz | AusbizTV.au | 
+OK  | Business | Moconomy | MoconomyEconomyFinanceInfotainment.us | 
+OK  | Weather | AccuWeather NOW | AccuWeatherNOW.us | PLEX1:plex.tv.AccuWeather.NOW.plex:21
+BAD | Weather | KTCA-DT5 | KTCADT5.us | 
+OK  | Weather | WeatherNation | WeatherNation.us | 
