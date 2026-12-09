@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 
@@ -60,9 +62,33 @@ private val PurpleScheme = darkColorScheme(
     onError = Color.White,
 )
 
+/** Accent variants, all in the purple family: (accent, primary, focused cell). */
+private fun accentColors(name: String): Triple<Color, Color, Color> = when (name) {
+    "Violet" -> Triple(Color(0xFFC4A6FF), Color(0xFF8B5CF6), Color(0xFF45306E))
+    "Orchid" -> Triple(Color(0xFFE9A8F2), Color(0xFFA855C7), Color(0xFF4A2A5C))
+    "Indigo" -> Triple(Color(0xFF9DA8FF), Color(0xFF5B4BDB), Color(0xFF2E2D66))
+    else -> Triple(Purple.Accent, Purple.Primary, Purple.Focused)
+}
+
+/**
+ * [accent] is an AccentColor name (Purple, Violet, Orchid, Indigo); unknown names use Purple.
+ * [fontScale] multiplies the system font scale, so sp text grows with it.
+ */
 @Composable
-fun LotEpgTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalGuideColors provides GuideColors()) {
-        MaterialTheme(colorScheme = PurpleScheme, content = content)
+fun LotEpgTheme(accent: String = "Purple", fontScale: Float = 1f, content: @Composable () -> Unit) {
+    val (accentColor, primary, focused) = accentColors(accent)
+    val density = LocalDensity.current
+    val scaled = Density(density.density, density.fontScale * fontScale.coerceIn(0.5f, 2f))
+    CompositionLocalProvider(
+        LocalGuideColors provides GuideColors(nowLine = accentColor, focusedCell = focused),
+        LocalDensity provides scaled,
+    ) {
+        MaterialTheme(
+            colorScheme = PurpleScheme.copy(primary = primary, secondary = accentColor),
+            content = content,
+        )
     }
 }
+
+@Composable
+fun LotEpgTheme(content: @Composable () -> Unit) = LotEpgTheme("Purple", 1f, content)

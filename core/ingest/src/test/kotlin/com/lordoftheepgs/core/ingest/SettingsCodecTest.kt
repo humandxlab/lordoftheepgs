@@ -42,4 +42,40 @@ class SettingsCodecTest {
         assertNull(SettingsCodec.decode("[1]"))
         assertNull(SettingsCodec.decode("garbage"))
     }
+
+    @Test fun playbackSettingsRoundTrip() {
+        val s = AppSettings(
+            decoder = com.lordoftheepgs.core.model.DecoderMode.Software,
+            tunnelledPlayback = true,
+            preferredAudioLanguage = "de",
+            preferredSubtitleLanguage = "en",
+            subtitlesOn = true,
+            surroundPassthrough = true,
+            audioDelayMs = -120,
+            resizeMode = com.lordoftheepgs.core.model.ResizeMode.Zoom,
+            showStatsOverlay = true,
+            bannerTimeoutSeconds = 7,
+            panelOpacity = 0.75f,
+            fontScale = 1.15f,
+            accent = com.lordoftheepgs.core.model.AccentColor.Indigo,
+            confirmOnExit = false,
+            longPressOkAction = RemoteAction.Favorites,
+        )
+        assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
+    }
+
+    @Test fun oldBackupsGetPlaybackDefaults() {
+        val s = SettingsCodec.decode("""{"v":1,"refreshIntervalHours":12}""")!!
+        assertEquals(12, s.refreshIntervalHours)
+        assertEquals(AppSettings().copy(refreshIntervalHours = 12), s)
+    }
+
+    @Test fun playbackValuesAreClamped() {
+        val s = SettingsCodec.decode("""{"audioDelayMs":9000,"bannerTimeoutSeconds":1,"panelOpacity":0.1,"fontScale":2.0,"decoder":"Nope"}""")!!
+        assertEquals(500, s.audioDelayMs)
+        assertEquals(2, s.bannerTimeoutSeconds)
+        assertEquals(0.6f, s.panelOpacity)
+        assertEquals(1.0f, s.fontScale)
+        assertEquals(com.lordoftheepgs.core.model.DecoderMode.Auto, s.decoder)
+    }
 }

@@ -8,6 +8,10 @@ enum class ClockFormat { Hours12, Hours24 }
 enum class LogoStyle { Plain, LightPlate, Inverted, Auto }
 enum class OpenOn { TvGuide, LastChannel }
 
+enum class DecoderMode { Auto, Hardware, Software }
+enum class ResizeMode { Fit, Fill, Zoom, Stretch16x9, Stretch4x3 }
+enum class AccentColor { Purple, Violet, Orchid, Indigo }
+
 /** What a remote button does. [None] leaves the button at its default behaviour. */
 enum class RemoteAction { ChannelUp, ChannelDown, Guide, LastChannel, Favorites, Search, Record, Multiview, None }
 
@@ -65,10 +69,34 @@ data class AppSettings(
     val autoFrameRate: Boolean = false,
     val remoteMapping: Map<String, RemoteAction> = emptyMap(),
     val updateCheck: Boolean = true,
+    val decoder: DecoderMode = DecoderMode.Auto,
+    val tunnelledPlayback: Boolean = false,
+    /** ISO language code such as "en"; null follows the stream default. */
+    val preferredAudioLanguage: String? = null,
+    /** ISO language code; null means no preference. Subtitles only show when [subtitlesOn]. */
+    val preferredSubtitleLanguage: String? = null,
+    val subtitlesOn: Boolean = false,
+    /** Pass AC3/DTS through to the receiver when the device reports support; off forces stereo/PCM decoding. */
+    val surroundPassthrough: Boolean = true,
+    val audioDelayMs: Int = 0,
+    val resizeMode: ResizeMode = ResizeMode.Fit,
+    val showStatsOverlay: Boolean = false,
+    val bannerTimeoutSeconds: Int = 4,
+    val panelOpacity: Float = 0.92f,
+    val fontScale: Float = 1.0f,
+    val accent: AccentColor = AccentColor.Purple,
+    val confirmOnExit: Boolean = true,
+    val longPressOkAction: RemoteAction = RemoteAction.None,
 ) {
     companion object {
         val REFRESH_CHOICES = listOf(6, 12, 24, 48)
         val GUIDE_HOURS_CHOICES = listOf(2, 3, 4, 6)
+        val BANNER_SECONDS_RANGE = 2..10
+        const val PANEL_OPACITY_MIN = 0.6f
+        const val PANEL_OPACITY_MAX = 1.0f
+        const val AUDIO_DELAY_MIN = -500
+        const val AUDIO_DELAY_MAX = 500
+        val FONT_SCALE_CHOICES = listOf(0.9f, 1.0f, 1.15f, 1.3f)
         val SLEEP_CHOICES = listOf(15, 30, 45, 60, 90, 120)
 
         /** Remote buttons that can be reassigned. */

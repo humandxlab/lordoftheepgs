@@ -1,7 +1,21 @@
 package com.lordoftheepgs.feature.player
 
 import android.content.Context
+import android.os.Handler
+import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import com.lordoftheepgs.core.model.AppSettings
+import com.lordoftheepgs.core.model.DecoderMode
+import java.util.concurrent.atomic.AtomicLong
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -39,18 +53,96 @@ sealed interface PlaybackMode {
     data object Timeshift : PlaybackMode
 }
 
+/** A snapshot for the stats overlay. Unknown parts are null. */
+data class PlaybackStats(
+    /** e.g. "1920x1080 50fps H.264". */
+    val videoFormat: String?,
+    /** e.g. "AC3 5.1". */
+    val audio: String?,
+    val bitrateKbps: Int?,
+    val bufferedMs: Long,
+    val droppedFrames: Int,
+    val decoderName: String?,
+)
+
+/** Display text for stream formats; pure so it can be reasoned about without a device. */
+object StreamLabels {
+    fun codec(mime: String?): String? = when (mime) {
+        null -> null
+        "video/avc" -> "H.264"
+        "video/hevc" -> "H.265"
+        "video/mpeg2" -> "MPEG-2"
+        "video/x-vnd.on2.vp9" -> "VP9"
+        "video/av01" -> "AV1"
+        "audio/ac3" -> "AC3"
+        "audio/eac3" -> "E-AC3"
+        "audio/eac3-joc" -> "E-AC3 Atmos"
+        "audio/mp4a-latm" -> "AAC"
+        "audio/mpeg" -> "MP3"
+        "audio/mpeg-L2" -> "MP2"
+        "audio/vnd.dts", "audio/vnd.dts.hd" -> "DTS"
+        else -> mime.substringAfter('/').uppercase()
+    }
+
+    fun channels(count: Int): String? = when (count) {
+        1 -> "1.0"
+        2 -> "2.0"
+        6 -> "5.1"
+        8 -> "7.1"
+        in 3..Int.MAX_VALUE -> "$count ch"
+        else -> null
+    }
+
+    fun video(width: Int, height: Int, frameRate: Float, mime: String?): String? {
+        if (width <= 0 || height <= 0) return null
+        val fps = if (frameRate > 0f) " ${if (frameRate % 1f < 0.05f || frameRate % 1f > 0.95f) Math.round(frameRate).toString() else "%.2f".format(frameRate)}fps" else ""
+        return "${width}x$height$fps${codec(mime)?.let { " $it" }.orEmpty()}"
+    }
+
+    fun audio(mime: String?, channelCount: Int): String? =
+        listOfNotNull(codec(mime), channels(channelCount)).joinToString(" ").ifEmpty { null }
+}
+
 /**
  * One ExoPlayer for live TV, driven through a [TuneArbiter]: the latest request wins, and a failed
  * tune goes back to the channel that was playing. A dropped stream on the playing channel
- * reconnects a few times before reporting failure.
+ * reconnects a few times before reporting failure; a live stream that stays READY but whose
+ * position stops for [FROZEN_MS] counts as a drop.
+ *
+ * [settings] are read at construction: decoder preference and surround passthrough shape the
+ * renderers, so changing them later needs a new engine. Everything else can be changed live
+ * through [applyPlayback].
  */
 @OptIn(UnstableApi::class)
 class PlayerEngine(
     context: Context,
     preset: BufferPreset = BufferPreset.Normal,
+    settings: AppSettings? = null,
     private val onState: (TuneState) -> Unit,
 ) {
-    val player: ExoPlayer = ExoPlayer.Builder(context)
+    private val audioDelayUs = AtomicLong(0)
+
+    private val renderers = object : DefaultRenderersFactory(context) {
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
+            val builder = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+            // Passthrough off: only PCM is offered, so the device decodes everything.
+            if (settings != null && !settings.surroundPassthrough) {
+                builder.setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+            }
+            return DelayedAudioSink(builder.build(), audioDelayUs)
+        }
+    }.apply {
+        setEnableDecoderFallback(true)
+        when (settings?.decoder) {
+            DecoderMode.Software -> setMediaCodecSelector(selector(preferSoftware = true))
+            DecoderMode.Hardware -> setMediaCodecSelector(selector(preferSoftware = false))
+            else -> Unit
+        }
+    }
+
+    val player: ExoPlayer = ExoPlayer.Builder(context, renderers)
         .setLoadControl(
             DefaultLoadControl.Builder()
                 // Pause live keeps loading while paused, up to maxMs, so the buffer is at least
@@ -70,6 +162,17 @@ class PlayerEngine(
     private var catchupUrl: String? = null
     private var pausedAtNs = 0L
     private var pausedTotalMs = 0L
+    private var droppedFrames = 0
+    private var decoderName: String? = null
+    private var lastPositionMs = -1L
+    private var lastMovedAt = SystemClock.elapsedRealtime()
+    private val handler = Handler(player.applicationLooper)
+    private val watchdog = object : Runnable {
+        override fun run() {
+            checkFrozen()
+            handler.postDelayed(this, WATCHDOG_MS)
+        }
+    }
 
     /** Called whenever [mode] changes. Set it before the first tune. */
     var onMode: ((PlaybackMode) -> Unit)? = null
@@ -93,27 +196,93 @@ class PlayerEngine(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                val id = target ?: return
-                if (arbiter.pending == id) {
-                    arbiter.onResult(token, id, success = false)
-                    val back = arbiter.playing
-                    onState(TuneState.Failed(id, error.errorCodeName, back))
-                    back?.let { prev -> urls[prev]?.let { load(prev, it) } }
-                } else if (reconnects < MAX_RECONNECTS) {
-                    reconnects++
-                    val m = mode
-                    if (m is PlaybackMode.CatchUp) {
-                        // Resume the archive item where it broke.
-                        val at = player.currentPosition.coerceAtLeast(0)
-                        catchupUrl?.let { load(id, it, m, at) }
-                    } else {
-                        urls[id]?.let { load(id, it) }
-                    }
-                } else {
-                    onState(TuneState.Failed(id, error.errorCodeName, null))
-                }
+                handleDrop(error.errorCodeName)
             }
         })
+        player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+                this@PlayerEngine.droppedFrames += droppedFrames
+            }
+
+            override fun onVideoDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) {
+                this@PlayerEngine.decoderName = decoderName
+            }
+        })
+        if (settings != null) applyPlayback(settings)
+        handler.postDelayed(watchdog, WATCHDOG_MS)
+    }
+
+    private fun handleDrop(reason: String) {
+        val id = target ?: return
+        if (arbiter.pending == id) {
+            arbiter.onResult(token, id, success = false)
+            val back = arbiter.playing
+            onState(TuneState.Failed(id, reason, back))
+            back?.let { prev -> urls[prev]?.let { load(prev, it) } }
+        } else if (reconnects < MAX_RECONNECTS) {
+            reconnects++
+            val m = mode
+            if (m is PlaybackMode.CatchUp) {
+                // Resume the archive item where it broke.
+                val at = player.currentPosition.coerceAtLeast(0)
+                catchupUrl?.let { load(id, it, m, at) }
+            } else {
+                urls[id]?.let { load(id, it) }
+            }
+        } else {
+            onState(TuneState.Failed(id, reason, null))
+        }
+    }
+
+    /** Live, READY, playing, yet the position has not moved for [FROZEN_MS]: the stream stalled silently. */
+    private fun checkFrozen() {
+        val now = SystemClock.elapsedRealtime()
+        val pos = player.currentPosition
+        val watching = player.playbackState == Player.STATE_READY && player.playWhenReady && mode == PlaybackMode.Live
+        if (!watching || pos != lastPositionMs) {
+            lastPositionMs = pos
+            lastMovedAt = now
+            return
+        }
+        if (now - lastMovedAt >= FROZEN_MS) {
+            lastMovedAt = now
+            handleDrop("FROZEN")
+        }
+    }
+
+    /**
+     * Applies playback settings to the running player: tunnelling, preferred audio and subtitle
+     * languages, subtitles on or off, and audio delay. Decoder and passthrough only take effect for
+     * an engine constructed with the same settings (renderers are fixed at construction).
+     */
+    fun applyPlayback(settings: AppSettings) {
+        audioDelayUs.set(settings.audioDelayMs.coerceIn(AppSettings.AUDIO_DELAY_MIN, AppSettings.AUDIO_DELAY_MAX) * 1_000L)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTunnelingEnabled(settings.tunnelledPlayback)
+            .setPreferredAudioLanguage(settings.preferredAudioLanguage)
+            .setPreferredTextLanguage(settings.preferredSubtitleLanguage)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesOn)
+            .build()
+    }
+
+    /** What is playing now, for the stats overlay. Cheap enough to call once a second. */
+    fun stats(): PlaybackStats {
+        val v: Format? = player.videoFormat
+        val a: Format? = player.audioFormat
+        val bits = listOfNotNull(v, a).sumOf { f -> (if (f.averageBitrate != Format.NO_VALUE) f.averageBitrate else maxOf(f.bitrate, 0)).toLong() }
+        return PlaybackStats(
+            videoFormat = v?.let { StreamLabels.video(it.width, it.height, it.frameRate, it.sampleMimeType) },
+            audio = a?.let { StreamLabels.audio(it.sampleMimeType, it.channelCount) },
+            bitrateKbps = if (bits > 0) (bits / 1000).toInt() else null,
+            bufferedMs = player.totalBufferedDuration,
+            droppedFrames = droppedFrames,
+            decoderName = decoderName,
+        )
     }
 
     /** Tunes [channelId]. Safe to call rapidly: only the last request's result counts. */
@@ -215,6 +384,8 @@ class PlayerEngine(
         startMs: Long = C.TIME_UNSET,
     ) {
         target = channelId
+        lastPositionMs = -1L
+        lastMovedAt = SystemClock.elapsedRealtime()
         pausedAtNs = 0L
         pausedTotalMs = 0L
         mode = newMode
@@ -234,9 +405,29 @@ class PlayerEngine(
         player.playWhenReady = true
     }
 
-    fun release() = player.release()
+    fun release() {
+        handler.removeCallbacks(watchdog)
+        player.release()
+    }
+
+    /** Shifts the audio clock so A/V sync moves: positive delays the sound relative to the picture. */
+    private class DelayedAudioSink(sink: AudioSink, private val delayUs: AtomicLong) : ForwardingAudioSink(sink) {
+        override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+            val pos = super.getCurrentPositionUs(sourceEnded)
+            return if (pos == AudioSink.CURRENT_POSITION_NOT_SET) pos else pos + delayUs.get()
+        }
+    }
 
     private companion object {
+        const val FROZEN_MS = 8_000L
+        const val WATCHDOG_MS = 1_000L
+
+        fun selector(preferSoftware: Boolean) = MediaCodecSelector { mimeType, secure, tunneling ->
+            val all = MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling)
+            if (preferSoftware) all.sortedBy { !it.softwareOnly }
+            else all.filter { it.hardwareAccelerated }.ifEmpty { all }
+        }
+
         const val MAX_RECONNECTS = 3
         const val TIMESHIFT_MS = 90_000
     }

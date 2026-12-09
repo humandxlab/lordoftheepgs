@@ -1,6 +1,9 @@
 package com.lordoftheepgs.core.ingest
 
+import com.lordoftheepgs.core.model.AccentColor
 import com.lordoftheepgs.core.model.AppSettings
+import com.lordoftheepgs.core.model.DecoderMode
+import com.lordoftheepgs.core.model.ResizeMode
 import com.lordoftheepgs.core.model.BufferSize
 import com.lordoftheepgs.core.model.ClockFormat
 import com.lordoftheepgs.core.model.LogoStyle
@@ -11,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
@@ -38,6 +42,21 @@ object SettingsCodec {
         put("autoFrameRate", s.autoFrameRate)
         put("remoteMapping", buildJsonObject { s.remoteMapping.toSortedMap().forEach { (k, v) -> put(k, v.name) } })
         put("updateCheck", s.updateCheck)
+        put("decoder", s.decoder.name)
+        put("tunnelledPlayback", s.tunnelledPlayback)
+        s.preferredAudioLanguage?.let { put("preferredAudioLanguage", it) }
+        s.preferredSubtitleLanguage?.let { put("preferredSubtitleLanguage", it) }
+        put("subtitlesOn", s.subtitlesOn)
+        put("surroundPassthrough", s.surroundPassthrough)
+        put("audioDelayMs", s.audioDelayMs)
+        put("resizeMode", s.resizeMode.name)
+        put("showStatsOverlay", s.showStatsOverlay)
+        put("bannerTimeoutSeconds", s.bannerTimeoutSeconds)
+        put("panelOpacity", s.panelOpacity.toDouble())
+        put("fontScale", s.fontScale.toDouble())
+        put("accent", s.accent.name)
+        put("confirmOnExit", s.confirmOnExit)
+        put("longPressOkAction", s.longPressOkAction.name)
     }.toString()
 
     /** Returns null only when [json] is not a JSON object. */
@@ -73,10 +92,27 @@ object SettingsCodec {
             autoFrameRate = o.bool("autoFrameRate") ?: d.autoFrameRate,
             remoteMapping = mapping,
             updateCheck = o.bool("updateCheck") ?: d.updateCheck,
+            decoder = o.str("decoder")?.let { enumOrNull<DecoderMode>(it) } ?: d.decoder,
+            tunnelledPlayback = o.bool("tunnelledPlayback") ?: d.tunnelledPlayback,
+            preferredAudioLanguage = o.str("preferredAudioLanguage")?.takeIf { it.isNotBlank() },
+            preferredSubtitleLanguage = o.str("preferredSubtitleLanguage")?.takeIf { it.isNotBlank() },
+            subtitlesOn = o.bool("subtitlesOn") ?: d.subtitlesOn,
+            surroundPassthrough = o.bool("surroundPassthrough") ?: d.surroundPassthrough,
+            audioDelayMs = o.int("audioDelayMs")?.coerceIn(AppSettings.AUDIO_DELAY_MIN, AppSettings.AUDIO_DELAY_MAX) ?: d.audioDelayMs,
+            resizeMode = o.str("resizeMode")?.let { enumOrNull<ResizeMode>(it) } ?: d.resizeMode,
+            showStatsOverlay = o.bool("showStatsOverlay") ?: d.showStatsOverlay,
+            bannerTimeoutSeconds = o.int("bannerTimeoutSeconds")?.coerceIn(AppSettings.BANNER_SECONDS_RANGE.first, AppSettings.BANNER_SECONDS_RANGE.last) ?: d.bannerTimeoutSeconds,
+            panelOpacity = o.float("panelOpacity")?.coerceIn(AppSettings.PANEL_OPACITY_MIN, AppSettings.PANEL_OPACITY_MAX) ?: d.panelOpacity,
+            fontScale = o.float("fontScale")?.takeIf { v -> AppSettings.FONT_SCALE_CHOICES.any { kotlin.math.abs(it - v) < 0.001f } } ?: d.fontScale,
+            accent = o.str("accent")?.let { enumOrNull<AccentColor>(it) } ?: d.accent,
+            confirmOnExit = o.bool("confirmOnExit") ?: d.confirmOnExit,
+            longPressOkAction = o.str("longPressOkAction")?.let { enumOrNull<RemoteAction>(it) } ?: d.longPressOkAction,
         )
     }
 
     private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+
+    private fun JsonObject.float(key: String): Float? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toFloat()
 
     private inline fun <reified E : Enum<E>> enumOrNull(name: String): E? = enumValues<E>().firstOrNull { it.name == name }
 

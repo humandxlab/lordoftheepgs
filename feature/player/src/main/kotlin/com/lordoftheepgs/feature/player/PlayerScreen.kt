@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,23 +31,42 @@ import androidx.media3.ui.PlayerView
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.model.ResizeMode
 
-/** Video only: no on-screen controls, the remote drives everything. */
+/**
+ * Video only: no on-screen controls, the remote drives everything. [resizeMode] Fit/Fill/Zoom map to
+ * the PlayerView modes; the two stretch modes fill a centred 16:9 or 4:3 frame.
+ */
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: ExoPlayer, modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier.fillMaxSize().background(Color.Black),
-        factory = { ctx ->
-            PlayerView(ctx).apply {
-                useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                this.player = player
-            }
-        },
-        update = { it.player = player },
-    )
+fun VideoSurface(player: ExoPlayer, modifier: Modifier = Modifier, resizeMode: ResizeMode = ResizeMode.Fit) {
+    val viewMode = when (resizeMode) {
+        ResizeMode.Fit -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        ResizeMode.Zoom -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        ResizeMode.Fill, ResizeMode.Stretch16x9, ResizeMode.Stretch4x3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    }
+    val frame = when (resizeMode) {
+        ResizeMode.Stretch16x9 -> Modifier.aspectRatio(16f / 9f)
+        ResizeMode.Stretch4x3 -> Modifier.aspectRatio(4f / 3f)
+        else -> Modifier.fillMaxSize()
+    }
+    Box(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        AndroidView(
+            modifier = frame,
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    this.resizeMode = viewMode
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    this.player = player
+                }
+            },
+            update = {
+                it.player = player
+                it.resizeMode = viewMode
+            },
+        )
+    }
 }
 
 /** What the channel banner shows. Times arrive already formatted for the viewer's zone. */
@@ -63,7 +84,7 @@ data class BannerInfo(
 
 /** The banner shown on every channel change and on OK: number, name, Now and Next. */
 @Composable
-fun ChannelBanner(info: BannerInfo, modifier: Modifier = Modifier) {
+fun ChannelBanner(info: BannerInfo, modifier: Modifier = Modifier, streamInfo: String? = null) {
     val colors = LocalGuideColors.current
     Column(
         modifier
@@ -76,6 +97,17 @@ fun ChannelBanner(info: BannerInfo, modifier: Modifier = Modifier) {
             info.number?.let { Text(it, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
             Text(info.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (info.catchup) Text("Catch-up", fontSize = 13.sp, color = colors.catchUp)
+            if (streamInfo != null) {
+                Text(
+                    streamInfo,
+                    Modifier.weight(1f),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
         if (info.nowTitle != null) {
             Text("${info.nowTitle}  ·  ${info.nowTimes.orEmpty()}", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
