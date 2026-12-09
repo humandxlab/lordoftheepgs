@@ -40,6 +40,7 @@ fun PhoneSetupScreen(
     code: String,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    problem: String? = null,
 ) {
     val focus = remember { FocusRequester() }
     Row(
@@ -51,12 +52,11 @@ fun PhoneSetupScreen(
         Column(Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
             Text("Set up from your phone", style = LotType.Title, color = LotSurface.TextPrimary)
             Text(
-                "Scan the code with your phone's camera, type your login there, and it's sent straight to this TV over your home network.",
+                "Scan the code with your phone's camera and type your login there. Your phone locks it so only this TV can open it, and passes it through matriarch.humandx.ca.",
                 style = LotType.Body,
                 color = LotSurface.TextSecondary,
             )
-            // The address holds this TV's home-network number, so it stays inside the QR code only.
-            Text("Waiting for your phone…", style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(top = LotSpace.s))
+            Text(problem ?: "Waiting for your phone… A new code appears every five minutes.", style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(top = LotSpace.s))
             Text("Check that your phone shows this code", style = LotType.Label, color = LotSurface.TextSecondary, modifier = Modifier.padding(top = LotSpace.s))
             Text(code, style = LotType.Display, fontFamily = FontFamily.Monospace, color = LotSurface.TextPrimary)
             LotButton("Cancel", onCancel, Modifier.padding(top = LotSpace.l).width(200.dp).focusRequester(focus))

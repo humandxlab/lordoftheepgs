@@ -53,8 +53,6 @@ import com.lordoftheepgs.core.model.Browse
 import com.lordoftheepgs.core.model.DetailAction
 import com.lordoftheepgs.core.model.RemoteAction
 import com.lordoftheepgs.core.model.TimeLabels
-import com.lordoftheepgs.core.pairing.LanAddress
-import com.lordoftheepgs.core.pairing.PairingServer
 import com.lordoftheepgs.core.pairing.PairingSource
 import com.lordoftheepgs.core.pairing.QrEncoder
 import com.lordoftheepgs.feature.dvr.RecordDialog
@@ -85,7 +83,9 @@ import com.lordoftheepgs.feature.vod.SeriesDetailsScreen
 import com.lordoftheepgs.feature.vod.VodHomeScreen
 import com.lordoftheepgs.feature.wizard.EpgWizardScreen
 import com.lordoftheepgs.feature.wizard.WizardUiState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -814,37 +814,52 @@ private fun ChannelMenuHost(app: AppState, c: com.lordoftheepgs.core.model.Chann
 @Composable
 private fun PhoneSetup(app: AppState) {
     var info by remember { mutableStateOf<Triple<String, String, com.lordoftheepgs.core.pairing.QrMatrix>?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        val host = LanAddress.find()
-        if (host == null) { app.say("Connect this TV to Wi-Fi or Ethernet to set up from your phone"); app.back(); return@LaunchedEffect }
-        val server = PairingServer(onSubmission = { sub ->
+        // Everything goes through the humandx.ca relay: the TV runs no server and the QR holds no home address.
+        // The phone encrypts the login to this session's key, so the relay only ever sees ciphertext.
+        val client = com.lordoftheepgs.core.pairing.RelayClient(userAgent = com.lordoftheepgs.core.ingest.AppIdentity.userAgent)
+        val debuggable = (app.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        while (true) {
+            val session = withContext(Dispatchers.Default) { com.lordoftheepgs.core.pairing.RelaySession.create() }
+            val opened = withContext(Dispatchers.IO) { runCatching { client.open(session.code) }.getOrDefault(false) }
+            if (!opened) {
+                problem = "Couldn't reach matriarch.humandx.ca. Check this TV's internet connection. Trying again…"
+                delay(5_000)
+                continue
+            }
+            problem = null
+            // Debug builds only: the emulator check reads this to play the phone's part.
+            if (debuggable) runCatching { java.io.File(app.context.filesDir, "pairing.txt").writeText(session.qrUrl) }
+            info = Triple(session.qrUrl, session.displayCode, QrEncoder.encode(session.qrUrl))
+            val deadline = SystemClock.elapsedRealtime() + 290_000
+            var picked: String? = null
+            while (picked == null && SystemClock.elapsedRealtime() < deadline) {
+                delay(2_000)
+                when (val r = withContext(Dispatchers.IO) { runCatching { client.poll(session.code) }.getOrNull() }) {
+                    is com.lordoftheepgs.core.pairing.RelayClient.Poll.Ready -> picked = r.body
+                    com.lordoftheepgs.core.pairing.RelayClient.Poll.Expired -> break
+                    else -> Unit // waiting, or a passing network blip: keep polling until the code runs out
+                }
+            }
+            val body = picked ?: continue // expired: show a fresh code
+            val sub = runCatching { session.open(body) }.getOrNull()
+            if (sub == null) {
+                problem = "That didn't come through correctly. Scan the new code and try again."
+                continue
+            }
             val draft = when (val src = sub.source) {
-                is PairingSource.Xtream -> SourceDraft(SourceSetup.KIND_XTREAM, "My playlist", src.server, src.username, src.password)
-                is PairingSource.M3u -> SourceDraft(SourceSetup.KIND_M3U, "My playlist", src.url, epgUrls = listOfNotNull(sub.epgUrl))
-                is PairingSource.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, "My portal", src.portalUrl, secret = src.mac)
+                is PairingSource.Xtream -> SourceDraft(SourceSetup.KIND_XTREAM, "", src.server, src.username, src.password)
+                is PairingSource.M3u -> SourceDraft(SourceSetup.KIND_M3U, "", src.url, epgUrls = listOfNotNull(sub.epgUrl))
+                is PairingSource.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, "", src.portalUrl, secret = src.mac)
             }
-            // This runs on the pairing server's thread: hand the work to the main thread, where the
-            // screen's state lives, so a slow or odd provider can never take the app down from here.
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                runCatching {
-                    app.addFromPhone(draft)
-                    val rules = sub.rulesJson
-                    if (rules != null) app.launchDvr { runCatching { app.graph.rulesRepository.importRules(rules, null) } }
-                }.onFailure { app.graph.crashLog.record(it) }
-            }
-        })
-        val code = server.start()
-        val url = server.urlFor(host)
-        // Debug builds only: the emulator check reads this to post the phone form itself.
-        if ((app.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            runCatching { java.io.File(app.context.filesDir, "pairing.txt").writeText(url) }
+            runCatching { app.addFromPhone(draft) }.onFailure { app.graph.crashLog.record(it) }
+            return@LaunchedEffect
         }
-        info = Triple(url, code, QrEncoder.encode(url))
-        try { kotlinx.coroutines.awaitCancellation() } finally { server.stop() }
     }
     val i = info
-    if (i == null) Text("Starting phone setup…", Modifier.padding(48.dp))
-    else PhoneSetupScreen(qr = i.third, url = i.first, code = i.second, onCancel = { app.back() })
+    if (i == null) Text(problem ?: "Starting phone setup…", Modifier.padding(48.dp))
+    else PhoneSetupScreen(qr = i.third, url = i.first, code = i.second, onCancel = { app.back() }, problem = problem)
 }
 
 /** Tells the viewer a newer build is published and where to get it. OK dismisses it for that version. */

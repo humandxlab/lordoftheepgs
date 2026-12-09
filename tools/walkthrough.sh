@@ -112,19 +112,16 @@ P=http://10.0.2.2:8765
 src() { adb shell am start -n $PKG/.MainActivity "$@" > /dev/null; }
 crashed() { adb logcat -d -b crash | grep -q "Process: $PKG"; }
 
-# Phone setup: post the phone form the way a phone browser would.
+# Phone setup through the live humandx.ca relay: this machine plays the phone (WebCrypto, like the page).
 open phone_setup
-shot 50-phone-setup 4
+shot 50-phone-setup 6
 pair_post() {
   local url; url=$(adb shell run-as $PKG cat files/pairing.txt | tr -d '\r')
-  local port; port=$(echo "$url" | sed -E 's#^http://[^:/]+:([0-9]+)/.*#\1#')
-  local path; path=$(echo "$url" | sed -E 's#^http://[^/]+##')
-  adb forward tcp:18080 tcp:"$port" > /dev/null
-  curl -s -o "$OUT/phone-form.html" "http://127.0.0.1:18080$path"
-  curl -s -o "$OUT/phone-$1.html" -w "phone post $1: %{http_code}\n" "${@:2}" "http://127.0.0.1:18080$path" | tee -a "$OUT/sources.txt"
+  echo "$url" | grep -q '^https://matriarch.humandx.ca/pair?c=' || echo "pairing url is not the relay" | tee -a "$OUT/sources.txt"
+  node "$TOOLS/pair-phone.mjs" "$url" "$2" --post | sed "s/^/$1 /" | tee -a "$OUT/sources.txt"
 }
-pair_post wrong --data-urlencode type=xtream --data-urlencode server=$P --data-urlencode username=tester --data-urlencode password=test-pass-12
-shot 51-phone-wrong-password 10
+pair_post wrong "{\"type\":\"xtream\",\"server\":\"$P\",\"username\":\"tester\",\"password\":\"test-pass-12\"}"
+shot 51-phone-wrong-password 14
 crashed && echo "CRASH after phone post (wrong password)" | tee -a "$OUT/sources.txt"
 # The remote fallback: the form is open with the phone's details; fix the password and add.
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN
@@ -144,8 +141,8 @@ crashed && echo "CRASH while adding the big Xtream provider" | tee -a "$OUT/sour
 
 # Phone setup that works: an M3U link over plain http.
 open phone_setup
-sleep 4
-pair_post m3u --data-urlencode type=m3u --data-urlencode m3u=$P/playlist.m3u
+sleep 6
+pair_post m3u "{\"type\":\"m3u\",\"m3u\":\"$P/playlist.m3u\"}"
 shot 57-phone-m3u-added 30
 crashed && echo "CRASH after phone post (M3U)" | tee -a "$OUT/sources.txt"
 

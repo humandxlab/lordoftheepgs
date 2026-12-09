@@ -14,6 +14,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
     // Test-only: decodes the generated QR matrix to prove it round-trips.
