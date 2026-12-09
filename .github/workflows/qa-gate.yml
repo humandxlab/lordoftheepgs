@@ -51,11 +51,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Wait (up to 40 min) for a test build published after the time in qa/target.txt.
+          # Wait (up to 55 min) for a test build published after the time in qa/target.txt.
           want=$(cat qa/target.txt 2>/dev/null || echo 1970-01-01T00:00:00Z)
-          for i in $(seq 1 80); do
+          for i in $(seq 1 110); do
             got=$(gh release view test-build --json publishedAt --jq .publishedAt 2>/dev/null || echo "")
-            [ -n "$got" ] && [[ "$got" > "$want" ]] && break
+            body=$(gh release view test-build --json body --jq .body 2>/dev/null || echo "")
+            # qa/commit.txt, when present, also pins the build to that commit.
+            if [ -s qa/commit.txt ]; then echo "$body" | grep -q "$(head -c7 qa/commit.txt)" && break
+            else [ -n "$got" ] && [[ "$got" > "$want" ]] && break; fi
             echo "waiting for a test build newer than $want (have ${got:-none})"; sleep 30
           done
           gh release download test-build --pattern '*.apk' --output app.apk --clobber
