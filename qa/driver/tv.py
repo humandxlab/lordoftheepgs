@@ -322,7 +322,13 @@ class TV:
                 continue
             prev = pos
             dx, dy = (e.cx - f.cx, e.cy - f.cy) if f else (0, 1)
-            key = ("down" if dy > 0 else "up") if abs(dy) > 30 else ("right" if dx > 0 else "left")
+            same_column = f is not None and not (e.r < f.l or e.l > f.r)
+            if f is not None and "EditText" in f.cls and not same_column and not f.password:
+                # Left and Right move the cursor inside a text box; the keyboard's Next moves on.
+                self.press("enter", wait=0.8)
+                self.hide_ime()
+                continue
+            key = ("down" if dy > 0 else "up") if (abs(dy) > 30 or same_column) else ("right" if dx > 0 else "left")
             self.press(key, wait=0.4)
             e = self.field_for(label) or e
         else:
