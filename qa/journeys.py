@@ -18,6 +18,7 @@ import urllib.parse
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "driver"))
 from tv import TV, sh  # noqa: E402
 import look  # noqa: E402
+import layout  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
 ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
@@ -48,6 +49,13 @@ class Gate:
     def shot(self, label):
         name = f"{self.cur['id']}-{len(self.cur['shots']) + 1:02d}-{label}"
         self.cur["shots"].append(self.tv.shot(name))
+        # Every screenshot also gets the layout check (clipped focus, overlaps, spilling text).
+        try:
+            self.tv.dump()
+            for flag in layout.check(self.tv.nodes, self.png(name)):
+                self.cur.setdefault("layout", []).append(f"{name}: {flag}")
+        except Exception as e:  # a layout check must never break a journey
+            self.cur.setdefault("layout", []).append(f"{name}: layout check could not run ({e})")
         return name
 
     def mark(self):
@@ -722,6 +730,42 @@ class Gate:
         if failures:
             raise Fail("; ".join(failures))
 
+    def j24_layout_sweep(self):
+        """Every main screen in every preset theme, at normal and large system text."""
+        tv = self.tv
+        flags = []
+        try:
+            for scale in ("1.0", "1.3"):
+                tv.adb(f"shell settings put system font_scale {scale}")
+                self.step(f"-- system text size {scale}")
+                self.setup_xtream()
+                for name in self.theme_names():
+                    label = name.split("|")[0].lower().replace(" ", "-")
+                    if not self.open_themes() or not tv.select(rf"^({name})( theme)?$|^({name})\b"):
+                        self.step(f"could not choose the {label} theme")
+                        continue
+                    time.sleep(1.5)
+                    tv.press("back", wait=1)
+                    tv.select(r"^TV Guide$", where=lambda n: n.t < 150)
+                    time.sleep(2)
+                    self.shot(f"{scale}-{label}-guide")
+                    tv.press("ok", wait=2)
+                    self.shot(f"{scale}-{label}-channel-menu")
+                    tv.press("back", wait=1)
+                    tv.select(r"^Settings$")
+                    tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
+                    time.sleep(1)
+                    self.shot(f"{scale}-{label}-settings")
+                    if tv.select(r"^Add playlist$"):
+                        time.sleep(1.5)
+                        self.shot(f"{scale}-{label}-add-playlist")
+                        tv.press("back", wait=1)
+                flags = list(self.cur.get("layout", []))
+        finally:
+            tv.adb("shell settings put system font_scale 1.0")
+        if flags:
+            raise Fail(f"{len(flags)} layout flags across themes and text sizes; first: {flags[:3]}")
+
     def j21_logos(self):
         tv = self.tv
         self.setup_xtream()
@@ -883,6 +927,7 @@ class Gate:
         R("J21", "Channel logos: fallback, inversion, hide", self.j21_logos, "logos")
         R("J22", "Name reads MatriArch TV", self.j22_name, "branding")
         R("J23", "Update in place keeps everything", self.j23_upgrade, "updates")
+        R("J24", "Layout: no cut-off focus or overlaps, all themes and text sizes", self.j24_layout_sweep, "layout")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
@@ -892,7 +937,8 @@ class Gate:
             signer = open(os.path.join(self.a.out, "signer.txt")).read().strip().replace("\n", "; ")
         except OSError:
             pass
-        lines = [f"# MatriArch TV release gate: {verdict}", "",
+        nlay = sum(len(r.get("layout", [])) for r in self.results)
+        lines = [f"# MatriArch TV release gate: {verdict}", "", f"Layout flags on screenshots: {nlay} (listed under each journey)  ",
                  f"Build: {build}  ", f"Signer: {signer or 'unknown'}  ", f"Journeys passed: {passed} of {len(self.results)}  ",
                  "Driven on an Android TV emulator (API 30, 1080p) with remote keys only, against the mock provider "
                  "over https (public certificate) and plain http. Typing uses the keyboard input a remote's "
@@ -905,6 +951,8 @@ class Gate:
             if r["detail"]:
                 lines += ["```", r["detail"][:4000], "```", ""]
             lines += [f"- {s}" for s in r["steps"]]
+            if r.get("layout"):
+                lines += ["", f"Layout flags ({len(r['layout'])}), for a person to look at:"] + [f"- {x}" for x in r["layout"][:40]]
             if r["shots"]:
                 lines += ["", " ".join(f"[{s}]({s})" for s in r["shots"])]
             if r["requests"]:

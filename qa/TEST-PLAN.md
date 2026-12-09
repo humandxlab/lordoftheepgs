@@ -45,6 +45,7 @@ the mock's request log). The workflow never fails a run.
 | J21 | Channel logos | A black logo stays visible on a dark guide (inverted), a white logo stays visible, a missing logo gets a fallback badge, and logos can be turned off |
 | J22 | Name | Welcome and the launcher say "MatriArch TV" in that exact case, with no old names; the moth logo is checked by eye from screenshots |
 | J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
+| J24 | Layout sweep | Guide, channel menu, Settings and Add playlist in every preset theme at normal and large (1.3×) system text. Each screenshot (in every journey) is checked for focus highlights cut off at a container edge, overlapping controls or text, and text spilling out of its button |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.
