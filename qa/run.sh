@@ -2,7 +2,7 @@
 # Runs inside the emulator step: installs the APK and drives every journey.
 # Usage: run.sh <apk> <out dir> <tunnel url> <build label>
 set -u
-APK="$1"; OUT="$2"; TUNNEL="$3"; BUILD="$4"
+APK="$1"; OUT="$2"; TUNNEL="$3"; BUILD="$4"; BASELINE="${5:-}"
 mkdir -p "$OUT"
 # qa/shards.txt, when present, limits a re-check to some shards (e.g. "e").
 SHARD="${LIVE_BRANCH##*-}"
@@ -29,6 +29,6 @@ sha256sum "$APK" > "$OUT/apk-sha256.txt"
       && git push -qf "$PUSH_URL" "${LIVE_BRANCH:-qa-live}" ) > /dev/null 2>&1
   done ) &
 python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
-  --reqlog /tmp/qa-requests.log --build "$BUILD" ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
+  --reqlog /tmp/qa-requests.log --build "$BUILD" --apk "$APK" ${BASELINE:+--baseline "$BASELINE"} ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
 cp /tmp/qa-requests.log "$OUT/mock-requests.log" 2>/dev/null || true
 exit 0

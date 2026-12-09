@@ -33,7 +33,7 @@ jobs:
           - shard: f
             only: J13,J14,J15,J16
           - shard: g
-            only: J17,J18,J20,J21
+            only: J17,J18,J20,J21,J23
     steps:
       - uses: actions/checkout@v4
       - name: Is this shard in the re-check
@@ -59,6 +59,8 @@ jobs:
             echo "waiting for a test build newer than $want (have ${got:-none})"; sleep 30
           done
           gh release download test-build --pattern '*.apk' --output app.apk --clobber
+          # The last build that passed the gate, for the upgrade-in-place journey.
+          gh release download qa-baseline --pattern '*.apk' --output baseline.apk --clobber 2>/dev/null || true
           commit=$(gh release view test-build --json body --jq .body | grep -oE '[0-9a-f]{7}' | head -1)
           published=$(gh release view test-build --json publishedAt --jq .publishedAt)
           echo "label=matriarch-tv.apk sha256 $(sha256sum app.apk | cut -d' ' -f1), from $commit, published $published" >> "$GITHUB_OUTPUT"
@@ -109,7 +111,7 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash qa/run.sh app.apk qa-out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}"
+          script: bash qa/run.sh app.apk qa-out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}" baseline.apk
       - name: Publish this shard
         if: always() && steps.pick.outputs.run == 'yes'
         run: |
@@ -148,3 +150,14 @@ jobs:
           git add -A
           git commit -qm "QA gate $(cat verdict.txt) on ${GITHUB_SHA::7}"
           git push -qf "$R" qa-reports
+      - name: Keep a passed APK as the baseline for the next upgrade test
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ "$(cat qa-out/verdict.txt)" = "PASS" ] || exit 0
+          want=$(grep -oE 'sha256 [0-9a-f]{64}' qa-out/report.md | head -1 | cut -d' ' -f2)
+          gh release download test-build --pattern '*.apk' --output passed.apk --clobber
+          [ "$(sha256sum passed.apk | cut -d' ' -f1)" = "$want" ] || { echo "test-build changed since the gate ran"; exit 0; }
+          gh release delete qa-baseline --yes --cleanup-tag || true
+          gh release create qa-baseline passed.apk --title "Last build that passed the QA gate" --notes "sha256 $want" --prerelease

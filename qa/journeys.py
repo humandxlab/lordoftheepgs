@@ -793,6 +793,61 @@ class Gate:
         else:
             self.step("no earlier release recorded, so the versionCode check starts with this build")
 
+    def j23_upgrade(self):
+        """Install the last passed build, set it up, update in place, and check nothing is lost."""
+        tv = self.tv
+        base = self.a.baseline
+        if not base or not os.path.exists(base) or os.path.getsize(base) < 1000:
+            self.step("no earlier passed build is stored yet, so the upgrade check starts with the next build")
+            return
+        tv.adb(f"uninstall {PKG}")
+        out = tv.adb(f"install {base}")
+        self.check("Success" in out, "the previous release installs")
+        self.add_xtream_installed = True
+        tv.launch()
+        if not tv.wait_for(r"Welcome|Add playlist", 30):
+            raise Blocked("the previous build did not open")
+        self.open_add_playlist()
+        self.tab(r"^Xtream Codes$")
+        self.fill(r"^Name$", "QA Upgrade")
+        self.fill(r"Server URL", self.a.tunnel)
+        self.fill(r"Username", "qa_user")
+        self.fill(r"Password", "qa_pass", secret=True)
+        res, _ = self.submit()
+        if res != "ok":
+            raise Blocked("could not set up the previous build")
+        time.sleep(4)
+        tv.focus_on(CHANNEL)
+        tv.press("left", "left", "left", "ok", wait=1.5)
+        favourite = tv.select(r"Add to Favou?rites")
+        self.step(f"added a favourite: {favourite}")
+        tv.press("back", wait=1)
+        theme = ""
+        if self.open_themes():
+            time.sleep(1)
+            for name in ("Teal", "Deep blue", "Light", "High contrast"):
+                if tv.select(rf"^{name}"):
+                    theme = name
+                    break
+        self.step(f"chose theme: {theme or 'none offered'}")
+        self.shot("before-update")
+        out = tv.adb(f"install -r {self.a.apk}")
+        self.check("Success" in out, f"the new build installs over the old one ({out.strip()[-80:]})")
+        tv.launch()
+        time.sleep(6)
+        self.shot("after-update")
+        self.check(not tv.has(r"^Welcome$"), "after the update the app does not ask to set up again")
+        self.check(tv.wait_for(CHANNEL, 20), "the playlist and channels are kept")
+        if favourite:
+            tv.select(r"^Favou?rites$")
+            time.sleep(2)
+            self.check(tv.has(CHANNEL), "the favourite is kept")
+        if theme:
+            self.open_themes()
+            time.sleep(1)
+            self.check(tv.has(rf"{theme}"), f"the {theme} theme is kept")
+            self.shot("theme-after-update")
+
     def all(self):
         R = self.run
         R("J00", "Release key and version", self.j00_release, "signing, updates")
@@ -819,6 +874,7 @@ class Gate:
         R("J20", "Colour themes and contrast", self.j20_themes, "themes, custom colours")
         R("J21", "Channel logos: fallback, inversion, hide", self.j21_logos, "logos")
         R("J22", "Name reads MatriArch TV", self.j22_name, "branding")
+        R("J23", "Update in place keeps everything", self.j23_upgrade, "updates")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
@@ -862,6 +918,8 @@ def main():
     ap.add_argument("--reqlog", required=True)
     ap.add_argument("--build", default="")
     ap.add_argument("--only", default="")
+    ap.add_argument("--apk", default="")
+    ap.add_argument("--baseline", default="")
     a = ap.parse_args()
     a.only = [x for x in a.only.split(",") if x]
     g = Gate(a)

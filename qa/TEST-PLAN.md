@@ -48,9 +48,10 @@ the mock's request log). The workflow never fails a run.
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.
 
+| J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
+
 ## Next to add
 
-- Upgrade in place: install the previous release-key build, update to the new one, and confirm playlists, favourites, settings and theme are kept.
 - Update notice: against a fake version.json with a higher versionCode, the app shows a dismissible "update available" notice; a lower or equal one shows nothing; a broken or unreachable file never blocks the app.
 
 ## Known limits
