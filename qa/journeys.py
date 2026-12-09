@@ -466,8 +466,9 @@ class Gate:
         self.setup_xtream()
         tv.focus_on(CHANNEL)
         since = self.mark()
-        tv.press("left", "left", "left", wait=0.8)
+        tv.press("left", wait=1.2)
         self.shot("past-airing")
+        self.check(tv.has(r"Catch-up"), "the airing before the live one is marked Catch-up")
         tv.press("ok", wait=3)
         self.shot("after-ok")
         if tv.has(r"Catch-up|Start over|Play from start|Watch from start|Replay"):
@@ -538,7 +539,9 @@ class Gate:
         tv.press("back", "back", wait=1.5)
         if tv.has(r"Series"):
             tv.select(r"^Series$")
-        self.check(tv.wait_for(r"Northline Stories", 20), "the provider's series are listed")
+        if not tv.wait_for(r"Northline Stories", 10):
+            tv.press("down", "down", "down", wait=1)
+        self.check(tv.wait_for(r"Northline Stories", 10), "the provider's series are listed")
         tv.select(r"Northline Stories")
         self.check(tv.wait_for(r"Pilot|Second Shift|Episode", 20), "a series opens to its episodes")
         self.shot("series")
@@ -604,7 +607,10 @@ class Gate:
         if not tv.select(r"^Settings$"):
             raise Blocked("no Settings tab reachable")
         failures = []
-        for sec in ("Playlists", "TV Guide", "Playback", "Channels", "Recordings", "Parental control",
+        tv.select(r"^Playlists$")
+        time.sleep(1)
+        self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
+        for sec in ("Playlists", "TV Guide", "Appearance", "Playback", "Channels", "Recordings", "Parental control",
                     "Remote buttons", "Backup and restore"):
             if not tv.select(rf"^{sec}$"):
                 failures.append(sec)
@@ -613,7 +619,6 @@ class Gate:
             self.shot(re.sub(r"\W+", "-", sec.lower()))
             if not tv.alive():
                 raise Fail(f"the app closed opening Settings > {sec}")
-        self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
         if failures:
             raise Fail(f"the remote could not reach Settings sections: {failures}")
 
@@ -632,11 +637,12 @@ class Gate:
 
     def row_box(self, pattern):
         """Screen box from the left edge to the channel name, where a row's logo sits."""
-        hits = self.tv.find(pattern)
+        hits = [h for h in self.tv.find(pattern) if h.l < 560 and h.t > 450]
         if not hits:
             return None
         n = hits[0]
-        return (max(0, n.l - 260), n.t - 12, max(n.l - 4, 1), n.b + 12)
+        # The logo tile sits left of the channel number, from the number's top to about 60 px below.
+        return (max(0, n.l - 130), n.t - 15, max(n.l - 12, 1), n.t + 60)
 
     # ---- demo lineup, themes, logos, name --------------------------------------------------
     def j19_demo(self):
@@ -715,8 +721,8 @@ class Gate:
         shot = self.shot("guide-logos")
         tv.dump()
         failures = []
-        checks = (("Harbour News", "black logo on a dark guide"), ("Northline Sports East", "white logo"),
-                  ("Northline Sports West", "missing logo, needs a fallback badge"))
+        checks = (("^1$", "black logo on a dark guide"), ("^2$", "white logo"),
+                  ("^3$", "missing logo, needs a fallback badge"))
         for name, what in checks:
             box = self.row_box(name)
             if not box:
@@ -727,13 +733,20 @@ class Gate:
             if c is None or c < 3:
                 failures.append(f"{name}: {what} is not visible (contrast {c}:1 against the guide)")
         tv.select(r"^Settings$")
-        if tv.select(r"Appearance|Theme|TV Guide|Display") and tv.focus_on(r"logo"):
+        found_toggle = False
+        for sec in (r"^Appearance$", r"^TV Guide$", r"^Channels$"):
+            tv.select(sec)
+            time.sleep(1)
+            if tv.has(r"logo"):
+                found_toggle = tv.focus_on(r"logo")
+                break
+        if found_toggle:
             tv.press("ok", wait=1.5)
             self.shot("logo-toggle")
             tv.select(r"^TV Guide$")
             time.sleep(3)
             self.shot("guide-no-logos")
-            box = self.row_box("Harbour News")
+            box = self.row_box("^1$")
             c = look.logo_visible(self.png(self.cur["shots"][-1][:-4]), box) if box else None
             self.step(f"after turning logos off, logo area contrast {c}")
             if c and c >= 3:

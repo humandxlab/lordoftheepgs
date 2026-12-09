@@ -242,6 +242,13 @@ class TV:
                 self.hide_ime()
                 last = None
                 continue
+            if pos == last and stuck == 0 and prev_key not in tried:
+                # Lists can take a moment to move: try the same key once more before changing direction.
+                stuck = 1
+                tried.add("retry-" + prev_key)
+                time.sleep(0.6)
+                self.press(prev_key, wait=0.6)
+                continue
             if pos == last:
                 stuck += 1
                 tried.add(prev_key)
@@ -250,7 +257,7 @@ class TV:
                 if not alts or stuck > 4:
                     return False
                 key = alts[0]
-            else:
+            elif pos != last:
                 stuck, tried = 0, set()
             last, prev_key = pos, key
             self.press(key, wait=0.4)
