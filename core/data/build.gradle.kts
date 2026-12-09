@@ -34,6 +34,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api(project(":core:model"))
     api(project(":core:ingest"))
+    implementation(libs.kotlinx.serialization.json)
     // Logo composable: theme colours and Compose/TV Material come through the design system.
     implementation(project(":core:designsystem"))
     implementation(libs.room.runtime)
