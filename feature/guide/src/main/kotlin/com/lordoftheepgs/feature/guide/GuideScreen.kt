@@ -243,28 +243,29 @@ private fun HeroHost(focused: MutableState<FocusedCell?>, fallback: Channel?, he
 fun GuideHero(channel: Channel?, airing: Airing?, zone: ZoneId, now: Instant, modifier: Modifier = Modifier) {
     val channelLabel = channel?.let { "${it.displayNumber.orEmpty()} ${it.name}".trim() }.orEmpty()
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
-        if (airing != null && airing.covers(now)) {
-            Text(
-                "LIVE",
-                Modifier.background(Purple.Live, LotShape.Pill).padding(horizontal = LotSpace.m, vertical = 2.dp),
-                style = LotType.Caption,
-                color = Color.White,
-            )
-            Spacer(Modifier.height(LotSpace.s))
-        } else if (airing != null && channel != null && Browse.state(airing, channel, now) == AiringState.CatchUp) {
-            Text(
-                "$ReplayGlyph Catch-up",
-                Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = LotSpace.m, vertical = 2.dp),
-                style = LotType.Caption,
-                color = LotFocus.Border,
-            )
-            Spacer(Modifier.height(LotSpace.s))
-        }
         Text(airing?.title ?: channel?.name.orEmpty(), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val meta = if (airing != null) {
             listOf(channelLabel, "${TimeLabels.clock(airing.start, zone)} – ${TimeLabels.clock(airing.end, zone)}")
         } else listOf(channelLabel, if (channel != null) "Listings unavailable" else "")
-        Text(meta.filter { it.isNotEmpty() }.joinToString(" · "), style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
+        // The state rides inline with the metadata (as on Apple TV), so the hero keeps room for the synopsis.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+            if (airing != null && airing.covers(now)) {
+                Text(
+                    "LIVE",
+                    Modifier.background(Purple.Live, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
+                    style = LotType.Caption,
+                    color = Color.White,
+                )
+            } else if (airing != null && channel != null && Browse.state(airing, channel, now) == AiringState.CatchUp) {
+                Text(
+                    "$ReplayGlyph Catch-up",
+                    Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
+                    style = LotType.Caption,
+                    color = LotFocus.Border,
+                )
+            }
+            Text(meta.filter { it.isNotEmpty() }.joinToString(" · "), style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         val description = airing?.description
         if (!description.isNullOrBlank()) {
             Text(description, Modifier.padding(top = LotSpace.xs), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -281,7 +282,7 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             var t = window.start
             while (t.isBefore(window.end)) {
                 val x = DpPerMinute * Duration.between(window.start, t).toMinutes().toFloat()
-                if ((!showNow || x < nowX - 60.dp || x > nowX + 24.dp) && x < total - 64.dp) {
+                if ((!showNow || x < nowX - 84.dp || x > nowX + 28.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart)

@@ -60,7 +60,7 @@ fun ChannelMenu(
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier.fillMaxSize().background(LotSurface.Scrim)) {
-            GlassPanel(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(420.dp).padding(vertical = LotSpace.l, horizontal = LotSpace.l)) {
+            GlassPanel(Modifier.align(Alignment.CenterEnd).padding(LotSpace.Safe).fillMaxHeight().width(420.dp)) {
                 Text(
                     channelLabel(channel.displayNumber, channel.name),
                     style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,

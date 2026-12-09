@@ -123,7 +123,7 @@ fun AddPlaylistScreen(
             }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(LotSpace.m),
         ) {
             when (type) {

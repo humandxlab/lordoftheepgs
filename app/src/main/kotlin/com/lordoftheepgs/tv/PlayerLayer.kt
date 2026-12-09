@@ -142,7 +142,7 @@ private fun PlayerMenu(app: AppState, actions: ActivityActions, modifier: Modifi
                 val current = app.sleepTimer?.let { (it.remaining(System.currentTimeMillis()) / 60_000).toInt() } ?: 0
                 val next = choices.firstOrNull { it > current } ?: 0
                 app.startSleepTimer(next)
-            }) { Text(app.sleepTimer?.let { "Sleep timer: ${it.remaining(System.currentTimeMillis()) / 60_000} min" } ?: "Sleep timer: off", style = LotType.BodyStrong) }
+            }) { Text(app.sleepTimer?.let { "Sleep timer: ${it.remaining(System.currentTimeMillis()) / 60_000} min" } ?: "Sleep timer: Off", style = LotType.BodyStrong) }
             if (!app.catchupPlaying && app.canPauseLive()) LotRow(onClick = { app.togglePauseLive(); app.menuOpen = false }) { Text("Pause live", style = LotType.BodyStrong) }
             LotRow(onClick = { app.toggleCaptions() }) { Text(if (app.settings.captionsOn) "Captions: On" else "Captions: Off", style = LotType.BodyStrong) }
             LotRow(onClick = { app.menuOpen = false; openMultiview(app) }) { Text("Multiview", style = LotType.BodyStrong) }

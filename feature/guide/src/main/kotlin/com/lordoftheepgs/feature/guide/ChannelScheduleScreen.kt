@@ -75,7 +75,7 @@ fun ChannelScheduleScreen(
         EmptyState("No schedule for this channel", "The guide has no listings for it yet. Try refreshing the guide in Settings.", modifier)
         return
     }
-    Column(modifier.fillMaxSize().padding(LotSpace.Safe), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
         Text(channelLabel(channel.displayNumber, channel.name), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         run {
             LazyColumn(

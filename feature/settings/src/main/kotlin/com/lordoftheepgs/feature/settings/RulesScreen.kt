@@ -33,12 +33,19 @@ fun RulesScreen(
     onDelete: (index: Int) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWizard: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
         Text("Rules", style = LotType.Title, color = LotSurface.TextPrimary)
         Text("Rules apply from top to bottom.", style = LotType.Body, color = LotSurface.TextSecondary)
         if (rules.isEmpty()) {
-            Text("No rules yet.", style = LotType.Body, color = LotSurface.TextSecondary)
+            com.lordoftheepgs.core.designsystem.EmptyState(
+                title = "No rules yet",
+                body = "The EPG Wizard saves your answers as rules, like hiding a group or fixing a channel's guide.",
+                modifier = Modifier.weight(1f),
+                actionLabel = if (onOpenWizard != null) "Open EPG Wizard" else null,
+                onAction = onOpenWizard,
+            )
         } else {
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f).focusRestorer(),

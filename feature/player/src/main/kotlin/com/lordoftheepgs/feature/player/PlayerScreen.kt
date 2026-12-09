@@ -110,7 +110,7 @@ fun ChannelBanner(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    info.name.trim().take(2).uppercase(),
+                    info.name.split(' ').filter { it.isNotBlank() }.take(3).joinToString("") { it.first().uppercase() },
                     style = LotType.Title,
                     color = LotSurface.TextPrimary,
                 )

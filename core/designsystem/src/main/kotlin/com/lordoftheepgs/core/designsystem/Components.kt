@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -120,7 +121,15 @@ fun EmptyState(
         Text(title, style = LotType.Headline, color = LotSurface.TextPrimary, textAlign = TextAlign.Center)
         Text(body, style = LotType.Body, color = LotSurface.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.width(560.dp))
         if (actionLabel != null && onAction != null) {
-            LotButton(actionLabel, onAction, Modifier.padding(top = LotSpace.l), primary = true)
+            // Focus starts on the one action, so OK does the obvious thing (Android TV: initial focus on the primary item).
+            val action = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                repeat(12) {
+                    if (runCatching { action.requestFocus() }.isSuccess) return@LaunchedEffect
+                    androidx.compose.runtime.withFrameNanos { }
+                }
+            }
+            LotButton(actionLabel, onAction, Modifier.padding(top = LotSpace.l).focusRequester(action), primary = true)
         }
     }
 }

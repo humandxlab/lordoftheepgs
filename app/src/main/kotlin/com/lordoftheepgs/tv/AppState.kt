@@ -80,6 +80,8 @@ class AppState(
     var playlists: List<SourceSummary> by mutableStateOf(emptyList())
     var tune: TuneState by mutableStateOf(TuneState.Idle)
     var bannerUntil: Long by mutableStateOf(0L)
+    /** True while the activity is a picture-in-picture window: only the video is drawn. */
+    var inPip: Boolean by mutableStateOf(false)
     var now: Instant by mutableStateOf(Instant.now())
     var toast: String? by mutableStateOf(null)
     var busy: String? by mutableStateOf(null)

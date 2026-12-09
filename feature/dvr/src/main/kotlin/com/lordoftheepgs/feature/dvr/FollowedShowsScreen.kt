@@ -76,7 +76,7 @@ fun FollowedShowsScreen(
     var open by remember { mutableStateOf<FollowedShow?>(null) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestWhenReady() }
-    Column(modifier.fillMaxSize().padding(LotSpace.Safe), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
         Text("Followed shows", style = LotType.Title, color = LotSurface.TextPrimary)
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f).focusRestorer(),

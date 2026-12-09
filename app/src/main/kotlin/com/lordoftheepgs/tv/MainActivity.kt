@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.media3.session.MediaSession
 import com.lordoftheepgs.core.data.BackupManager
 import com.lordoftheepgs.core.data.DataGraph
 import com.lordoftheepgs.core.designsystem.LotEpgTheme
@@ -27,6 +28,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), ActivityActions {
     private var engine: PlayerEngine? = null
     private var multiview: MultiviewController? = null
+    /** Lets the system, the remote's media keys and voice control drive playback. */
+    private var mediaSession: MediaSession? = null
     private val scope = MainScope()
     private lateinit var app: AppState
     private lateinit var graph: DataGraph
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
             if (state is TuneState.Playing && app.settings.autoFrameRate) engine?.let { FrameRateMatcher.apply(this, it.player) }
         }
         engine = player
+        mediaSession = runCatching { MediaSession.Builder(this, player.player).build() }.getOrNull()
         multiview = MultiviewController(this)
         app.attach(player, multiview!!)
         setContent { LotEpgTheme(app.settings.accent.name, app.settings.fontScale) { LotEpgApp(app, this) } }
@@ -68,7 +72,22 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (app.screen == Screen.Player && engine?.player?.isPlaying == true) PipHelper.enter(this)
+        if (app.screen == Screen.Player && engine?.player?.isPlaying == true) enterPipQuietly()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        app.inPip = isInPictureInPictureMode
+    }
+
+    /** PiP shows the video only: overlays close and the player screen comes forward first. */
+    private fun enterPipQuietly(): Boolean {
+        if (app.playing == null || app.sample) return false
+        app.menuOpen = false
+        app.miniGuide = false
+        app.channelMenu = null
+        if (app.screen != Screen.Player) app.go(Screen.Player)
+        return PipHelper.enter(this)
     }
 
     override fun onStop() {
@@ -87,6 +106,8 @@ class MainActivity : ComponentActivity(), ActivityActions {
     override fun onDestroy() {
         scope.cancel()
         multiview?.release()
+        mediaSession?.release()
+        mediaSession = null
         engine?.release()
         engine = null
         super.onDestroy()
@@ -95,7 +116,10 @@ class MainActivity : ComponentActivity(), ActivityActions {
     // ---- ActivityActions ----
 
     override fun enterPip() {
-        if (!PipHelper.enter(this)) app.say("Picture-in-picture isn't available on this device")
+        when {
+            app.playing == null || app.sample -> app.say("Start a channel first, then use picture-in-picture")
+            !enterPipQuietly() -> app.say("Picture-in-picture isn't available on this device")
+        }
     }
 
     override fun openExternal() {

@@ -141,6 +141,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 handleKey(app, actions, e.key, SystemClock.uptimeMillis())
             },
     ) {
+        if (app.inPip) { PlayerLayer(app, actions, chrome = false); return@Box }
         when (val s = app.screen) {
             Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) })
             Screen.AddPlaylist -> AddPlaylistScreen(
@@ -242,7 +243,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             Text(
                 status,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp)
-                    .background(LotSurface.Glass, LotShape.Pill)
+                    .background(LotSurface.Raised, LotShape.Pill)
                     .padding(horizontal = LotSpace.xl, vertical = LotSpace.m),
                 style = LotType.BodyStrong,
                 color = LotSurface.TextPrimary,
@@ -394,10 +395,10 @@ private fun TopNav(app: AppState) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-            NavTab("TV Guide", app.screen == Screen.Guide) { app.home() }
+            NavTab("TV Guide", app.screen == Screen.Guide || app.screen == Screen.Sports || app.screen is Screen.ChannelSchedule) { app.home() }
             NavTab("Now & Next", app.screen == Screen.NowNext) { app.go(Screen.NowNext) }
             NavTab("Movies & Series", app.screen == Screen.Vod || app.screen is Screen.Movie || app.screen is Screen.SeriesDetails) { app.openVod() }
-            NavTab("Recordings", app.screen == Screen.Recordings) { app.go(Screen.Recordings) }
+            NavTab("Recordings", app.screen == Screen.Recordings || app.screen == Screen.Followed) { app.go(Screen.Recordings) }
             NavTab("Search", app.screen == Screen.Search) { app.go(Screen.Search) }
             NavTab("Settings", app.screen == Screen.Settings || app.screen == Screen.Rules || app.screen == Screen.Reminders) { app.go(Screen.Settings) }
         }
@@ -600,6 +601,7 @@ private fun RulesBody(app: AppState) {
         rules = (app.playlists.map { it.id } + "").flatMap { dao.rules(it) }.distinctBy { it.id }.sortedBy { it.position }
     }
     RulesScreen(
+        onOpenWizard = { startWizard(app) },
         rules = rules.map { r -> com.lordoftheepgs.core.ingest.RuleCodec.decode(r.json)?.let(::describeRule) ?: "Rule" },
         onDelete = { i -> rules.getOrNull(i)?.let { r -> app.launchDvr { app.graph.database.viewer().deleteRule(r.id); version++ } } },
         onMove = { from, to ->

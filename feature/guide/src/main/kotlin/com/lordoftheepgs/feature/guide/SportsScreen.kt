@@ -59,9 +59,9 @@ fun SportsScreen(
             withFrameNanos { }
         }
     }
-    Column(modifier.fillMaxSize().padding(LotSpace.Safe), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
         Text("Sports", style = LotType.Title, color = LotSurface.TextPrimary)
-        LazyColumn(Modifier.fillMaxWidth().weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = LotSpace.s)) {
             items(events, key = { it.airing.id + "|" + it.channel.id.value }) { e ->
                 val a = e.airing
                 val time = if (e.live) "Live" else TimeLabels.clock(a.start, zone)
@@ -71,13 +71,13 @@ fun SportsScreen(
                     description = listOfNotNull(a.title, ch, time, e.favourite?.let { "favorite team $it" }).joinToString(". "),
                     modifier = if (e === events.first()) Modifier.focusRequester(first) else Modifier,
                 ) {
-                    Text(time, style = LotType.Label, color = LotSurface.TextSecondary, modifier = Modifier.width(96.dp), maxLines = 1)
+                    Text(time, style = if (e.live) LotType.BodyStrong else LotType.Label, color = if (e.live) com.lordoftheepgs.core.designsystem.Purple.Live else LotSurface.TextSecondary, modifier = Modifier.width(96.dp), maxLines = 1)
                     Column(Modifier.weight(1f)) {
                         Text(a.title, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(ch, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (e.favourite != null) Badge("Favorite")
-                    if (e.live) Badge("LIVE", accent = true)
+                    // The time column already reads "Live", so no second LIVE badge (one signal, Apple-style).
                 }
             }
         }
