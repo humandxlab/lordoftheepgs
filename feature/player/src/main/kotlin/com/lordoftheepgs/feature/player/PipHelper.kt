@@ -15,7 +15,7 @@ object PipHelper {
 
     /** Enters picture-in-picture at [aspect] (clamped to what the system allows). False when not possible. */
     fun enter(activity: Activity, aspect: Rational = Rational(16, 9)): Boolean {
-        if (!supported(activity)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !supported(activity)) return false
         val ratio = clamp(aspect)
         return try {
             val params = PictureInPictureParams.Builder().setAspectRatio(ratio).build()

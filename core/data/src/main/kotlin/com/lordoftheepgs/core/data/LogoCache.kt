@@ -131,7 +131,7 @@ class LogoCache(
                         return@repeat
                     }
                     if (code != HttpURLConnection.HTTP_OK) return null
-                    if (conn.contentLengthLong > MAX_BYTES) return null
+                    if (conn.contentLength.toLong() > MAX_BYTES) return null
                     return conn.inputStream.use { input ->
                         val out = ByteArrayOutputStream()
                         val buf = ByteArray(8 * 1024)

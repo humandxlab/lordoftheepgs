@@ -155,8 +155,9 @@ class StreamRecorder(
                     continue
                 }
                 if (playlist.encrypted) return RecordError.UNSUPPORTED
-                if (!initWritten && playlist.initUri != null) {
-                    val init = fetchBytes(playlist.initUri)
+                val initUri = playlist.initUri
+                if (!initWritten && initUri != null) {
+                    val init = fetchBytes(initUri)
                     sink.write(init, init.size)
                 }
                 initWritten = true
