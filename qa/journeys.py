@@ -340,8 +340,10 @@ class Gate:
             if tv.has(r"qa-local\.m3u"):
                 found = True
                 break
-            if tv.has(r"^Download"):
+            if tv.has(r"^Downloads?$"):
                 tv.select(r"^Downloads?$")
+            elif tv.has(r"Internal|Drive: 0|emulated|storage"):
+                tv.select(r"Internal|Drive: 0|emulated|storage")
             else:
                 tv.press("left")
             time.sleep(2)
