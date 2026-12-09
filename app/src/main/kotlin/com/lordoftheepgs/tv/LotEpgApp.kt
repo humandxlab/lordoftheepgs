@@ -174,7 +174,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     ),
                 )
                 run {
-                    val details = s.details
+                    val details = s.details.let { d -> if (app.sample || d.airing.end.isBefore(app.clock)) d else d.copy(actions = d.actions + DetailAction.Follow) }
                     ProgrammeDetailsPanel(details, app.displayZone, onAction = { action ->
                         val t = SystemClock.uptimeMillis()
                         when (action) {
@@ -186,6 +186,10 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                             }
                             DetailAction.Remind -> if (app.sample) app.say("Reminders work once you add a playlist") else app.remind(details)
                             DetailAction.Record -> if (app.sample) app.say("Recording works once you add a playlist") else app.go(Screen.Record(details))
+                            DetailAction.Follow -> app.launchDvr {
+                                DvrActions.followShow(it, details.airing)
+                                app.say("Following ${details.airing.title}. Find it in Settings, Recordings, Followed shows")
+                            }
                         }
                     })
                 }
@@ -207,6 +211,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 }
             }
         }
+        app.channelMenu?.let { id -> app.channel(id)?.let { c -> ChannelMenuHost(app, c) } }
         NumberEntryBadge(app.typedDigits, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
         val timer = app.sleepTimer
         if (timer != null) {
@@ -350,6 +355,7 @@ private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.mini
     }
     Key.MediaPlayPause, Key.MediaPause, Key.MediaPlay -> { if (app.catchupPlaying) false else { app.togglePauseLive(); true } }
     Key.Menu -> { app.menuOpen = !app.menuOpen; true }
+    Key.Captions -> { app.toggleCaptions(); true }
     Key.MediaStop -> { app.menuOpen = false; app.leavePlayer(); app.back(); true }
     Key.Back -> {
         if (app.menuOpen) app.menuOpen = false else { app.leavePlayer(); app.back() }
@@ -449,6 +455,17 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             )
         }
         Screen.Settings -> SettingsBody(app, actions)
+        Screen.Sports -> SportsBody(app)
+        Screen.Followed -> FollowedBody(app)
+        is Screen.ChannelSchedule -> app.channel(s.channelId)?.let { c ->
+            val follows by app.graph.dvrRepository.observeFollowed().collectAsState(initial = emptyList())
+            val airings = app.schedules[c.id].orEmpty()
+            com.lordoftheepgs.feature.guide.ChannelScheduleScreen(
+                channel = c, airings = airings, now = app.clock, zone = app.displayZone,
+                onSelect = { a -> app.go(Screen.Details(Browse.details(c, a, app.clock, c.id in app.favorites))) },
+                followed = com.lordoftheepgs.core.model.Watchlist.flagged(follows, airings).keys,
+            )
+        } ?: Unit
         Screen.Rules -> RulesBody(app)
         Screen.Wizard -> WizardBody(app, onFinishWizard)
         Screen.Vod -> VodBody(app)
@@ -476,7 +493,9 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 schedules = app.schedules,
                 now = app.clock,
                 zone = app.displayZone,
-                playing = app.playing,
+                playing = app.playingRow,
+                onChannel = { id -> if (!app.sample) app.channelMenu = id else app.say("Channel options work once you add a playlist") },
+                density = app.settings.guideDensity,
                 onSelect = { channelId, cell ->
                     val channel = app.channel(channelId) ?: return@GuideScreen
                     val airing = (cell as? GuideCell.Programme)?.airing
@@ -518,6 +537,8 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
             onProblemReport = { actions.openCrashLog() },
             onCheckUpdates = { actions.checkForUpdate() },
             appVersion = BuildConfig.VERSION_NAME,
+            onOpenSports = { app.go(Screen.Sports) },
+            onOpenFollowed = { app.go(Screen.Followed) },
         )
 }
 
@@ -602,10 +623,29 @@ private fun VodBody(app: AppState) {
     val sourceId = app.vodSourceId ?: return
     val entries by app.graph.vodRepository.observeContinueWatching().collectAsState(initial = emptyList())
     val cont = remember(entries, catalog) { VodBrowser.continueWatching(entries, catalog.movies, app.vodEpisodes) }
+    val recentRows by app.graph.database.viewer().observeRecents(20).collectAsState(initial = emptyList())
+    val unified = remember(recentRows, cont, app.channels) {
+        val recent = recentRows.mapNotNull { r ->
+            app.channel(com.lordoftheepgs.core.model.ChannelId(r.channelId))?.let { c ->
+                com.lordoftheepgs.core.ingest.RecentChannel(c.id, c.name, c.displayNumber, c.logoUrl, r.watchedAtEpochSec * 1000)
+            }
+        }
+        com.lordoftheepgs.core.ingest.ContinueRow.merge(recent, cont, emptyList())
+    }
+    if (unified.any { it is com.lordoftheepgs.core.ingest.ContinueEntry.Channel }) {
+        com.lordoftheepgs.feature.vod.ContinueRow(unified, onOpen = { e ->
+            when (e) {
+                is com.lordoftheepgs.core.ingest.ContinueEntry.Channel -> app.channel(e.recent.id)?.let { app.watch(it, SystemClock.uptimeMillis()) }
+                is com.lordoftheepgs.core.ingest.ContinueEntry.Movie -> app.playMovie(sourceId, e.item.movie, e.item.point.positionMs)
+                is com.lordoftheepgs.core.ingest.ContinueEntry.Episode -> app.playEpisode(sourceId, e.item.ref.series, e.item.ref.episode, e.item.point.positionMs)
+                is com.lordoftheepgs.core.ingest.ContinueEntry.Recording -> Unit
+            }
+        })
+    }
     VodHomeScreen(
         movies = catalog.movies, series = catalog.series,
         movieCategories = catalog.movieCategories, seriesCategories = catalog.seriesCategories,
-        continueWatching = cont,
+        continueWatching = if (unified.any { it is com.lordoftheepgs.core.ingest.ContinueEntry.Channel }) emptyList() else cont,
         onMovie = { app.go(Screen.Movie(sourceId, it)) },
         onSeries = { app.go(Screen.SeriesDetails(sourceId, it)) },
         onContinue = { item ->
@@ -658,6 +698,7 @@ private fun RecordingsBody(app: AppState, actions: ActivityActions) {
     val scheduled by repo.observeScheduled().collectAsState(initial = emptyList())
     val rules by repo.observeRules().collectAsState(initial = emptyList())
     val names by repo.observeChannelNames().collectAsState(initial = emptyMap())
+    val trashed by repo.observeTrashed().collectAsState(initial = emptyList())
     RecordingsScreen(
         recordings = recordings, scheduled = scheduled, rules = rules,
         onPlay = { r -> actions.playFile(r) },
@@ -667,6 +708,66 @@ private fun RecordingsBody(app: AppState, actions: ActivityActions) {
         freeBytes = actions.freeBytes(),
         channelNames = names,
         onBrowseGuide = { app.home() },
+        trashed = trashed,
+        onRestore = { r -> app.launchDvr { DvrActions.restoreRecording(it, r.id) } },
+        onDeleteForever = { r -> app.launchDvr { DvrActions.deleteRecordingForever(it, r.id) } },
+        onEmptyTrash = { app.launchDvr { DvrActions.emptyTrash(it) } },
+    )
+}
+
+@Composable
+private fun SportsBody(app: AppState) {
+    val teams by app.graph.dvrRepository.observeFavoriteTeams().collectAsState(initial = emptyList())
+    val events = remember(app.channels, app.schedules, app.clock, teams) {
+        com.lordoftheepgs.core.model.SportsView.events(app.channels, app.schedules.values.flatten(), app.clock, teams)
+    }
+    com.lordoftheepgs.feature.guide.SportsScreen(
+        events = events, now = app.clock, zone = app.displayZone,
+        onSelect = { e ->
+            if (e.live) app.watch(e.channel, SystemClock.uptimeMillis())
+            else app.go(Screen.Details(Browse.details(e.channel, e.airing, app.clock, e.channel.id in app.favorites)))
+        },
+        onBrowseGuide = { app.home() },
+    )
+}
+
+@Composable
+private fun FollowedBody(app: AppState) {
+    val shows by app.graph.dvrRepository.observeFollowed().collectAsState(initial = emptyList())
+    val names by app.graph.dvrRepository.observeChannelNames().collectAsState(initial = emptyMap())
+    com.lordoftheepgs.feature.dvr.FollowedShowsScreen(
+        shows = shows,
+        onSetMode = { show, mode -> app.launchDvr { DvrActions.setFollowMode(it, show.key, mode) } },
+        onUnfollow = { show -> app.launchDvr { DvrActions.unfollowShow(it, show.key) } },
+        channelNames = names,
+        onBrowseGuide = { app.home() },
+    )
+}
+
+/** Channel options from the guide's channel column, as Rogers and Bell do: watch, record, favourite, schedule. */
+@Composable
+private fun ChannelMenuHost(app: AppState, c: com.lordoftheepgs.core.model.Channel) {
+    val close = { app.channelMenu = null }
+    val fav = c.id in app.favorites
+    com.lordoftheepgs.feature.guide.ChannelMenu(
+        channel = c,
+        isFavorite = fav,
+        isLocked = false,
+        onWatch = { close(); app.watch(c, SystemClock.uptimeMillis()) },
+        onFavorite = { app.toggleFavorite(c.id, fav) },
+        onDismiss = close,
+        onRecord = {
+            close()
+            Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now
+                ?.let { a -> app.go(Screen.Record(Browse.details(c, a, app.clock, fav))) }
+                ?: app.say("Nothing in the TV Guide to record on ${c.name}")
+        },
+        onSchedule = { close(); app.go(Screen.ChannelSchedule(c.id)) },
+        onInfo = {
+            close()
+            Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now
+                ?.let { a -> app.go(Screen.Details(Browse.details(c, a, app.clock, fav))) }
+        },
     )
 }
 

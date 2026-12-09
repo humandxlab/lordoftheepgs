@@ -55,6 +55,9 @@ sealed interface Screen {
     data class SeriesDetails(val sourceId: String, val series: com.lordoftheepgs.core.ingest.Series) : Screen
     data object Recordings : Screen
     data object Reminders : Screen
+    data object Sports : Screen
+    data object Followed : Screen
+    data class ChannelSchedule(val channelId: ChannelId) : Screen
     data object Multiview : Screen
     data object Channels : Screen
     data class EditPlaylist(val sourceId: String) : Screen
@@ -98,6 +101,8 @@ class AppState(
     )
         private set
 
+    init { filter = settings.defaultView.toFilter() }
+
     // VOD
     var vodSourceId: String? by mutableStateOf(null)
     var vodCatalog: VodCatalog? by mutableStateOf(null)
@@ -114,6 +119,20 @@ class AppState(
 
     fun retry() { val id = (tune as? TuneState.Failed)?.channelId ?: return; tune = TuneState.Idle; channel(id)?.let { tune(it, android.os.SystemClock.uptimeMillis()) } }
     fun stats() = engine?.stats()
+
+    /** Channel whose menu (watch, record, favourite, schedule) is open over the guide. */
+    var channelMenu: ChannelId? by mutableStateOf(null)
+    var captionsEvent: com.lordoftheepgs.feature.player.CaptionsToastEvent? by mutableStateOf(null)
+
+    /** CC key or the player menu: flips captions, remembers the choice and shows a short toast. */
+    fun toggleCaptions() {
+        val e = engine ?: return
+        val on = e.toggleCaptions(settings.captionLanguage)
+        updateSettings(settings.copy(captionsOn = on))
+        captionsEvent = com.lordoftheepgs.feature.player.CaptionsToastEvent(on, System.nanoTime())
+    }
+
+    val describedAudio: Boolean get() = engine?.hasDescribedAudio == true
 
     fun attach(engine: PlayerEngine, multiview: MultiviewController) {
         this.engine = engine
@@ -133,8 +152,17 @@ class AppState(
     val clock: Instant get() = if (sample) Fixtures.now else now
     val displayZone: ZoneId get() = if (sample) Fixtures.toronto else zone
 
-    val visibleChannels: List<Channel>
-        get() = Browse.apply(filter, channels, favorites, recents).filterNot { settings.hideAdultContent && isAdult(it) }
+    /** Guide rows after the view filter, with SD/HD/4K variants folded into one row when that setting is on. */
+    val visibleRows: List<com.lordoftheepgs.core.model.CollapsedChannel>
+        get() = com.lordoftheepgs.core.model.QualityVariants.visible(
+            Browse.apply(filter, channels, favorites, recents).filterNot { settings.hideAdultContent && isAdult(it) },
+            settings.collapseQualityVariants,
+        )
+
+    val visibleChannels: List<Channel> get() = visibleRows.map { it.row }
+
+    /** The guide row of whatever is playing, so a playing HD variant still highlights its folded row. */
+    val playingRow: ChannelId? get() = com.lordoftheepgs.core.model.QualityVariants.rowFor(visibleRows, playing)?.primary?.id ?: playing
 
     val playing: ChannelId? get() = if (sample) sampleChannel else engine?.arbiter?.playing
 
@@ -164,6 +192,17 @@ class AppState(
     fun onSnapshot(s: GuideSnapshot) {
         snapshot = s
         if (s.channels.isNotEmpty() && screen == Screen.FirstRun) screen = Screen.Guide
+        val lineup = s.channels
+        com.lordoftheepgs.feature.vod.GlobalSearchProvider.source = { q ->
+            Browse.searchChannels(q, lineup).take(10).map { c ->
+                com.lordoftheepgs.feature.vod.SearchHit(
+                    id = c.id.value,
+                    title = c.name,
+                    subtitle = c.displayNumber?.let { "Channel $it" },
+                    intentData = "lotg://channel/" + android.net.Uri.encode(c.id.value),
+                )
+            }
+        }
         // Re-plan recordings and reminders when the guide changes.
         val key = s.schedules.values.sumOf { it.size } * 31 + s.channels.size
         if (key != lastPlanKey && s.channels.isNotEmpty()) { lastPlanKey = key; DvrBoot.reschedule(context) }

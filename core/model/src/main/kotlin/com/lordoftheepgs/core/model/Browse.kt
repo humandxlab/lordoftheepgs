@@ -10,7 +10,7 @@ data class NowNextRow(val channel: Channel, val now: Airing?, val next: Airing?,
 enum class AiringState { Live, CatchUp, Past, Upcoming }
 
 /** An action offered in programme details, in display order. */
-enum class DetailAction { Watch, StartOver, PlayFromStart, AddToFavorites, RemoveFromFavorites, Remind, Record }
+enum class DetailAction { Watch, StartOver, PlayFromStart, AddToFavorites, RemoveFromFavorites, Remind, Record, Follow }
 
 data class ProgrammeDetails(val channel: Channel, val airing: Airing, val state: AiringState, val actions: List<DetailAction>)
 

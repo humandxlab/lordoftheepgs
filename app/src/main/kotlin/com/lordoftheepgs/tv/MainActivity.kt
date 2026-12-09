@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity(), ActivityActions {
     private fun handleIntent(intent: Intent?) {
         intent?.getStringExtra("open_screen")?.let { if (isDebuggable()) openForCheck(it) }
         if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
-        val id = intent?.getStringExtra("tune_channel_id") ?: return
+        val picked = intent?.data?.takeIf { it.scheme == "lotg" && it.host == "channel" }?.lastPathSegment
+        val id = intent?.getStringExtra("tune_channel_id") ?: picked ?: return
         scope.launch {
             kotlinx.coroutines.delay(800)
             app.channel(ChannelId(id))?.let { app.watch(it, android.os.SystemClock.uptimeMillis()) }
@@ -180,6 +181,9 @@ class MainActivity : ComponentActivity(), ActivityActions {
             "record" -> Screen.Record(details(sample.harbourTonight))
             "pin" -> Screen.Pin {}
             "exit" -> Screen.ExitConfirm
+            "sports" -> Screen.Sports
+            "followed" -> Screen.Followed
+            "schedule" -> Screen.ChannelSchedule(sample.harbourNews.id)
             else -> Screen.Guide
         }
     }

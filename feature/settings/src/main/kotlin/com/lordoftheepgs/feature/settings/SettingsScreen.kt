@@ -111,6 +111,8 @@ fun SettingsScreen(
     onProblemReport: () -> Unit = {},
     onCheckUpdates: () -> Unit = {},
     appVersion: String? = null,
+    onOpenSports: () -> Unit = {},
+    onOpenFollowed: () -> Unit = {},
 ) {
     var category by remember { mutableStateOf(SettingsCategory.Playlists) }
     var choice by remember { mutableStateOf<ChoiceSpec?>(null) }
@@ -136,10 +138,10 @@ fun SettingsScreen(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (category) {
                     SettingsCategory.Playlists -> PlaylistsPane(playlists, onAddPlaylist, onEditPlaylist, onUpdateEpg, onRemovePlaylist, onOpenWizard, onOpenRules)
-                    SettingsCategory.TvGuide -> GuidePane(settings, onChange)
+                    SettingsCategory.TvGuide -> GuidePane(settings, onChange, onOpenSports)
                     SettingsCategory.Playback -> PlaybackPane(settings, onChange)
                     SettingsCategory.Channels -> ChannelsPane(onOpenChannels)
-                    SettingsCategory.Recordings -> RecordingsPane(onRecordingStorage, recordingStorageLabel, onReminders)
+                    SettingsCategory.Recordings -> RecordingsPane(onRecordingStorage, recordingStorageLabel, onReminders, onOpenFollowed)
                     SettingsCategory.Parental -> ParentalPane(settings, onChange)
                     SettingsCategory.Remote -> RemotePane(settings, onChange)
                     SettingsCategory.Backup -> BackupPane(onBackup, onRestore)
@@ -342,7 +344,7 @@ private fun PlaylistsPane(
 }
 
 @Composable
-private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
+private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit, onSports: () -> Unit) {
     Pane("TV Guide") {
         item(key = "refresh") { ChoiceRow("Update EPG every", s.refreshIntervalHours, AppSettings.REFRESH_CHOICES, { "$it hours" }) { onChange(s.copy(refreshIntervalHours = it)) } }
         item(key = "clock") { ChoiceRow("Time format", s.clockFormat, ClockFormat.entries, { if (it == ClockFormat.Hours12) "12-hour" else "24-hour" }) { onChange(s.copy(clockFormat = it)) } }
@@ -355,6 +357,12 @@ private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
                 summary = "How channel logos sit on dark tiles",
             ) { onChange(s.copy(logoStyle = it)) }
         }
+        item(key = "view") { ChoiceRow("Guide opens on", s.defaultView, com.lordoftheepgs.core.model.DefaultGuideView.entries, { it.label }) { onChange(s.copy(defaultView = it)) } }
+        item(key = "density") {
+            ChoiceRow("Row size", s.guideDensity, com.lordoftheepgs.core.model.GuideDensity.entries, { when (it) { com.lordoftheepgs.core.model.GuideDensity.Compact -> "Compact (more channels)"; com.lordoftheepgs.core.model.GuideDensity.Regular -> "Regular"; com.lordoftheepgs.core.model.GuideDensity.Large -> "Large (easier to read)" } }) { onChange(s.copy(guideDensity = it)) }
+        }
+        item(key = "collapse") { ToggleRow("Combine SD, HD and 4K", s.collapseQualityVariants, summary = "One row per channel, best quality first") { onChange(s.copy(collapseQualityVariants = it)) } }
+        item(key = "sports") { SettingRow("Sports", null, summary = "Live and upcoming games, your teams first", onClick = onSports) }
         item(key = "openOn") { ChoiceRow("Open on", s.openOn, OpenOn.entries, { if (it == OpenOn.TvGuide) "TV Guide" else "Last channel" }) { onChange(s.copy(openOn = it)) } }
         item(key = "boot") { ToggleRow("Start on boot", s.startOnBoot) { onChange(s.copy(startOnBoot = it)) } }
     }
@@ -365,6 +373,8 @@ private fun PlaybackPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     val packages = listOf<String?>(null, "org.videolan.vlc", "com.mxtech.videoplayer.ad")
     Pane("Playback") {
         item(key = "buffer") { ChoiceRow("Buffer size", s.bufferSize, BufferSize.entries, { it.name }, summary = "Small starts faster, Large rides out a weak connection") { onChange(s.copy(bufferSize = it)) } }
+        item(key = "captions") { ToggleRow("Captions", s.captionsOn, summary = "Press Down twice while watching to switch them") { onChange(s.copy(captionsOn = it)) } }
+        item(key = "described") { ToggleRow("Prefer described video", s.preferDescribedAudio, summary = "Use the audio description track when a channel has one") { onChange(s.copy(preferDescribedAudio = it)) } }
         item(key = "afr") { ToggleRow("Match frame rate", s.autoFrameRate, summary = "Switch the display to the stream's frame rate") { onChange(s.copy(autoFrameRate = it)) } }
         item(key = "sleep") { ChoiceRow("Sleep timer default", s.sleepTimerDefaultMinutes, AppSettings.SLEEP_CHOICES, { "$it min" }) { onChange(s.copy(sleepTimerDefaultMinutes = it)) } }
         item(key = "player") {
@@ -385,10 +395,11 @@ private fun ChannelsPane(onOpenChannels: () -> Unit) {
 }
 
 @Composable
-private fun RecordingsPane(onStorage: () -> Unit, storageLabel: String?, onReminders: () -> Unit) {
+private fun RecordingsPane(onStorage: () -> Unit, storageLabel: String?, onReminders: () -> Unit, onFollowed: () -> Unit) {
     Pane("Recordings") {
         item(key = "storage") { SettingRow("Recording storage", storageLabel, summary = "Where recordings are saved", onClick = onStorage) }
         item(key = "reminders") { SettingRow("Reminders", null, summary = "Programmes you asked to be reminded about", onClick = onReminders) }
+        item(key = "followed") { SettingRow("Followed shows", null, summary = "Shows you follow: flag, remind or record every airing", onClick = onFollowed) }
     }
 }
 

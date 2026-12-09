@@ -175,6 +175,7 @@ fun DetailAction.label(): String = when (this) {
     DetailAction.RemoveFromFavorites -> "Remove from Favorites"
     DetailAction.Remind -> "Remind me"
     DetailAction.Record -> "Record"
+    DetailAction.Follow -> "Follow show"
 }
 
 /**

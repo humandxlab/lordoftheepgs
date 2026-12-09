@@ -110,6 +110,8 @@ fun GuideScreen(
     modifier: Modifier = Modifier,
     density: GuideDensity = GuideDensity.Regular,
     hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = { _, _ -> },
+    /** OK on the channel column (logo and name): opens the channel menu. Null leaves the column inert. */
+    onChannel: ((ChannelId) -> Unit)? = null,
 ) {
     val spec = density.spec()
     val baseWindow = GuideWindow.around(now, slots = WindowSlots)
@@ -200,6 +202,7 @@ fun GuideScreen(
                         focusRequester = if (channel.id == targetId) initialFocus else null,
                         onFocused = { cell -> focused.value = FocusedCell(channel, cell) },
                         onSelect = { cell -> onSelect(channel.id, cell) },
+                        onChannel = onChannel?.let { cb -> { cb(channel.id) } },
                     )
                 }
             }
@@ -312,14 +315,32 @@ private fun GuideRow(
     focusRequester: FocusRequester?,
     onFocused: (GuideCell) -> Unit,
     onSelect: (GuideCell) -> Unit,
+    onChannel: (() -> Unit)? = null,
 ) {
     val colors = LocalGuideColors.current
     Row(Modifier.fillMaxWidth().height(spec.rowSlot), verticalAlignment = Alignment.CenterVertically) {
+      Surface(
+        onClick = { onChannel?.invoke() },
+        enabled = onChannel != null,
+        modifier = Modifier.width(ChannelColumnWidth - 8.dp).height(spec.rowHeight)
+            .semantics { contentDescription = "${channel.displayNumber.orEmpty()} ${channel.name}, channel options" },
+        shape = ClickableSurfaceDefaults.shape(shape = LotShape.Cell),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = colors.channelColumn,
+            focusedContainerColor = colors.focusedCell,
+            disabledContainerColor = colors.channelColumn,
+            contentColor = LotSurface.TextPrimary,
+            focusedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Cell),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
+      ) {
         Row(
             Modifier
-                .width(ChannelColumnWidth - 8.dp)
-                .height(spec.rowHeight)
-                .background(colors.channelColumn, LotShape.Cell)
+                .fillMaxSize()
                 .padding(horizontal = LotSpace.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
@@ -336,6 +357,7 @@ private fun GuideRow(
                 )
             }
         }
+      }
         Spacer(Modifier.width(8.dp))
         val focusTarget = cells.firstOrNull { !it.start.isAfter(now) && it.end.isAfter(now) }
         Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (spec.rowSlot - spec.rowHeight) / 2)) {

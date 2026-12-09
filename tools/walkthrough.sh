@@ -18,7 +18,7 @@ open() { adb shell am start -n $PKG/.MainActivity --es open_screen "$1" > /dev/n
 adb shell am start -W -n $PKG/.MainActivity | tee "$OUT/start.txt"
 shot 00-launch 6
 n=1
-for s in first_run guide now_next search settings add_playlist vod recordings reminders rules details_live details_next record pin exit; do
+for s in first_run guide now_next search settings add_playlist vod recordings reminders rules details_live details_next record pin exit sports followed schedule; do
   open "$s"
   shot "$(printf '%02d' $n)-$s" 3
   n=$((n+1))
@@ -67,7 +67,10 @@ key KEYCODE_BACK
 shot 36-guide-preview 4
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
 shot 37-guide-preview-moved 2
-key KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
+shot 42-channel-menu 2
+key KEYCODE_BACK
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
 sleep 6
 key KEYCODE_CHANNEL_UP
 shot 38-channel-up 8
