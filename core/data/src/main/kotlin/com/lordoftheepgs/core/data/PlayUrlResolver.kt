@@ -1,6 +1,15 @@
 package com.lordoftheepgs.core.data
 
+import com.lordoftheepgs.core.ingest.CatchupResolver
+import com.lordoftheepgs.core.ingest.CatchupResult
+import com.lordoftheepgs.core.ingest.CatchupSupport
 import com.lordoftheepgs.core.ingest.HeaderHttpFetcher
+import com.lordoftheepgs.core.ingest.SourceSetup
+import com.lordoftheepgs.core.ingest.XtreamAccount
+import com.lordoftheepgs.core.ingest.XtreamUrls
+import com.lordoftheepgs.core.model.Airing
+import com.lordoftheepgs.core.model.Channel
+import java.time.Instant
 import com.lordoftheepgs.core.ingest.StalkerAccount
 import com.lordoftheepgs.core.ingest.StalkerLinkResolver
 import com.lordoftheepgs.core.ingest.StalkerLinks
@@ -33,5 +42,38 @@ class PlayUrlResolver(
             }
             stalker.resolve(url, account)
         }
+    }
+
+    /** Archive URL for [airing] on [channel], or [CatchupResult.Unsupported] with a short reason (never a URL). */
+    suspend fun catchupUrl(channel: Channel, airing: Airing, now: Instant): CatchupResult = withContext(Dispatchers.IO) {
+        val entity = db.channels().get(channel.id.value) ?: return@withContext CatchupResult.Unsupported("Channel not found")
+        val source = db.sources().get(entity.sourceId) ?: return@withContext CatchupResult.Unsupported("Source not found")
+        val zone = CatchupSupport.zoneOrUtc(source.serverTimezone)
+        val days = channel.catchup?.windowDays ?: 0
+        val builder = when (source.kind) {
+            SourceSetup.KIND_XTREAM -> {
+                val password = vault.get(source.id)
+                val user = source.username
+                if (user.isNullOrBlank() || password.isNullOrBlank()) {
+                    return@withContext CatchupResult.Unsupported("Account details are missing")
+                }
+                val streamId = CatchupSupport.xtreamStreamId(entity.streamUrl)
+                    ?: return@withContext CatchupResult.Unsupported("Catch-up isn't available for this channel")
+                val account = try {
+                    XtreamAccount(source.serverUrl, user, password)
+                } catch (e: IllegalArgumentException) {
+                    return@withContext CatchupResult.Unsupported("Invalid account details")
+                }
+                CatchupResolver.xtream(XtreamUrls(account), streamId, days, zone)
+            }
+            SourceSetup.KIND_M3U -> {
+                val catchup = CatchupSupport.m3uCatchup(entity.catchupMode, entity.catchupSource, entity.catchupDays)
+                    ?: return@withContext CatchupResult.Unsupported("Channel has no catch-up")
+                CatchupResolver.m3u(entity.streamUrl, catchup, zone)
+            }
+            SourceSetup.KIND_STALKER -> return@withContext CatchupResult.Unsupported("Catch-up isn't available for this portal yet")
+            else -> return@withContext CatchupResult.Unsupported("Catch-up isn't available for this source")
+        }
+        CatchupResolver.resolve(channel, airing, now, builder)
     }
 }

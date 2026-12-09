@@ -36,6 +36,8 @@ data class SyncedChannel(
     val providerName: String,
     val streamUrl: String,
     val hiddenReason: String?,
+    /** M3U catch-up attributes from the playlist line; null for other sources or channels without any. */
+    val m3uCatchup: M3uCatchup? = null,
 )
 
 data class GuideFetch(val url: String, val stats: XmltvStats?, val error: String?)
@@ -69,7 +71,7 @@ class SourceSync(
         previous: Generation?,
         freshness: Duration = Duration.ofHours(36),
     ): SyncOutcome {
-        val (raw, streamUrls, providerGuides, account) = when (input) {
+        val (raw, streamUrls, providerGuides, account, m3uCatchups) = when (input) {
             is SourceInput.Xtream -> lineupFromXtream(input)
             is SourceInput.M3u -> lineupFromM3u(input)
             is SourceInput.Stalker -> lineupFromStalker(input)
@@ -108,7 +110,7 @@ class SourceSync(
 
         return SyncOutcome(
             sourceId = input.id,
-            channels = channels.map { SyncedChannel(it, providerNames.getValue(it.id), streamUrls.getValue(it.id), ruled.hidden[it.id]) },
+            channels = channels.map { SyncedChannel(it, providerNames.getValue(it.id), streamUrls.getValue(it.id), ruled.hidden[it.id], m3uCatchups[it.id]) },
             ruleChanges = ruled.changes,
             matches = matches,
             guides = guides,
@@ -117,7 +119,8 @@ class SourceSync(
         )
     }
 
-    private data class Lineup(val channels: List<Channel>, val streamUrls: Map<ChannelId, String>, val guideUrls: List<String>, val account: XtreamAccountInfo?)
+    private data class Lineup(val channels: List<Channel>, val streamUrls: Map<ChannelId, String>, val guideUrls: List<String>, val account: XtreamAccountInfo?,
+        val m3uCatchups: Map<ChannelId, M3uCatchup> = emptyMap())
 
     private fun lineupFromXtream(input: SourceInput.Xtream): Lineup {
         val client = XtreamClient(input.account, http)
@@ -151,6 +154,7 @@ class SourceSync(
         val channels = LineupMapper.fromM3u(input.id, playlist)
         val byUrl = playlist.entries.distinctBy { it.url }
         val urls = channels.zip(byUrl).associate { (c, e) -> c.id to e.url }
-        return Lineup(channels, urls, playlist.header.epgUrls, null)
+        val catchups = channels.zip(byUrl).mapNotNull { (c, e) -> e.catchup?.let { c.id to it } }.toMap()
+        return Lineup(channels, urls, playlist.header.epgUrls, null, catchups)
     }
 }

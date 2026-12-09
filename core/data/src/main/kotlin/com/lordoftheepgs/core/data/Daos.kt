@@ -80,6 +80,9 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE hiddenReason IS NULL ORDER BY position")
     fun observeVisible(): Flow<List<ChannelEntity>>
 
+    @Query("SELECT * FROM channels WHERE id = :id")
+    suspend fun get(id: String): ChannelEntity?
+
     @Query("SELECT * FROM channels ORDER BY position")
     suspend fun all(): List<ChannelEntity>
 

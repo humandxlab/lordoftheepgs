@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RecordingRuleEntity::class, RecordingEntity::class, ReminderEntity::class,
         VodProgressEntity::class, VodFavoriteEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class GuideDatabase : RoomDatabase() {
@@ -33,7 +33,7 @@ abstract class GuideDatabase : RoomDatabase() {
         fun create(context: Context): GuideDatabase =
             Room.databaseBuilder(context.applicationContext, GuideDatabase::class.java, "guide.db")
                 // Schema changes ship with tested migrations; never wipe a user's favourites silently.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
 
         /** Adds per-source sync bookkeeping; every existing row keeps its data. */
@@ -78,6 +78,14 @@ abstract class GuideDatabase : RoomDatabase() {
                         "`sourceId` TEXT NOT NULL, PRIMARY KEY(`contentId`))",
                 )
                 db.execSQL("CREATE TABLE IF NOT EXISTS `vod_favorites` (`contentId` TEXT NOT NULL, PRIMARY KEY(`contentId`))")
+            }
+        }
+
+        /** Keeps each M3U channel's catch-up mode and source template; existing rows get NULL until the next sync. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `channels` ADD COLUMN `catchupMode` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `channels` ADD COLUMN `catchupSource` TEXT DEFAULT NULL")
             }
         }
     }

@@ -44,6 +44,9 @@ data class ChannelEntity(
     val streamUrl: String,
     val position: Int,
     val hiddenReason: String?,
+    /** M3U `catchup` mode and `catchup-source`; null for other sources or channels without catch-up. */
+    @ColumnInfo(defaultValue = "NULL") val catchupMode: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val catchupSource: String? = null,
 )
 
 @Entity(tableName = "channel_groups", primaryKeys = ["channelId", "groupName"], indices = [Index("groupName")])

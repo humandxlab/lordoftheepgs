@@ -19,6 +19,8 @@ class GuideRepository(private val db: GuideDatabase) {
                 streamUrl = s.streamUrl,
                 position = positionOffset + i,
                 hiddenReason = s.hiddenReason,
+                catchupMode = s.m3uCatchup?.mode,
+                catchupSource = s.m3uCatchup?.source,
             )
         }
         val groups = outcome.channels.flatMap { s ->
