@@ -1,0 +1,23 @@
+# J18 Settings: every section opens with the remote, and Playlists lists the added playlist.
+appId: com.lordoftheepgs.tv
+---
+- runFlow: {file: add_xtream.yaml, env: {NAME: "QA Xtream", SERVER: "${TUNNEL}", USER: "qa_user", PASS: "qa_pass"}}
+- extendedWaitUntil:
+    visible: '.*Harbour News.*'
+    timeout: 90000
+- runFlow: {file: focus.yaml, env: {LABEL: "TV Guide", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Up"}}
+- runFlow: {file: focus.yaml, env: {LABEL: "Settings", KEY: "Remote Dpad Right", BACKKEY: "Remote Dpad Left"}}
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Playlists"
+    timeout: 10000
+- runFlow: {file: section.yaml, env: {SEC: "Playlists"}}
+- assertVisible: '.*QA Xtream.*'
+- runFlow: {file: section.yaml, env: {SEC: "TV Guide"}}
+- runFlow: {file: section.yaml, env: {SEC: "Appearance"}}
+- runFlow: {file: section.yaml, env: {SEC: "Playback"}}
+- runFlow: {file: section.yaml, env: {SEC: "Channels"}}
+- runFlow: {file: section.yaml, env: {SEC: "Recordings"}}
+- runFlow: {file: section.yaml, env: {SEC: "Parental control"}}
+- runFlow: {file: section.yaml, env: {SEC: "Remote buttons"}}
+- runFlow: {file: section.yaml, env: {SEC: "Backup and restore"}}

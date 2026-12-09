@@ -1,0 +1,10 @@
+# Opens one Settings section from the side list and comes back to the list.
+appId: com.lordoftheepgs.tv
+---
+- pressKey: Remote Dpad Left
+- runFlow: {file: focus.yaml, env: {LABEL: "${SEC}", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}
+- pressKey: Remote Dpad Center
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${OUT}/J18-${SEC}
+- assertVisible: "Settings"

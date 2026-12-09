@@ -1,0 +1,101 @@
+name: QA driver trial
+
+# Time-boxed comparison of two remote drivers (Maestro and the gate's own) on the same four
+# journeys, five runs each, against the live build. Never fails a run; results go to qa-trial-*.
+on:
+  push:
+    branches: ["trial/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  trial:
+    name: ${{ matrix.tool }} run ${{ matrix.rep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [maestro, driver]
+        rep: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for the emulator
+        continue-on-error: true
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+      - name: Get the live build from the download site
+        id: apk
+        continue-on-error: true
+        run: |
+          want=$(cat qa/trial-sha.txt)
+          curl -sfL https://matriarch.humandx.ca/version.json -o version.json || true
+          cat version.json || true
+          url=$(python3 -c "import json;print(json.load(open('version.json')).get('url',''))" 2>/dev/null)
+          for u in "$url" https://matriarch.humandx.ca/matriarch-tv.apk https://matriarch.humandx.ca/download; do
+            [ -n "$u" ] || continue
+            curl -sfL "$u" -o app.apk || continue
+            got=$(sha256sum app.apk | cut -d' ' -f1)
+            echo "$u -> $got"
+            [ "${got:0:8}" = "${want:0:8}" ] && { echo "ok=yes" >> "$GITHUB_OUTPUT"; echo "label=matriarch-tv.apk sha256 $got, live on the download site" >> "$GITHUB_OUTPUT"; break; }
+          done
+      - name: Tools
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools ffmpeg fonts-dejavu-core > /dev/null
+          pip install -q pillow
+          if [ "${{ matrix.tool }}" = maestro ]; then curl -fsSL "https://get.maestro.mobile.dev" | bash; ~/.maestro/bin/maestro --version; fi
+      - name: Start the mock provider and its https address
+        id: mock
+        continue-on-error: true
+        run: |
+          bash qa/mock/make_media.sh /tmp/qa-media > /dev/null
+          nohup python3 qa/mock/server.py --port 8080 --media /tmp/qa-media --log /tmp/qa-requests.log > /tmp/mock.out 2>&1 &
+          curl -sL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --no-autoupdate --url http://localhost:8080 > /tmp/tunnel.out 2>&1 &
+          for i in $(seq 1 60); do
+            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.out | head -1)
+            [ -n "$url" ] && curl -sf "$url/health" > /dev/null && break
+            sleep 3
+          done
+          echo "tunnel=$url" >> "$GITHUB_OUTPUT"
+          : > /tmp/qa-requests.log
+      - name: Enable KVM
+        continue-on-error: true
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Drive the four journeys
+        if: steps.apk.outputs.ok == 'yes'
+        continue-on-error: true
+        env:
+          QA_ONLY: J01,J04,J10,J18
+          QA_J04_QUICK: "1"
+          LIVE_BRANCH: qa-trial-${{ matrix.tool }}-${{ matrix.rep }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          disk-size: 4096M
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: if [ "${{ matrix.tool }}" = maestro ]; then bash qa/maestro/trial.sh app.apk "$PWD/out" "${{ steps.mock.outputs.tunnel }}" ${{ matrix.rep }}; else T0=$(date +%s); bash qa/run.sh app.apk out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}"; echo $(( $(date +%s) - T0 )) > out/total-seconds.txt; fi
+      - name: Publish this run
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          [ -f out/results.tsv ] || [ -f out/results.json ] || echo "NOT RUN (apk ok=${{ steps.apk.outputs.ok }})" > out/verdict.txt
+          cp /tmp/mock.out /tmp/tunnel.out /tmp/qa-requests.log out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.name DS
+          git config user.email humandxlab@users.noreply.github.com
+          git checkout -q -b qa-trial-${{ matrix.tool }}-${{ matrix.rep }}
+          git add -A
+          git commit -qm "Driver trial ${{ matrix.tool }} ${{ matrix.rep }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-trial-${{ matrix.tool }}-${{ matrix.rep }}

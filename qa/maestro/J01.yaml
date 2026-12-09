@@ -1,0 +1,12 @@
+# J01 First run: the remote reaches every Welcome choice.
+appId: com.lordoftheepgs.tv
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- takeScreenshot: ${OUT}/J01-welcome
+- runFlow: {file: focus.yaml, env: {LABEL: "Add playlist", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Down"}}
+- runFlow: {file: focus.yaml, env: {LABEL: "Set up from your phone", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}
+- runFlow: {file: focus.yaml, env: {LABEL: ".*(free|sample) channels.*", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}

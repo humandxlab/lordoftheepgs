@@ -1,0 +1,38 @@
+# J10 Catch-up: from the live airing on an archive channel, Left reaches the previous airing,
+# which is marked catch-up, and OK plays it through the provider's timeshift.
+appId: com.lordoftheepgs.tv
+---
+- runFlow: {file: add_xtream.yaml, env: {NAME: "QA Xtream", SERVER: "${TUNNEL}", USER: "qa_user", PASS: "qa_pass"}}
+- extendedWaitUntil:
+    visible: '.*Harbour News.*'
+    timeout: 90000
+- runFlow: {file: focus.yaml, env: {LABEL: '.*Harbour News.*', KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Left"}}
+- pressKey: Remote Dpad Right
+- assertVisible:
+    focused: true
+    containsDescendants:
+      - text: '.*· Live'
+- assertVisible: '.*1 CA \| Harbour News HD.*'
+- takeScreenshot: ${OUT}/J10-live
+- pressKey: Remote Dpad Left
+- takeScreenshot: ${OUT}/J10-past
+- assertNotVisible:
+    focused: true
+    containsDescendants:
+      - text: '.*Harbour News.*'
+    label: "Left from the live airing must reach the previous airing, not the channel column"
+- assertNotVisible:
+    focused: true
+    containsDescendants:
+      - text: '.*· Live'
+    label: "Left from the live airing moves focus to an earlier airing"
+- pressKey: Remote Dpad Center
+- runFlow:
+    when:
+      visible: '(?i)(catch-up|play from start|watch from start|replay|start over|watch)'
+    commands:
+      - runFlow: {file: focus.yaml, env: {LABEL: '(?i)(catch-up|play from start|watch from start|replay|start over|watch)', KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Down"}}
+      - pressKey: Remote Dpad Center
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/J10-catchup

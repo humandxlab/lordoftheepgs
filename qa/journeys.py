@@ -252,6 +252,9 @@ class Gate:
                  ("account blocked (HTTP 403)", dict(user="qa_403"), r"denied|blocked|refused|login|403|account|password", None),
                  ("server that does not exist", dict(server="http://10.0.2.2:9"), r"reach|connect|server", None),
                  ("server that never answers (45 s)", dict(server=self.a.tunnel + "/veryslow"), r"reach|time|respond|slow|server", None)]
+        if os.environ.get("QA_J04_QUICK"):
+            # Trial subset: the same four cases the Maestro port runs.
+            cases = cases[:3] + [cases[5]]
         failures = []
         for how, kw, good, bad in cases:
             self.step(f"-- {how}")

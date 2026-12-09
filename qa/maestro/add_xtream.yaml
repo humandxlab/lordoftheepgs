@@ -1,0 +1,31 @@
+# Fresh install, Welcome > Add playlist > Xtream Codes, fills the form with the remote and the
+# on-screen keyboard, and sends it with the keyboard's Done on the last box.
+appId: com.lordoftheepgs.tv
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow: {file: focus.yaml, env: {LABEL: "Add playlist", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Down"}}
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Xtream Codes"
+    timeout: 10000
+- runFlow: {file: focus.yaml, env: {LABEL: "Xtream Codes", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Left"}}
+- pressKey: Remote Dpad Center
+- pressKey: Remote Dpad Down
+- assertVisible: {focused: true, below: "Name", above: "Server URL", leftOf: "Username"}
+- inputText: ${NAME}
+- pressKey: Remote Dpad Down
+- assertVisible: {focused: true, below: "Server URL", leftOf: "Password"}
+- inputText: ${SERVER}
+- pressKey: enter
+- assertVisible: {focused: true, below: "Username", above: "Password"}
+- inputText: ${USER}
+- pressKey: Remote Dpad Down
+- assertVisible: {focused: true, below: "Password", rightOf: "Server URL"}
+- inputText: ${PASS}
+- assertVisible: "QA Xtream"
+- takeScreenshot: ${OUT}/form-filled
+- pressKey: enter

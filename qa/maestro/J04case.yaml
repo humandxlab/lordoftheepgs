@@ -1,0 +1,15 @@
+# One J04 case: a login that should fail gets a clear message on the form.
+appId: com.lordoftheepgs.tv
+---
+- runFlow: {file: add_xtream.yaml, env: {NAME: "QA Xtream", SERVER: "${SERVER}", USER: "${USER}", PASS: "${PASS}"}}
+- extendedWaitUntil:
+    visible: '(?is)(?!Your login is stored)(?=.*(${GOOD})).{20,}'
+    timeout: 75000
+- takeScreenshot: ${OUT}/J04-${CASE}
+- assertNotVisible: '.*Harbour News.*'
+- runFlow:
+    when:
+      true: ${BAD != ''}
+    commands:
+      - assertNotVisible: '(?is).*(${BAD}).*'
+- assertVisible: "Server URL"
