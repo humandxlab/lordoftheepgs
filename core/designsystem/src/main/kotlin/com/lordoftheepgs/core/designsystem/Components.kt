@@ -1,5 +1,6 @@
 package com.lordoftheepgs.core.designsystem
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +144,7 @@ fun Spinner(modifier: Modifier = Modifier, size: Dp = 20.dp, color: Color = LotF
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.tween<Float>(900, easing = androidx.compose.animation.core.LinearEasing),
         ),
         label = "angle",
     )
