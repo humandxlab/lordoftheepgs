@@ -1,0 +1,53 @@
+name: Build check
+
+# Compiles work-in-progress branches without ever failing the run. The result and any compiler or
+# lint errors are written to the build-log branch.
+on:
+  push:
+    branches: ['design/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, lint and unit tests (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          set +e
+          ./gradlew assembleDebug lintDebug testDebugUnitTest --continue --console=plain > build.log 2>&1
+          echo $? > status.txt
+          exit 0
+      - name: Publish result to the build-log branch
+        if: always()
+        run: |
+          set -e
+          mkdir out
+          cp status.txt out/ 2>/dev/null || echo "no status" > out/status.txt
+          grep -E '^e: ' build.log > out/errors.txt || true
+          grep -nE 'What went wrong|FAILED|Lint found|error:|tests completed' -A3 build.log | head -300 > out/failures.txt || true
+          tail -200 build.log > out/tail.txt || true
+          find . -path '*/build/reports/lint-results-debug.txt' -exec cat {} + > out/lint.txt 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.name DS
+          git config user.email humandxlab@users.noreply.github.com
+          git checkout -q -b build-log
+          echo "${GITHUB_SHA}" > sha.txt
+          git add -A
+          git commit -qm "Build check for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-log

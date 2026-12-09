@@ -64,10 +64,10 @@ import java.time.ZoneId
 import kotlinx.coroutines.withFrameNanos
 
 private val ChannelColumnWidth = 220.dp
-private val RowHeight = 64.dp
-private val RowSlot = 72.dp // RowHeight plus 4dp above and below so scale and glow are not clipped
+private val RowHeight = 52.dp
+private val RowSlot = 58.dp // RowHeight plus 3dp above and below so scale and glow are not clipped
 private val DpPerMinute = 4.dp
-private val HeroHeight = 200.dp
+private val HeroHeight = 156.dp
 private val RulerHeight = 28.dp
 private const val WindowSlots = 13 // 6.5 h, scrolled so that now - 30 min starts at the left edge
 
@@ -341,7 +341,7 @@ private fun GuideCellView(
     ) {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = LotSpace.m, vertical = LotSpace.s),
+                Modifier.fillMaxSize().padding(horizontal = LotSpace.m, vertical = 6.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
                 when (cell) {

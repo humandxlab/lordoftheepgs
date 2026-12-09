@@ -2,15 +2,18 @@ package com.lordoftheepgs.tv
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,13 +32,20 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.lordoftheepgs.core.data.SourceDraft
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
+import com.lordoftheepgs.core.designsystem.Purple
 import com.lordoftheepgs.core.ingest.ChangeReport
 import com.lordoftheepgs.core.ingest.SourceSetup
 import com.lordoftheepgs.core.ingest.VodBrowser
@@ -53,6 +63,7 @@ import com.lordoftheepgs.feature.dvr.RemindersScreen
 import com.lordoftheepgs.feature.dvr.DvrActions
 import com.lordoftheepgs.feature.guide.FilterChips
 import com.lordoftheepgs.feature.guide.GuideCell
+import com.lordoftheepgs.feature.guide.GuideHero
 import com.lordoftheepgs.feature.guide.GuideScreen
 import com.lordoftheepgs.feature.guide.NowNextList
 import com.lordoftheepgs.feature.guide.ProgrammeDetailsPanel
@@ -93,14 +104,17 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     LaunchedEffect(Unit) {
         var n = 0
         while (true) {
-            app.now = Instant.now()
+            // The clock drives every progress bar and guide cell, so it only changes once a minute, except
+            // while video is up (position, sleep timer) where the overlays need a live value.
+            val t = Instant.now()
+            if (app.screen == Screen.Player || app.sleepTimer != null || t.epochSecond / 60 != app.now.epochSecond / 60) app.now = t
             app.tickNumberEntry(SystemClock.uptimeMillis())
             app.tickSleep(System.currentTimeMillis())
             if (++n % 20 == 0) app.saveVodProgress()
             delay(500)
         }
     }
-    LaunchedEffect(app.toast) { if (app.toast != null) { delay(3_500); app.toast = null } }
+    LaunchedEffect(app.toast) { if (app.toast != null) { delay(6_000); app.toast = null } }
 
     Box(
         Modifier
@@ -119,7 +133,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             },
     ) {
         when (val s = app.screen) {
-            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() })
+            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) })
             Screen.AddPlaylist -> AddPlaylistScreen(
                 onSubmit = { app.addPlaylist(it) },
                 onPhoneSetup = { app.go(Screen.PhoneSetup) },
@@ -144,7 +158,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             }
             is Screen.Details -> {
                 if (app.playing != null && !app.sample) PlayerLayer(app, actions, chrome = false)
-                Box(Modifier.fillMaxSize().padding(48.dp, 27.dp), contentAlignment = Alignment.CenterStart) {
+                run {
                     val details = s.details
                     ProgrammeDetailsPanel(details, app.displayZone, onAction = { action ->
                         val t = SystemClock.uptimeMillis()
@@ -168,11 +182,14 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     onRecordOnce = { app.recordOnce(s.details.airing); app.back() },
                     onRecordSeries = { app.recordSeries(s.details.airing); app.back() },
                     onCancel = { app.back() },
+                    zone = app.displayZone,
                 )
             }
-            else -> Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Header(app)
-                Body(app, s, actions, onFinishWizard = { report -> scope.launch { finishWizard(app) } })
+            else -> Column(Modifier.fillMaxSize().padding(LotSpace.Safe), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+                TopNav(app)
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+                    Body(app, s, actions, onFinishWizard = { report -> scope.launch { finishWizard(app) } })
+                }
             }
         }
         NumberEntryBadge(app.typedDigits, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
@@ -202,10 +219,11 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         if (status != null) {
             Text(
                 status,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp)
+                    .background(LotSurface.Glass, LotShape.Pill)
+                    .padding(horizontal = LotSpace.xl, vertical = LotSpace.m),
+                style = LotType.BodyStrong,
+                color = LotSurface.TextPrimary,
             )
         }
     }
@@ -304,10 +322,11 @@ internal fun openMultiview(app: AppState) {
 }
 
 private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.miniGuide) when (key) {
-    Key.Back, Key.DirectionRight -> { app.miniGuide = false; true }
+    // The mini guide is a sheet on the right, so Left pushes deeper into it and Back closes it.
+    Key.Back -> { app.miniGuide = false; true }
     else -> false
 } else when (key) {
-    Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
+    Key.DirectionRight, Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
     Key.DirectionUp -> { if (!app.catchupPlaying) app.channelUp(t); !app.catchupPlaying }
     Key.DirectionDown -> { if (!app.catchupPlaying) app.channelDown(t); !app.catchupPlaying }
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
@@ -316,6 +335,7 @@ private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.mini
     }
     Key.MediaPlayPause, Key.MediaPause, Key.MediaPlay -> { if (app.catchupPlaying) false else { app.togglePauseLive(); true } }
     Key.Menu -> { app.menuOpen = !app.menuOpen; true }
+    Key.MediaStop -> { app.menuOpen = false; app.leavePlayer(); app.back(); true }
     Key.Back -> {
         if (app.menuOpen) app.menuOpen = false else { app.leavePlayer(); app.back() }
         true
@@ -324,25 +344,74 @@ private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.mini
     else -> false
 }
 
+/**
+ * One quiet line, Apple TV style: what's playing on the left, text tabs in the middle, the time on the
+ * right. The selected tab has a violet underline; the focused tab lifts onto a violet pill.
+ */
 @Composable
-private fun Header(app: AppState) {
-    val playingName = app.channel(app.playing)?.let { "${it.displayNumber.orEmpty()} ${it.name}".trim() }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("LordOfTheEPGs", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        TabButton("TV Guide", app.screen == Screen.Guide) { app.home() }
-        TabButton("Now & Next", app.screen == Screen.NowNext) { app.go(Screen.NowNext) }
-        TabButton("Movies & Series", app.screen == Screen.Vod) { app.openVod() }
-        TabButton("Recordings", app.screen == Screen.Recordings) { app.go(Screen.Recordings) }
-        TabButton("Search", app.screen == Screen.Search) { app.go(Screen.Search) }
-        TabButton("Settings", app.screen == Screen.Settings) { app.go(Screen.Settings) }
+private fun TopNav(app: AppState) {
+    val playing = app.channel(app.playing)?.takeIf { !app.sample }
+    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+            if (playing != null) {
+                Box(Modifier.size(8.dp).background(Purple.Live, CircleShape))
+                Text(
+                    "${playing.displayNumber.orEmpty()} ${playing.name}".trim(),
+                    style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            } else if (app.sample) {
+                Text(
+                    "Sample channels",
+                    Modifier.background(Purple.Focused, LotShape.Pill).padding(horizontal = LotSpace.m, vertical = LotSpace.xs),
+                    style = LotType.Caption, color = LotSurface.TextPrimary, maxLines = 1,
+                )
+            } else {
+                Text("LordOfTheEPGs", style = LotType.Label, color = Purple.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.xs), verticalAlignment = Alignment.CenterVertically) {
+            NavTab("TV Guide", app.screen == Screen.Guide) { app.home() }
+            NavTab("Now & Next", app.screen == Screen.NowNext) { app.go(Screen.NowNext) }
+            NavTab("Movies & Series", app.screen == Screen.Vod || app.screen is Screen.Movie || app.screen is Screen.SeriesDetails) { app.openVod() }
+            NavTab("Recordings", app.screen == Screen.Recordings) { app.go(Screen.Recordings) }
+            NavTab("Search", app.screen == Screen.Search) { app.go(Screen.Search) }
+            NavTab("Settings", app.screen == Screen.Settings || app.screen == Screen.Rules || app.screen == Screen.Reminders) { app.go(Screen.Settings) }
+        }
         Text(
-            listOfNotNull(playingName?.let { "Live: $it" }, TimeLabels.clock(app.clock, app.displayZone)).joinToString(" · "),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            TimeLabels.clock(app.clock, app.displayZone),
+            Modifier.weight(1f),
+            style = LotType.BodyStrong, color = LotSurface.TextPrimary, textAlign = TextAlign.End, maxLines = 1,
         )
     }
-    if (app.sample && app.screen in listOf(Screen.Guide, Screen.NowNext, Screen.Search)) {
-        Text("Sample channels. Add a playlist in Settings to see your own.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun NavTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.height(36.dp),
+        shape = ClickableSurfaceDefaults.shape(LotShape.Pill),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.ButtonScale),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
+            focusedContainerColor = Purple.Primary,
+            focusedContentColor = Color.White,
+            pressedContainerColor = Purple.Primary,
+            pressedContentColor = Color.White,
+        ),
+    ) {
+        Column(
+            Modifier.fillMaxHeight().padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(label, style = if (selected) LotType.BodyStrong else LotType.Body, maxLines = 1)
+            Box(
+                Modifier.padding(top = 2.dp).width(20.dp).height(2.dp)
+                    .background(if (selected) Purple.Accent else Color.Transparent, LotShape.Pill),
+            )
+        }
     }
 }
 
@@ -374,17 +443,20 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
         Screen.Reminders -> {
             val reminders by app.graph.dvrRepository.observeReminders().collectAsState(initial = emptyList())
             val names by app.graph.dvrRepository.observeChannelNames().collectAsState(initial = emptyMap())
-            RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names)
+            RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names, onBrowseGuide = { app.home() })
         }
         else -> {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.weight(1f)) { FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it }) }
-                val p = app.exoPlayer
-                if (p != null && !app.sample && app.playing != null && !app.catchupPlaying) {
-                    com.lordoftheepgs.feature.player.GuidePreview(p)
-                }
-            }
+            val p = app.exoPlayer?.takeIf { !app.sample && app.playing != null && !app.catchupPlaying }
             GuideScreen(
+                hero = { airing, channel ->
+                    Row(Modifier.fillMaxSize().padding(bottom = LotSpace.s), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
+                        if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+                            FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it })
+                            GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f))
+                        }
+                    }
+                },
                 channels = app.visibleChannels,
                 schedules = app.schedules,
                 now = app.clock,
@@ -413,16 +485,7 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
             channelCount = p.channelCount,
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { if (app.sample) app.say("Add a playlist first") else app.go(Screen.Channels) }) { Text("Channels and groups") }
-            app.playlists.forEach { p -> OutlinedButton(onClick = { app.go(Screen.EditPlaylist(p.id)) }) { Text("Edit ${p.name}") } }
-            OutlinedButton(onClick = { cycleRecordingStorage(app) }) { Text("Recording storage") }
-            OutlinedButton(onClick = { app.go(Screen.Reminders) }) { Text("Reminders") }
-            OutlinedButton(onClick = { actions.openCrashLog() }) { Text("Problem report") }
-            OutlinedButton(onClick = { actions.checkForUpdate() }) { Text("Check for updates") }
-        }
-        SettingsScreen(
+    SettingsScreen(
             settings = app.settings,
             playlists = rows,
             onChange = { app.updateSettings(it) },
@@ -433,8 +496,14 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
             onOpenRules = { app.go(Screen.Rules) },
             onBackup = { actions.backup() },
             onRestore = { actions.restore() },
+            onOpenChannels = { if (app.sample) app.say("Add a playlist first") else app.go(Screen.Channels) },
+            onEditPlaylist = { id -> app.go(Screen.EditPlaylist(id)) },
+            onRecordingStorage = { cycleRecordingStorage(app) },
+            onReminders = { app.go(Screen.Reminders) },
+            onProblemReport = { actions.openCrashLog() },
+            onCheckUpdates = { actions.checkForUpdate() },
+            appVersion = BuildConfig.VERSION_NAME,
         )
-    }
 }
 
 private fun cycleRecordingStorage(app: AppState) {
@@ -576,6 +645,7 @@ private fun RecordingsBody(app: AppState, actions: ActivityActions) {
         onDeleteRule = { rule -> app.launchDvr { DvrActions.deleteRule(it, rule.id) } },
         freeBytes = actions.freeBytes(),
         channelNames = names,
+        onBrowseGuide = { app.home() },
     )
 }
 
@@ -605,7 +675,3 @@ private fun PhoneSetup(app: AppState) {
     else PhoneSetupScreen(qr = i.third, url = i.first, code = i.second, onCancel = { app.back() })
 }
 
-@Composable
-private fun TabButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    if (selected) Button(onClick = onClick) { Text(label) } else OutlinedButton(onClick = onClick) { Text(label) }
-}
