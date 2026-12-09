@@ -44,11 +44,11 @@ the mock's request log). The workflow never fails a run.
 | J20 | Themes | Purple, teal, black and teal high contrast, deep blue and light themes each apply; guide text measures at least 4.5:1 contrast; Custom colours opens colour choices |
 | J21 | Channel logos | A black logo stays visible on a dark guide (inverted), a white logo stays visible, a missing logo gets a fallback badge, and logos can be turned off |
 | J22 | Name | Welcome and the launcher say "MatriArch TV" in that exact case, with no old names; the moth logo is checked by eye from screenshots |
+| J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.
 
-| J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
 
 ## Next to add
 
