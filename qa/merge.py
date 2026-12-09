@@ -15,6 +15,8 @@ for d in shards:
         continue
     data = json.load(open(f))
     build = build or data.get("build", "")
+    for r in data["results"]:
+        r["build"] = data.get("build", "")
     results += data["results"]
     for name in os.listdir(d):
         if name.endswith((".png", ".txt", ".log")) and name not in ("verdict.txt", "run-log.txt"):
@@ -36,7 +38,16 @@ a = A()
 a.out, a.only, a.reqlog = out, [], ""
 g = Gate.__new__(Gate)
 g.a, g.results = a, results
-verdict = g.report(build)
+builds = sorted({r.get("build", "") for r in results})
+verdict = g.report(build if len(builds) <= 1 else "MIXED: " + " / ".join(builds))
+if len(builds) > 1:
+    verdict = "FAIL"
+    with open(os.path.join(out, "verdict.txt"), "w") as f:
+        f.write("FAIL\n")
+    with open(os.path.join(out, "report.md"), "a") as f:
+        f.write("\nNot a release verdict: the shards tested different APKs.\n")
+        for r in results:
+            f.write(f"- {r['id']}: {r.get('build', '')}\n")
 if missing or len(results) < len(order):
     verdict = "FAIL"
     with open(os.path.join(out, "verdict.txt"), "w") as f:
