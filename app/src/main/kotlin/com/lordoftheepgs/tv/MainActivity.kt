@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     /** A reminder notification opens the app on its channel. */
     private fun handleIntent(intent: Intent?) {
+        intent?.getStringExtra("open_screen")?.let { if (isDebuggable()) openForCheck(it) }
         val id = intent?.getStringExtra("tune_channel_id") ?: return
         scope.launch {
             kotlinx.coroutines.delay(800)
@@ -136,6 +137,34 @@ class MainActivity : ComponentActivity(), ActivityActions {
     override fun openCrashLog() {
         val log = graph.crashLog.read()
         app.say(if (log.isNullOrBlank()) "No problems recorded" else "Last problem: " + log.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(120))
+    }
+
+    private fun isDebuggable() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    /** Debug builds only: jumps straight to a screen so the emulator check can photograph it. */
+    private fun openForCheck(name: String) {
+        app.lookAround()
+        val sample = com.lordoftheepgs.core.testing.Fixtures
+        val details = { airing: com.lordoftheepgs.core.model.Airing ->
+            com.lordoftheepgs.core.model.Browse.details(sample.harbourNews, airing, sample.now, false)
+        }
+        app.screen = when (name) {
+            "first_run" -> Screen.FirstRun
+            "now_next" -> Screen.NowNext
+            "search" -> Screen.Search
+            "settings" -> Screen.Settings
+            "add_playlist" -> Screen.AddPlaylist
+            "recordings" -> Screen.Recordings
+            "reminders" -> Screen.Reminders
+            "vod" -> Screen.Vod
+            "rules" -> Screen.Rules
+            "details_live" -> Screen.Details(details(sample.harbourTonight))
+            "details_next" -> Screen.Details(details(sample.weatherDesk))
+            "record" -> Screen.Record(details(sample.harbourTonight))
+            "pin" -> Screen.Pin {}
+            "exit" -> Screen.ExitConfirm
+            else -> Screen.Guide
+        }
     }
 
     override fun exit() = finish()
