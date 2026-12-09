@@ -466,7 +466,7 @@ private fun GuideCellView(
                     // title stays readable (as TiviMate and cable guides do) instead of being cut mid-word.
                     .layout { measurable, constraints ->
                         val hidden = (scroll.value - startX.roundToPx()).coerceAtLeast(0)
-                        val shift = hidden.coerceAtMost((constraints.maxWidth - 120.dp.roundToPx()).coerceAtLeast(0))
+                        val shift = hidden.coerceAtMost((constraints.maxWidth - 40.dp.roundToPx()).coerceAtLeast(0))
                         val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - shift))
                         layout(constraints.maxWidth, placeable.height) { placeable.place(shift, 0) }
                     }

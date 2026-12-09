@@ -129,6 +129,8 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     return@onPreviewKeyEvent true
                 }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                // The player's options panel moves focus with the D-pad, so only Menu (to close it) passes through here.
+                if (app.screen == Screen.Player && app.menuOpen && e.key != Key.Menu) return@onPreviewKeyEvent false
                 val longOk = (e.key == Key.DirectionCenter || e.key == Key.Enter) && e.nativeKeyEvent.repeatCount > 0
                 if (longOk) {
                     if (e.nativeKeyEvent.repeatCount == 1 && app.settings.longPressOkAction != RemoteAction.None) {

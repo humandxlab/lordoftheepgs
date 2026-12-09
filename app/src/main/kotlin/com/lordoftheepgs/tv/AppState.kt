@@ -164,7 +164,8 @@ class AppState(
     /** The guide row of whatever is playing, so a playing HD variant still highlights its folded row. */
     val playingRow: ChannelId? get() = com.lordoftheepgs.core.model.QualityVariants.rowFor(visibleRows, playing)?.primary?.id ?: playing
 
-    val playing: ChannelId? get() = if (sample) sampleChannel else engine?.arbiter?.playing
+    // Reading [tune] subscribes callers (the top bar, the guide's playing marker) to every channel change.
+    val playing: ChannelId? get() = if (sample) sampleChannel else { tune; engine?.arbiter?.playing }
 
     // ---- navigation ----
 

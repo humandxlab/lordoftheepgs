@@ -81,11 +81,11 @@ key KEYCODE_CHANNEL_UP
 shot 38-channel-up 8
 key KEYCODE_WINDOW
 shot 39-pip 6
-# Android TV's PiP menu has focus with "Full screen" selected; OK brings the app back.
-key KEYCODE_DPAD_CENTER
-shot 39b-pip-return 4
+key KEYCODE_BACK
+shot 39a-pip-corner 3
+# Opening the app again brings the PiP window back to full screen.
 adb shell am start -n $PKG/.MainActivity > /dev/null
-sleep 2
+shot 39b-pip-return 4
 key KEYCODE_MENU KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 40-multiview-pick 3
 key KEYCODE_DPAD_CENTER
