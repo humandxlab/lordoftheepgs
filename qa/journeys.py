@@ -89,6 +89,11 @@ class Gate:
             self.cur["status"], self.cur["detail"] = "BLOCKED", str(e)
         except Exception as e:  # noqa: BLE001
             self.cur["status"], self.cur["detail"] = "BLOCKED", f"harness error: {e}\n{traceback.format_exc()[-800:]}"
+        if self.tv.notes:
+            for n in dict.fromkeys(self.tv.notes):
+                self.step(f"usability: {n}")
+            self.cur["notes"] = list(dict.fromkeys(self.tv.notes))
+            self.tv.notes = []
         crashes = self.tv.crashes()
         if crashes:
             self.cur["status"] = "FAIL"

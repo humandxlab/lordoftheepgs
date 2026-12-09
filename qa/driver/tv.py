@@ -65,6 +65,7 @@ class TV:
         os.makedirs(out, exist_ok=True)
         self.nodes = []
         self.shots = 0
+        self.notes = []
 
     # ---- device ------------------------------------------------------------------------
     def adb(self, args, timeout=60):
@@ -194,6 +195,11 @@ class TV:
             if n.focusable or n.clickable:
                 return n
             n = n.parent
+        # Compose often puts the focusable button beside its label rather than around it.
+        boxes = [x for x in self.nodes if (x.focusable or x.clickable) and x.contains(target)
+                 and (x.r - x.l) < 1900]
+        if boxes:
+            return min(boxes, key=lambda x: (x.r - x.l) * (x.b - x.t))
         return target
 
     def focus_on(self, pattern, max_moves=25):
@@ -207,6 +213,8 @@ class TV:
             if f is not None and rx.search(f.all_text()):
                 return True
             hits = self.find(pattern, fresh=False)
+            if f is not None and (f.r - f.l) < 1900 and any(f.contains(h) for h in hits):
+                return True
             if not hits:
                 return False
             holders = [self.target_holder(h) for h in hits]
@@ -227,6 +235,13 @@ class TV:
             else:
                 key = ("down" if dy > 0 else "up") if abs(dy) >= abs(dx) * 0.6 else ("right" if dx > 0 else "left")
             pos = (f.l, f.t, f.r, f.b)
+            if pos == last and "EditText" in f.cls and "enter" not in tried:
+                self.notes.append(f"arrow keys could not leave the text box at {pos}; used the keyboard's Next")
+                tried.add("enter")
+                self.press("enter", wait=0.8)
+                self.hide_ime()
+                last = None
+                continue
             if pos == last:
                 stuck += 1
                 tried.add(prev_key)
@@ -240,7 +255,9 @@ class TV:
             last, prev_key = pos, key
             self.press(key, wait=0.4)
         f = self.focused()
-        return f is not None and bool(rx.search(f.all_text()))
+        if f is None:
+            return False
+        return bool(rx.search(f.all_text())) or ((f.r - f.l) < 1900 and any(f.contains(h) for h in self.find(pattern, fresh=False)))
 
     def select(self, pattern, max_moves=25):
         if not self.focus_on(pattern, max_moves):
@@ -282,12 +299,22 @@ class TV:
         e = self.field_for(label)
         if e is None:
             return f"no text box labelled {label!r}"
-        f = self.focused(fresh=False)
+        prev = None
+        used_enter = False
         for _ in range(20):
             f = self.focused()
             if f is not None and (f.contains(e) or e.contains(f)):
                 break
-            dx, dy = e.cx - f.cx if f else 0, e.cy - f.cy if f else 1
+            pos = (f.l, f.t, f.r, f.b) if f else None
+            if pos is not None and pos == prev and "EditText" in f.cls and not used_enter:
+                self.notes.append(f"arrow keys could not leave a text box to reach {label!r}; used the keyboard's Next")
+                used_enter = True
+                self.press("enter", wait=0.8)
+                self.hide_ime()
+                prev = None
+                continue
+            prev = pos
+            dx, dy = (e.cx - f.cx, e.cy - f.cy) if f else (0, 1)
             key = ("down" if dy > 0 else "up") if abs(dy) > 30 else ("right" if dx > 0 else "left")
             self.press(key, wait=0.4)
             e = self.field_for(label) or e

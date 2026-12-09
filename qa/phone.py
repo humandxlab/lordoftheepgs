@@ -99,9 +99,10 @@ with sync_playwright() as p:
                 page.locator("button[type=submit], input[type=submit]"), page.locator("button")):
         try:
             if loc.count():
+                label = (loc.first.inner_text(timeout=2000) or "submit")[:40]
                 loc.first.click(timeout=3000)
                 clicked = True
-                report["filled"].append(f"clicked {loc.first.inner_text()[:40] if loc.first.inner_text() else 'submit'}")
+                report["filled"].append(f"clicked {label}")
                 break
         except Exception as e:  # noqa: BLE001
             report["errors"].append(f"click failed: {e}")
@@ -109,9 +110,9 @@ with sync_playwright() as p:
         report["errors"].append("no submit button")
     page.wait_for_timeout(5000)
     try:
-        report["after"] = page.inner_text("body")[:800]
+        report["after"] = page.inner_text("body", timeout=5000)[:800]
+        page.screenshot(path=f"{out}/phone-3-sent.png", full_page=True, timeout=5000)
     except Exception as e:  # noqa: BLE001
-        report["after"] = f"(page gone: {e})"
-    page.screenshot(path=f"{out}/phone-3-sent.png", full_page=True)
+        report["after"] = f"(page gone: {str(e)[:120]})"
     browser.close()
 print(json.dumps(report))
