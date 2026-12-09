@@ -51,7 +51,7 @@ passing). The release verdict is PASS only when every journey passes.
 ## Next to add
 
 - Upgrade in place: install the previous release-key build, update to the new one, and confirm playlists, favourites, settings and theme are kept.
-- In-app update from matriarch.humandx.ca/version.json, once the app ships it.
+- Update notice: against a fake version.json with a higher versionCode, the app shows a dismissible "update available" notice; a lower or equal one shows nothing; a broken or unreachable file never blocks the app.
 
 ## Known limits
 
