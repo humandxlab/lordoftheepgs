@@ -284,6 +284,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
             if (app.pickTile != null) app.pickTile = null else { app.multiview?.release(); app.exoPlayer?.play(); app.back() }
             true
         }
+        key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
         key == Key.Back -> {
             if (app.screen == Screen.Guide && app.playing != null && !app.sample) { app.go(Screen.Player); true }
             else if (app.back()) true

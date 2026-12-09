@@ -75,7 +75,10 @@ key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 37b-guide-scrolled 2
 key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
 shot 42-channel-menu 2
-key KEYCODE_DPAD_CENTER
+key KEYCODE_BACK
+shot 42b-channel-menu-closed 1
+# Second OK on the channel already in the preview goes full screen.
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 sleep 6
 key KEYCODE_CHANNEL_UP
 shot 38-channel-up 8
