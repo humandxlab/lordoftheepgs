@@ -28,18 +28,16 @@ jobs:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           MATRIARCH_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          # Use the stable key when it opens; tolerate a stray newline in the secrets; otherwise
-          # fall back to the default debug key rather than fail the build.
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/matriarch.jks" || true
-            PW_TRIM="$(printf '%s' "$MATRIARCH_KEYSTORE_PASSWORD" | tr -d '\r\n')"
-            if keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/matriarch.jks" -storepass "$PW_TRIM" > /dev/null 2>&1; then
-              export MATRIARCH_KEYSTORE="$RUNNER_TEMP/matriarch.jks" MATRIARCH_KEYSTORE_PASSWORD="$PW_TRIM"
-              echo "Signing with the stable key"
-            else
-              echo "Stable key did not open; signing with the debug key"
-            fi
+          # Every published build must carry the stable key so installs update in place. If the key
+          # is missing or won't open, stop here: no walkthrough, nothing published.
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Stable signing key secret is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/matriarch.jks"
+          PW_TRIM="$(printf '%s' "$MATRIARCH_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          if ! keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/matriarch.jks" -storepass "$PW_TRIM" > /dev/null 2>&1; then
+            echo "::error::Stable signing key did not open; not publishing"; exit 1
           fi
+          export MATRIARCH_KEYSTORE="$RUNNER_TEMP/matriarch.jks" MATRIARCH_KEYSTORE_PASSWORD="$PW_TRIM"
+          echo "Signing with the stable key"
           ./gradlew :app:assembleDebug --console=plain
       - name: Enable KVM
         if: steps.build.outcome == 'success'
@@ -75,8 +73,18 @@ jobs:
           git add -A
           git commit -qm "Screens from ${GITHUB_SHA::7}: ${{ steps.walk.outcome }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" device-screens
-      - name: Attach APK to the latest test build release
+      - name: Check the signer is the stable key
+        id: signer
         if: steps.walk.outcome == 'success'
+        continue-on-error: true
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          GOT="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr 'a-f' 'A-F')"
+          WANT="2A48C9ABC06CCE280394E976BA8B676E196874C15F6580A2B77254D14C834ECA"
+          echo "Signer SHA-256: $GOT"
+          [ "$GOT" = "$WANT" ] || { echo "::error::APK is not signed with the stable key"; exit 1; }
+      - name: Attach APK to the latest test build release
+        if: steps.walk.outcome == 'success' && steps.signer.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -211,6 +211,11 @@ for t in teal contrast blue light daylight custom purple; do
   key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
   shot "81-theme-$t-settings" 2
 done
+# Update notice from a newer version.json on the fake provider; OK dismisses it.
+adb shell am start -n $PKG/.MainActivity --es update_url http://10.0.2.2:8765/version.json > /dev/null
+shot 90-update-notice 5
+key KEYCODE_DPAD_CENTER
+shot 91-update-dismissed 2
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true

@@ -60,6 +60,8 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
         authed = q.get("username") == USER and q.get("password") == PASS
         p = u.path
+        if p == "/version.json":
+            return self.send(200, json.dumps({"versionCode": 999999, "versionName": "9.9.9", "url": "https://matriarch.humandx.ca/tv"}))
         if p == "/player_api.php":
             # Like some real panels (and Cloudflare-fronted ones): a bad login is HTTP 401 with auth 0.
             if not authed: return self.send(401, json.dumps({"user_info": {"auth": 0}}))
