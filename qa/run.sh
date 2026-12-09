@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs inside the emulator step: installs the APK and drives every journey.
+# Usage: run.sh <apk> <out dir> <tunnel url> <build label>
+set -u
+APK="$1"; OUT="$2"; TUNNEL="$3"; BUILD="$4"
+mkdir -p "$OUT"
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 20
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell settings put global stay_on_while_plugged_in 7 || true
+adb install -r "$APK" | tee "$OUT/install.txt"
+adb shell wm size > "$OUT/screen-size.txt"
+python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
+  --reqlog /tmp/qa-requests.log --build "$BUILD" ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
+cp /tmp/qa-requests.log "$OUT/mock-requests.log" 2>/dev/null || true
+exit 0

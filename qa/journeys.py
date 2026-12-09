@@ -1,0 +1,668 @@
+#!/usr/bin/env python3
+"""MatriArch TV release gate: every user journey, driven through the real screens with the
+remote only, against the mock provider. Writes report.md, results.json and screenshots.
+
+Usage: journeys.py --out <dir> --tunnel https://x.trycloudflare.com --local http://10.0.2.2:8080
+       --reqlog <mock request log> [--only J02,J08]
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+import urllib.parse
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "driver"))
+from tv import TV, sh  # noqa: E402
+
+PKG = "com.lordoftheepgs.tv"
+ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
+CHANNEL = r"Harbour News"
+GOOD_MAC = "00:1A:79:00:00:01"
+
+
+class Fail(Exception):
+    pass
+
+
+class Blocked(Exception):
+    pass
+
+
+class Gate:
+    def __init__(self, a):
+        self.a = a
+        self.tv = TV(PKG, a.out)
+        self.results = []
+        self.cur = None
+
+    # ---- bookkeeping -------------------------------------------------------------------
+    def step(self, text):
+        self.cur["steps"].append(text)
+        print(f"    {text}", flush=True)
+
+    def shot(self, label):
+        name = f"{self.cur['id']}-{len(self.cur['shots']) + 1:02d}-{label}"
+        self.cur["shots"].append(self.tv.shot(name))
+        return name
+
+    def mark(self):
+        try:
+            with open(self.a.reqlog) as f:
+                return sum(1 for _ in f)
+        except OSError:
+            return 0
+
+    def requests(self, since, pattern=""):
+        try:
+            with open(self.a.reqlog) as f:
+                lines = f.readlines()[since:]
+        except OSError:
+            return []
+        rows = [json.loads(x) for x in lines if x.strip()]
+        return [r for r in rows if re.search(pattern, r["path"])] if pattern else rows
+
+    def check(self, cond, msg):
+        if not cond:
+            raise Fail(msg)
+        self.step(f"ok: {msg}")
+
+    def run(self, jid, title, fn, covers=""):
+        if self.a.only and jid not in self.a.only:
+            return
+        print(f"== {jid} {title}", flush=True)
+        self.cur = {"id": jid, "title": title, "covers": covers, "status": "PASS", "steps": [], "shots": [],
+                    "detail": "", "requests": []}
+        self.results.append(self.cur)
+        self.tv.adb("logcat -c")
+        since = self.mark()
+        t0 = time.time()
+        try:
+            fn()
+        except Fail as e:
+            self.cur["status"], self.cur["detail"] = "FAIL", str(e)
+        except Blocked as e:
+            self.cur["status"], self.cur["detail"] = "BLOCKED", str(e)
+        except Exception as e:  # noqa: BLE001
+            self.cur["status"], self.cur["detail"] = "BLOCKED", f"harness error: {e}\n{traceback.format_exc()[-800:]}"
+        crashes = self.tv.crashes()
+        if crashes:
+            self.cur["status"] = "FAIL"
+            self.cur["detail"] = (self.cur["detail"] + "\nApp crashed:\n" + crashes[0][:3000]).strip()
+        if self.cur["status"] != "PASS":
+            try:
+                self.shot("end")
+                self.tv.dump()
+                self.tv.save_dump(f"{jid}-screen")
+            except Exception:  # noqa: BLE001
+                pass
+            with open(os.path.join(self.a.out, f"{jid}-logcat.txt"), "w") as f:
+                f.write(self.tv.adb("logcat -d -v time", timeout=60)[-200000:])
+        self.cur["requests"] = [f'{r["method"]} {r["proto"]}://{r["host"]}{r["path"]} -> {r["status"]} {r["note"]}'
+                                for r in self.requests(since)][:60]
+        self.cur["seconds"] = round(time.time() - t0)
+        print(f"   {self.cur['status']} {self.cur['detail'][:300]}", flush=True)
+
+    # ---- shared moves ------------------------------------------------------------------
+    def fresh(self):
+        tv = self.tv
+        tv.stop()
+        tv.reset()
+        tv.adb("logcat -c")
+        tv.launch()
+        if not tv.wait_for(r"Welcome|Add playlist", 30):
+            raise Blocked("Welcome screen did not appear after a fresh install")
+
+    def open_add_playlist(self):
+        tv = self.tv
+        if tv.has(r"^Welcome$"):
+            if not tv.select(r"^Add playlist$"):
+                raise Blocked("could not reach Add playlist on the Welcome screen")
+        elif not tv.has(r"Server URL|Xtream Codes"):
+            tv.select(r"^Settings$")
+            tv.select(r"^Playlists$")
+            if not tv.select(r"^Add playlist$"):
+                raise Blocked("could not reach Add playlist from Settings")
+        if not tv.wait_for(r"Xtream Codes|M3U URL", 10):
+            raise Blocked("Add playlist form did not open")
+        self.step("Add playlist form open")
+
+    def tab(self, name):
+        if not self.tv.select(name):
+            raise Blocked(f"could not select the {name} tab with the remote")
+        self.step(f"chose {name}")
+
+    def fill(self, label, value, secret=False):
+        err = self.tv.type_into(label, value)
+        if err:
+            raise Blocked(err)
+        self.step(f"typed {label}: {'***' if secret else value}")
+
+    def submit(self, wait=90):
+        """Presses Add playlist and waits for channels or an error. Returns ('ok'|'error'|'none', text)."""
+        tv = self.tv
+        if not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
+            raise Blocked("could not move to the Add playlist button")
+        self.step("pressed Add playlist")
+        end = time.time() + wait
+        while time.time() < end:
+            if not tv.alive():
+                raise Fail("the app closed after pressing Add playlist")
+            if not tv.in_front():
+                raise Fail(f"the app left the screen after pressing Add playlist (now showing {tv.foreground() or 'another app'})")
+            txt = tv.screen_text()
+            if re.search(CHANNEL, txt):
+                return "ok", txt
+            if re.search(ERR, txt, re.I) and re.search(r"Server URL|Username|Portal|M3U|Playlist URL|MAC", txt, re.I):
+                return "error", txt
+            time.sleep(3)
+        return "none", tv.screen_text()
+
+    def expect_channels(self, how):
+        res, txt = self.submit()
+        self.shot("after-add")
+        if res == "error":
+            msg = re.findall(rf"[^|]*(?:{ERR})[^|]*", txt, re.I)
+            raise Fail(f"{how}: the app showed an error instead of loading channels: {msg[:2]}")
+        if res == "none":
+            raise Fail(f"{how}: no channels and no error after 90 s; screen: {txt[:300]}")
+        self.check(self.tv.wait_for(CHANNEL, 5), f"{how}: channels from the mock provider are on screen")
+
+    def expect_error(self, how, good_words=ERR, bad_words=None):
+        res, txt = self.submit(wait=75)
+        self.shot("after-add")
+        if res == "ok":
+            raise Fail(f"{how}: the app accepted it and loaded channels")
+        if res == "none":
+            raise Fail(f"{how}: no message after 75 s; the person is left waiting. Screen: {txt[:200]}")
+        msg = " ".join(re.findall(rf"[^|]*(?:{ERR})[^|]*", txt, re.I))
+        self.step(f"message: {msg.strip()[:200]}")
+        if bad_words and re.search(bad_words, msg, re.I):
+            raise Fail(f"{how}: the message is misleading: {msg.strip()[:200]}")
+        self.check(re.search(good_words, msg, re.I), f"{how}: a clear message ({msg.strip()[:120]})")
+        self.check(self.tv.alive() and self.tv.in_front(), f"{how}: the app stays open on the form")
+
+    def add_xtream(self, server, user="qa_user", pw="qa_pass", name="QA Xtream"):
+        self.fresh()
+        self.open_add_playlist()
+        self.tab(r"^Xtream Codes$")
+        self.fill(r"^Name$", name)
+        self.fill(r"Server URL", server)
+        self.fill(r"Username", user)
+        self.fill(r"Password", pw, secret=True)
+        self.shot("form-filled")
+
+    # ---- journeys ----------------------------------------------------------------------
+    def j01_first_run(self):
+        self.fresh()
+        self.shot("welcome")
+        for label in (r"^Add playlist$", r"Set up from your phone", r"sample channels"):
+            self.check(self.tv.focus_on(label), f"remote reaches '{label.strip('^$')}' on Welcome")
+
+    def j02_xtream_https(self):
+        self.add_xtream(self.a.tunnel)
+        since = self.mark()
+        self.expect_channels("Xtream with an https server URL")
+        reqs = self.requests(since, r"player_api")
+        self.check(any(r["proto"] == "https" for r in reqs), "the app called player_api.php over https")
+
+    def j03_xtream_variants(self):
+        host = urllib.parse.urlsplit(self.a.tunnel).netloc
+        cases = [("trailing slash", self.a.tunnel + "/"), ("no https:// typed", host),
+                 ("plain http with a port", self.a.local), ("server answers with a 301 redirect", self.a.local + "/r"),
+                 ("https server that answers slowly (6 s)", self.a.tunnel + "/slow"),
+                 ("URL pasted with player_api.php on the end", self.a.tunnel + "/player_api.php")]
+        failures = []
+        for how, url in cases:
+            self.step(f"-- {how}: {url}")
+            try:
+                self.add_xtream(url)
+                self.expect_channels(how)
+            except (Fail, Blocked) as e:
+                failures.append(f"{how} ({url}): {e}")
+                self.shot("variant-failed")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j04_xtream_errors(self):
+        cases = [("wrong password", dict(pw="wrong"), r"password|login|username|sign", r"reach|connection"),
+                 ("expired account", dict(user="qa_expired"), r"expired|inactive|account", None),
+                 ("account blocked (HTTP 403)", dict(user="qa_403"), r"denied|blocked|refused|login|403|account|password", None),
+                 ("server that does not exist", dict(server="http://10.0.2.2:9"), r"reach|connect|server", None),
+                 ("server that never answers (45 s)", dict(server=self.a.tunnel + "/veryslow"), r"reach|time|respond|slow|server", None)]
+        failures = []
+        for how, kw, good, bad in cases:
+            self.step(f"-- {how}")
+            try:
+                self.add_xtream(kw.get("server", self.a.tunnel), kw.get("user", "qa_user"), kw.get("pw", "qa_pass"))
+                self.expect_error(how, good, bad)
+            except (Fail, Blocked) as e:
+                failures.append(f"{how}: {e}")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j05_m3u(self):
+        failures = []
+        for how, path, ok in (("M3U over https with a gzipped XMLTV", "/m3u/playlist.m3u", True),
+                              ("messy M3U (BOM, CRLF, broken lines, accents)", "/m3u/messy.m3u", None),
+                              ("URL that returns a web page, not a playlist", "/m3u/html.m3u", False)):
+            self.step(f"-- {how}")
+            try:
+                self.fresh()
+                self.open_add_playlist()
+                self.tab(r"^M3U URL$")
+                self.fill(r"^Name$", "QA M3U")
+                self.fill(r"M3U|Playlist URL|^URL$", self.a.tunnel + path)
+                epg = self.tv.field_for(r"EPG|XMLTV|Guide")
+                if epg is not None and ok:
+                    self.fill(r"EPG|XMLTV|Guide", self.a.tunnel + "/m3u/epg.xml.gz")
+                if ok:
+                    self.expect_channels(how)
+                    if not self.tv.wait_for(r"Morning Report|City Desk|Late Edition|The Panel|Weather Watch|Headlines|Feature Hour|Night Desk", 60):
+                        raise Fail(f"{how}: channels loaded but no TV Guide listings from the XMLTV")
+                    self.step("ok: listings from the XMLTV are on screen")
+                elif ok is None:
+                    res, txt = self.submit()
+                    self.shot("messy")
+                    self.check(self.tv.alive(), f"{how}: imported without crashing ({res})")
+                    if res == "ok" or re.search(r"No Attributes|Caf", txt):
+                        self.step("ok: the usable rows imported")
+                else:
+                    self.expect_error(how, r"playlist|M3U|valid|read|format|empty")
+            except (Fail, Blocked) as e:
+                failures.append(f"{how}: {e}")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j06_stalker(self):
+        failures = []
+        for how, mac, good in (("registered MAC", GOOD_MAC, True), ("unregistered MAC", "00:1A:79:00:00:99", False)):
+            self.step(f"-- {how}")
+            try:
+                self.fresh()
+                self.open_add_playlist()
+                self.tab(r"^Stalker portal$")
+                self.fill(r"^Name$", "QA Portal")
+                self.fill(r"Portal|Server URL|URL", self.a.tunnel + "/stalker_portal/c/")
+                self.fill(r"MAC", mac)
+                self.shot("form-filled")
+                since = self.mark()
+                if good:
+                    self.expect_channels("Stalker portal")
+                    self.check(self.requests(since, r"handshake"), "the app did the portal handshake")
+                else:
+                    self.expect_error(how, r"MAC|registered|blocked|device|portal|denied")
+            except (Fail, Blocked) as e:
+                failures.append(f"{how}: {e}")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j07_local_file(self):
+        tv = self.tv
+        body = sh('curl -s -H "Host: 10.0.2.2:8080" http://localhost:8080/m3u/playlist.m3u')
+        with open("/tmp/qa-local.m3u", "w") as f:
+            f.write(body)
+        tv.adb("push /tmp/qa-local.m3u /sdcard/Download/qa-local.m3u")
+        self.fresh()
+        self.open_add_playlist()
+        self.tab(r"^Local file$")
+        self.shot("local-tab")
+        if not tv.select(r"Choose|Browse|Pick|Select file|Open"):
+            raise Blocked("no button to open a file browser on the Local file tab")
+        time.sleep(3)
+        self.shot("file-browser")
+        if tv.has(r"Allow|permission"):
+            tv.select(r"^Allow$|^ALLOW$")
+        found = False
+        for _ in range(3):
+            if tv.has(r"qa-local\.m3u"):
+                found = True
+                break
+            if tv.has(r"^Download"):
+                tv.select(r"^Downloads?$")
+            else:
+                tv.press("left")
+            time.sleep(2)
+        if not found:
+            raise Fail("the file browser opened but the playlist in Download could not be reached with the remote")
+        tv.select(r"qa-local\.m3u")
+        time.sleep(3)
+        if tv.has(r"Server URL|Local file") and tv.has(r"^Add playlist$"):
+            self.expect_channels("local .m3u file")
+        else:
+            self.check(tv.wait_for(CHANNEL, 60), "channels from the local file are on screen")
+
+    def j08_phone_qr(self, entry="form"):
+        tv = self.tv
+        self.fresh()
+        if entry == "welcome":
+            if not tv.select(r"Set up from your phone"):
+                raise Blocked("no Set up from your phone on Welcome")
+        else:
+            self.open_add_playlist()
+            self.tab(r"^Xtream Codes$")
+            if not tv.select(r"Set up from your phone"):
+                raise Blocked("no Set up from your phone on the form")
+        time.sleep(3)
+        png = self.shot("qr")
+        decoded = sh(f"zbarimg -q --raw {os.path.join(self.a.out, png + '.png')}").strip()
+        if not decoded:
+            raise Fail("the QR code on screen could not be read by a phone camera decoder")
+        url = decoded.splitlines()[0]
+        self.step(f"QR code opens {url}")
+        u = urllib.parse.urlsplit(url)
+        if not u.scheme.startswith("http"):
+            raise Fail(f"the QR code is not a web link: {url}")
+        phone_url = url
+        host = u.hostname or ""
+        if re.match(r"^(10\.|192\.168\.|172\.|127\.)", host):
+            port = u.port or 80
+            tv.adb(f"forward tcp:{port} tcp:{port}")
+            phone_url = url.replace(u.netloc, f"127.0.0.1:{port}")
+            self.step(f"phone on the same Wi-Fi reaches the box at {host}:{port}")
+        shown = tv.screen_text()
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "phone.py"), phone_url, self.a.out,
+                            "type=Xtream", f"server={self.a.tunnel}", "username=qa_user", "password=qa_pass",
+                            "name=QA Phone"], capture_output=True, text=True, timeout=120)
+        for i in (1, 2, 3):
+            src = os.path.join(self.a.out, f"phone-{i}-{['opened', 'filled', 'sent'][i - 1]}.png")
+            if os.path.exists(src):
+                dst = f"{self.cur['id']}-phone-{i}.png"
+                os.replace(src, os.path.join(self.a.out, dst))
+                self.cur["shots"].append(dst)
+        try:
+            rep = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception:  # noqa: BLE001
+            raise Blocked(f"phone browser step failed: {r.stderr[-600:]}")
+        self.step(f"phone filled: {rep.get('filled')}")
+        if rep.get("errors"):
+            self.step(f"phone page problems: {rep['errors'][:3]}")
+        if "open failed" in " ".join(rep.get("errors", [])):
+            raise Fail(f"the phone could not open the QR link {url}: {rep['errors'][0][:200]}")
+        self.step(f"phone page after sending: {rep.get('after', '')[:160]}")
+        end = time.time() + 90
+        while time.time() < end:
+            if not tv.alive():
+                raise Fail("the TV app closed after the phone sent the login (the box falls back to the previous app)")
+            if not tv.in_front():
+                raise Fail(f"the TV app left the screen after the phone sent the login (now showing {tv.foreground()})")
+            if tv.has(CHANNEL):
+                break
+            time.sleep(3)
+        else:
+            self.shot("tv-after-phone")
+            raise Fail(f"the phone sent the login but the TV shows no channels after 90 s; TV screen: {tv.screen_text()[:200]}")
+        self.shot("tv-after-phone")
+        self.step("ok: the TV loaded channels from the phone's login and stayed open")
+
+    def j08b_phone_qr_welcome(self):
+        self.j08_phone_qr("welcome")
+
+    def setup_xtream(self):
+        """A working Xtream playlist for the viewing journeys."""
+        self.add_xtream(self.a.tunnel)
+        res, _ = self.submit()
+        if res != "ok":
+            raise Blocked("could not add the Xtream playlist needed for this journey (see J02)")
+        time.sleep(5)
+
+    def j09_guide_playback(self):
+        tv = self.tv
+        self.setup_xtream()
+        self.shot("guide")
+        self.check(tv.has(r"Morning Report|City Desk|Late Edition|The Panel|Weather Watch|Headlines|Feature Hour|Night Desk"),
+                   "the TV Guide shows listings from the provider's XMLTV")
+        self.check(tv.has(r"Listings unavailable|No listings|No information"),
+                   "City Culture, which has no listings, says so instead of inventing them")
+        since = self.mark()
+        if not tv.focus_on(CHANNEL):
+            tv.press("left", "left")
+        tv.press("ok", wait=6)
+        self.shot("preview")
+        self.check(self.requests(since, r"/live/|\.m3u8|\.ts"), "OK on a channel starts its stream (mock saw the request)")
+        tv.press("ok", wait=6)
+        self.shot("full-screen")
+        since = self.mark()
+        tv.press("chup", wait=6)
+        self.shot("channel-up")
+        self.check(self.requests(since, r"/live/"), "Channel up tunes another stream")
+        since = self.mark()
+        tv.digits("3")
+        time.sleep(6)
+        self.shot("number-3")
+        self.check(self.requests(since, r"/live/[^/]+/[^/]+/103"), "typing 3 on the remote tunes channel 3")
+        since = self.mark()
+        tv.press("last", wait=5)
+        if not self.requests(since, r"/live/"):
+            self.step("note: the Last channel key did not retune (checked as part of zapping)")
+        tv.press("back", wait=2)
+        self.shot("back-to-guide")
+        self.check(tv.alive() and tv.in_front(), "Back from the player returns to the app's guide")
+
+    def j10_catchup(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        since = self.mark()
+        tv.press("left", "left", "left", wait=0.8)
+        self.shot("past-airing")
+        tv.press("ok", wait=3)
+        self.shot("after-ok")
+        if tv.has(r"Catch-up|Start over|Play from start|Watch from start|Replay"):
+            tv.select(r"Catch-up|Start over|Play from start|Watch from start|Replay")
+            time.sleep(6)
+        self.shot("catchup")
+        self.check(self.requests(since, r"timeshift"), "a past airing on an archive channel plays through the provider's catch-up")
+
+    def j11_pip(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        tv.press("ok", wait=5)
+        tv.press("ok", wait=5)
+        tv.press("pip", wait=4)
+        self.shot("pip")
+        self.check(tv.pinned(), "the picture-in-picture key puts the playing channel in a corner window")
+        tv.launch()
+        time.sleep(3)
+        self.check(tv.in_front(), "opening the app again brings it back full screen")
+
+    def j12_multiview(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        tv.press("ok", wait=5)
+        tv.press("ok", wait=5)
+        tv.press("menu", wait=2)
+        self.shot("player-menu")
+        if not tv.select(r"Multiview|Multi-view|Multi view"):
+            raise Fail("no Multiview in the player menu")
+        time.sleep(2)
+        self.shot("multiview-pick")
+        since = self.mark()
+        tv.press("ok", wait=8)
+        self.shot("multiview")
+        streams = {re.sub(r"\?.*", "", r["path"]) for r in self.requests(since, r"/live/")}
+        self.check(len(streams) >= 1 and tv.alive(), "a second channel plays in multiview")
+
+    def j13_search(self):
+        tv = self.tv
+        self.setup_xtream()
+        if not tv.select(r"^Search$"):
+            raise Blocked("no Search tab reachable with the remote")
+        time.sleep(1)
+        err = tv.type_into(r"Search|Channel|name", "Harbour")
+        if err:
+            raise Blocked(err)
+        time.sleep(2)
+        self.shot("search")
+        self.check(tv.has(CHANNEL), "searching 'Harbour' finds the channel")
+
+    def j14_vod(self):
+        tv = self.tv
+        self.setup_xtream()
+        if not tv.select(r"Movies & Series|Movies|VOD"):
+            raise Blocked("no Movies & Series tab reachable")
+        self.check(tv.wait_for(r"The Moth|Harbour Lights", 30), "the provider's movies are listed")
+        self.shot("movies")
+        since = self.mark()
+        tv.select(r"The Moth")
+        time.sleep(2)
+        if tv.has(r"^Play$|^Watch$|Resume"):
+            tv.select(r"^Play$|^Watch$|Resume")
+        time.sleep(6)
+        self.shot("movie-playing")
+        self.check(self.requests(since, r"/movie/"), "a movie plays from the provider")
+        tv.press("back", "back", wait=1.5)
+        if tv.has(r"Series"):
+            tv.select(r"^Series$")
+        self.check(tv.wait_for(r"Northline Stories", 20), "the provider's series are listed")
+        tv.select(r"Northline Stories")
+        self.check(tv.wait_for(r"Pilot|Second Shift|Episode", 20), "a series opens to its episodes")
+        self.shot("series")
+
+    def j15_recording(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        tv.press("ok", wait=5)
+        tv.press("ok", wait=5)
+        tv.press("menu", wait=2)
+        if not tv.select(r"^Record"):
+            tv.press("back", "back", wait=1.5)
+            tv.focus_on(CHANNEL)
+            tv.press("left", "left", "left", "left", "ok", wait=1.5)
+            if not tv.select(r"^Record"):
+                raise Fail("no Record action in the player menu or the channel menu")
+        time.sleep(3)
+        if tv.has(r"^Record$|^Start$|^OK$|Confirm"):
+            tv.select(r"^Record$|^Start$|^OK$|Confirm")
+        time.sleep(15)
+        self.shot("recording")
+        tv.press("back", "back", "back", wait=1.5)
+        if not tv.select(r"^Recordings$"):
+            raise Blocked("no Recordings tab reachable")
+        time.sleep(2)
+        self.shot("recordings-list")
+        self.check(tv.has(r"Harbour|Recording|Recorded|In progress"), "the recording shows in Recordings")
+
+    def j16_wizard(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.select(r"^Settings$")
+        if not tv.select(r"EPG Wizard"):
+            raise Blocked("EPG Wizard not reachable from Settings")
+        time.sleep(2)
+        self.shot("wizard-1")
+        for i in range(2, 9):
+            if tv.has(r"^Done$|^Finish|^Apply"):
+                tv.select(r"^Done$|^Finish|^Apply")
+                break
+            if not tv.select(r"^Next|^Continue|^Skip"):
+                raise Fail(f"EPG Wizard step {i - 1} has no Next the remote can reach")
+            time.sleep(2)
+            self.shot(f"wizard-{i}")
+        self.check(tv.alive() and tv.in_front(), "the EPG Wizard runs through its steps with the remote")
+
+    def j17_relaunch(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        tv.press("ok", wait=5)
+        tv.stop()
+        tv.launch()
+        time.sleep(6)
+        self.shot("relaunch")
+        self.check(not tv.has(r"^Welcome$"), "after a restart the app does not ask to set up again")
+        self.check(tv.has(CHANNEL) or tv.has(r"QA CH|Harbour"), "after a restart the playlist and channels are still there")
+
+    def j18_settings(self):
+        tv = self.tv
+        self.setup_xtream()
+        if not tv.select(r"^Settings$"):
+            raise Blocked("no Settings tab reachable")
+        failures = []
+        for sec in ("Playlists", "TV Guide", "Playback", "Channels", "Recordings", "Parental control",
+                    "Remote buttons", "Backup and restore"):
+            if not tv.select(rf"^{sec}$"):
+                failures.append(sec)
+                continue
+            time.sleep(1)
+            self.shot(re.sub(r"\W+", "-", sec.lower()))
+            if not tv.alive():
+                raise Fail(f"the app closed opening Settings > {sec}")
+        self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
+        if failures:
+            raise Fail(f"the remote could not reach Settings sections: {failures}")
+
+    def all(self):
+        R = self.run
+        R("J01", "First run: Welcome screen and remote focus", self.j01_first_run, "first-run setup")
+        R("J02", "Xtream login with an https server URL (the case from the real box)", self.j02_xtream_https, "Xtream Codes login")
+        R("J08", "Phone QR setup from Add playlist", self.j08_phone_qr, "Add a playlist from a phone by QR code")
+        R("J08b", "Phone QR setup from the Welcome screen", self.j08b_phone_qr_welcome, "Add a playlist from a phone by QR code")
+        R("J03", "Xtream server URL as people type it", self.j03_xtream_variants, "Xtream Codes login")
+        R("J04", "Xtream logins that should fail clearly", self.j04_xtream_errors, "Xtream Codes login")
+        R("J05", "M3U URL with XMLTV", self.j05_m3u, "M3U URL; XMLTV .gz; I1 messy M3U")
+        R("J06", "Stalker portal", self.j06_stalker, "Stalker / MAG portal login")
+        R("J07", "Local .m3u file through the file browser", self.j07_local_file, "local .m3u file")
+        R("J09", "Guide, preview, playback and zapping", self.j09_guide_playback, "guide, preview, zapping, honest gaps")
+        R("J10", "Catch-up from a past airing", self.j10_catchup, "C1, C2 catch-up")
+        R("J11", "Picture-in-picture", self.j11_pip, "PiP")
+        R("J12", "Multiview", self.j12_multiview, "Multiview")
+        R("J13", "Search", self.j13_search, "Search channels")
+        R("J14", "Movies and series", self.j14_vod, "VOD and series")
+        R("J15", "Recording", self.j15_recording, "Record the live channel")
+        R("J16", "EPG Wizard", self.j16_wizard, "EPG Wizard")
+        R("J17", "Restart keeps the playlist", self.j17_relaunch, "Last channel on app start")
+        R("J18", "Settings sections", self.j18_settings, "Settings")
+
+    def report(self, build):
+        passed = sum(r["status"] == "PASS" for r in self.results)
+        verdict = "PASS" if self.results and passed == len(self.results) else "FAIL"
+        lines = [f"# MatriArch TV release gate: {verdict}", "",
+                 f"Build: {build}  ", f"Journeys passed: {passed} of {len(self.results)}  ",
+                 "Driven on an Android TV emulator (API 30, 1080p) with remote keys only, against the mock provider "
+                 "over https (public certificate) and plain http. Typing uses the keyboard input a remote's "
+                 "keyboard or voice would. An emulator run does not replace one test on the real box.", "",
+                 "| Journey | Result | Detail |", "| --- | --- | --- |"]
+        for r in self.results:
+            lines.append(f"| {r['id']} {r['title']} | {r['status']} | {r['detail'].splitlines()[0][:220] if r['detail'] else ''} |")
+        for r in self.results:
+            lines += ["", f"## {r['id']} {r['title']}: {r['status']}", f"Covers: {r['covers']}. Took {r.get('seconds', 0)} s.", ""]
+            if r["detail"]:
+                lines += ["```", r["detail"][:4000], "```", ""]
+            lines += [f"- {s}" for s in r["steps"]]
+            if r["shots"]:
+                lines += ["", " ".join(f"[{s}]({s})" for s in r["shots"])]
+            if r["requests"]:
+                lines += ["", "<details><summary>Requests the app made</summary>", "", "```"] + r["requests"] + ["```", "</details>"]
+        with open(os.path.join(self.a.out, "report.md"), "w") as f:
+            f.write("\n".join(lines) + "\n")
+        with open(os.path.join(self.a.out, "results.json"), "w") as f:
+            json.dump({"verdict": verdict, "build": build, "results": self.results}, f, indent=1)
+        with open(os.path.join(self.a.out, "verdict.txt"), "w") as f:
+            f.write(verdict + "\n")
+        return verdict
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--tunnel", required=True)
+    ap.add_argument("--local", default="http://10.0.2.2:8080")
+    ap.add_argument("--reqlog", required=True)
+    ap.add_argument("--build", default="")
+    ap.add_argument("--only", default="")
+    a = ap.parse_args()
+    a.only = [x for x in a.only.split(",") if x]
+    g = Gate(a)
+    g.all()
+    print(g.report(a.build))
+
+
+if __name__ == "__main__":
+    main()

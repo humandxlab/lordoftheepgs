@@ -1,0 +1,50 @@
+# MatriArch TV release gate
+
+An APK goes to people only after every journey below passes. The gate is black-box: it takes the
+published test build, installs it on an Android TV emulator and uses it the way a person does, with
+remote keys (arrows, OK, Back, Menu, Channel up/down, numbers, PiP). It reads the screen to know
+where focus is; it never calls into the app or loads data behind its back. Text is typed with
+keyboard input, as a remote's keyboard or voice search would.
+
+The provider is a mock (`qa/mock/server.py`) that behaves like a real panel: Xtream Codes
+`player_api.php`, `get.php`, `xmltv.php`, live, movie, series and timeshift streams; a Stalker /
+MAG portal; plain M3U and gzipped XMLTV. It is reached two ways: over https through a public
+tunnel with a real certificate (the way most providers sit behind a CDN), and over plain http.
+Every channel's clip has its number burned in, so a screenshot proves what is playing, and every
+request the app makes is logged with passwords masked.
+
+Results go to the `qa-reports` branch (`report.md`, screenshots, the app's log for any failure and
+the mock's request log). The workflow never fails a run.
+
+## Journeys
+
+| ID | Journey | Pass means |
+| --- | --- | --- |
+| J01 | First run | Welcome shows; the remote reaches Add playlist, Set up from your phone and the sample channels |
+| J02 | Xtream, https server URL | Typing an https server, username and password and pressing Add playlist loads channels |
+| J03 | Xtream URL as typed | Trailing slash, no scheme, http with a port, a 301 redirect, a slow server (6 s) and a URL pasted with `player_api.php` all load channels |
+| J04 | Xtream failures | Wrong password, expired account, HTTP 403, a dead host and a server that never answers each give a clear, correct message within 75 s, and the app stays on the form |
+| J05 | M3U URL | An https M3U with a `.gz` XMLTV loads channels and listings; a messy M3U imports without crashing; a web page instead of a playlist gives a clear message |
+| J06 | Stalker portal | A registered MAC loads channels after the handshake; an unregistered MAC gives a clear message |
+| J07 | Local file | The file browser opens from the Local file tab, the remote reaches a playlist in Download, and its channels load |
+| J08 | Phone QR from Add playlist | The QR code decodes to a link a phone can open; the phone form takes the login; the TV loads channels and stays open |
+| J08b | Phone QR from Welcome | Same journey, started from the Welcome screen |
+| J09 | Guide and playback | Listings from the XMLTV show; a channel with no listings says so; OK previews, second OK goes full screen; Channel up and number entry tune the right streams; Back returns to the guide |
+| J10 | Catch-up | A past airing on an archive channel plays through the provider's timeshift |
+| J11 | Picture-in-picture | The PiP key puts the channel in a corner window; opening the app brings it back |
+| J12 | Multiview | Multiview opens from the player menu and plays a second channel |
+| J13 | Search | Searching a channel name finds it |
+| J14 | Movies and series | Provider movies list and play; a series opens to its episodes |
+| J15 | Recording | Recording the live channel shows up in Recordings |
+| J16 | EPG Wizard | Every step can be passed with the remote |
+| J17 | Restart | After a restart the playlist and channels are still there, with no setup screen |
+| J18 | Settings | Every Settings section opens with the remote and Playlists lists the added playlist |
+
+Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
+passing). The release verdict is PASS only when every journey passes.
+
+## Known limits
+
+- An emulator is not the real box, remote or provider. The first test on real hardware still matters.
+- Typing uses keyboard input, not the on-screen keyboard's arrow-key typing.
+- Recording, reminders and multiview are checked for the main path only, not every option.
