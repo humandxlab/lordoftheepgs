@@ -29,6 +29,8 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api(project(":core:model"))
     implementation(project(":core:designsystem"))
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(project(":core:testing"))

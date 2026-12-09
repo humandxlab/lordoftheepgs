@@ -392,12 +392,12 @@ private fun AppearancePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
                 summary = "Every theme is checked for readable contrast") { onChange(s.copy(theme = it)) }
         }
         item(key = "customBg") {
-            ChoiceRow("Custom background", bg, bgs, { BackgroundNames.getOrElse(bgs.indexOf(it)) { it } }, summary = "Used by the Custom theme") {
+            ChoiceRow("Custom background", bg, bgs, { hex -> BackgroundNames.getOrNull(bgs.indexOf(hex)) ?: hex }, summary = "Used by the Custom theme") {
                 onChange(s.copy(theme = "custom", customColors = "$it,$ac"))
             }
         }
         item(key = "customAccent") {
-            ChoiceRow("Custom accent", ac, accents, { AccentNames.getOrElse(accents.indexOf(it)) { it } }, summary = "Adjusted automatically so focus and text stay easy to see") {
+            ChoiceRow("Custom accent", ac, accents, { hex -> AccentNames.getOrNull(accents.indexOf(hex)) ?: hex }, summary = "Adjusted automatically so focus and text stay easy to see") {
                 onChange(s.copy(theme = "custom", customColors = "$bg,$it"))
             }
         }
