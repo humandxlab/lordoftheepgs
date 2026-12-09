@@ -4,10 +4,6 @@ name: Device check
 on:
   workflow_dispatch:
 
-concurrency:
-  group: device-check
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
