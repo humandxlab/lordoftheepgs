@@ -21,7 +21,7 @@ for d in shards:
             shutil.copy(os.path.join(d, name), os.path.join(out, name))
     if os.path.exists(os.path.join(d, "run-log.txt")):
         shutil.copy(os.path.join(d, "run-log.txt"), os.path.join(out, f"run-log-{os.path.basename(d)}.txt"))
-order = ["J01", "J02", "J08", "J08b", "J03", "J04", "J05", "J06", "J07", "J09", "J10", "J11", "J12", "J13", "J14",
+order = ["J00", "J01", "J02", "J08", "J08b", "J03", "J04", "J05", "J06", "J07", "J09", "J10", "J11", "J12", "J13", "J14",
          "J15", "J16", "J17", "J18", "J19", "J20", "J21", "J22"]
 results.sort(key=lambda r: order.index(r["id"]) if r["id"] in order else 99)
 sys.path.insert(0, os.path.dirname(__file__))

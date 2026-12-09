@@ -776,8 +776,26 @@ class Gate:
         self.shot("launcher-banner")
         self.step("the moth logo is checked by eye from the welcome and launcher screenshots")
 
+    def j00_release(self):
+        """The APK people install: signed with the release key, and newer than the last release."""
+        out = self.a.out
+        read = lambda n: open(os.path.join(out, n)).read().strip() if os.path.exists(os.path.join(out, n)) else ""
+        signer, code = read("signer.txt"), read("version-code.txt")
+        here = os.path.dirname(__file__)
+        want = open(os.path.join(here, "release-cert.txt")).read().strip().replace(":", "").lower()
+        last = open(os.path.join(here, "last-release-version.txt")).read().strip()
+        self.step(f"signer: {signer or 'unknown'}")
+        self.step(f"versionCode {code or 'unknown'}, last release {last}")
+        got = re.sub(r"[^0-9a-f]", "", (re.search(r"SHA-256 digest:\s*([0-9a-fA-F:]+)", signer) or [None, ""])[1].lower())
+        self.check(got == want, "the APK is signed with the release key (not the debug fallback)")
+        if last.isdigit():
+            self.check(code.isdigit() and int(code) > int(last), f"versionCode {code} is higher than the last release ({last})")
+        else:
+            self.step("no earlier release recorded, so the versionCode check starts with this build")
+
     def all(self):
         R = self.run
+        R("J00", "Release key and version", self.j00_release, "signing, updates")
         R("J01", "First run: Welcome screen and remote focus", self.j01_first_run, "first-run setup")
         R("J02", "Xtream login with an https server URL (the case from the real box)", self.j02_xtream_https, "Xtream Codes login")
         R("J08", "Phone QR setup from Add playlist", self.j08_phone_qr, "Add a playlist from a phone by QR code")

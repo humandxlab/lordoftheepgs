@@ -20,6 +20,7 @@ the mock's request log). The workflow never fails a run.
 
 | ID | Journey | Pass means |
 | --- | --- | --- |
+| J00 | Release key and version | Signed with the release certificate in `qa/release-cert.txt` (a debug-key build fails), and versionCode higher than `qa/last-release-version.txt` |
 | J01 | First run | Welcome shows; the remote reaches Add playlist, Set up from your phone and the sample channels |
 | J02 | Xtream, https server URL | Typing an https server, username and password and pressing Add playlist loads channels |
 | J03 | Xtream URL as typed | Trailing slash, no scheme, http with a port, a 301 redirect, a slow server (6 s) and a URL pasted with `player_api.php` all load channels |
@@ -46,6 +47,11 @@ the mock's request log). The workflow never fails a run.
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.
+
+## Next to add
+
+- Upgrade in place: install the previous release-key build, update to the new one, and confirm playlists, favourites, settings and theme are kept.
+- In-app update from matriarch.humandx.ca/version.json, once the app ships it.
 
 ## Known limits
 
