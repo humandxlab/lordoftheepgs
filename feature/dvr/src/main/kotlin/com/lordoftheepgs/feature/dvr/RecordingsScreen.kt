@@ -56,11 +56,14 @@ import com.lordoftheepgs.core.model.DvrFormat
 import com.lordoftheepgs.core.model.Recording
 import com.lordoftheepgs.core.model.RecordingRule
 import com.lordoftheepgs.core.model.RecordingStatus
+import com.lordoftheepgs.core.model.RecordingTrash
+import java.time.Instant
 
 private enum class DvrTab(val label: String) {
     Recordings("Recordings"),
     Scheduled("Scheduled"),
     Series("Series recordings"),
+    Deleted("Deleted"),
 }
 
 /**
@@ -81,8 +84,14 @@ fun RecordingsScreen(
     freeBytes: Long? = null,
     channelNames: Map<ChannelId, String> = emptyMap(),
     onBrowseGuide: (() -> Unit)? = null,
+    trashed: List<Recording> = emptyList(),
+    onRestore: (Recording) -> Unit = {},
+    onDeleteForever: (Recording) -> Unit = {},
+    onEmptyTrash: () -> Unit = {},
+    now: Instant = remember { Instant.now() },
 ) {
     var tab by remember { mutableStateOf(DvrTab.Recordings) }
+    var confirmEmpty by remember { mutableStateOf(false) }
     val seriesRules = remember(rules) { rules.filterIsInstance<RecordingRule.Series>() }
     val used = recordings.sumOf { it.sizeBytes }
     val usage = buildString {
@@ -96,6 +105,7 @@ fun RecordingsScreen(
                     DvrTab.Recordings -> recordings.size
                     DvrTab.Scheduled -> scheduled.size
                     DvrTab.Series -> seriesRules.size
+                    DvrTab.Deleted -> trashed.size
                 }
                 TextPill(if (count > 0) "${t.label} ($count)" else t.label, selected = t == tab, onClick = { tab = t })
             }
@@ -111,6 +121,7 @@ fun RecordingsScreen(
                 recordings, channelNames,
                 primaryLabel = { r -> if (r.filePath != null && r.sizeBytes > 0) "Play" else null },
                 onPrimary = onPlay, destructiveLabel = "Delete", onDestructive = onDelete,
+                confirmNote = "It moves to Deleted and can be restored for ${RecordingTrash.RETENTION.toDays()} days.",
             )
             DvrTab.Scheduled -> if (scheduled.isEmpty()) {
                 EmptyState(
@@ -127,6 +138,33 @@ fun RecordingsScreen(
                     Modifier.weight(1f), actionLabel = onBrowseGuide?.let { "Browse the guide" }, onAction = onBrowseGuide,
                 )
             } else RuleList(seriesRules, channelNames, onDeleteRule)
+            DvrTab.Deleted -> if (trashed.isEmpty()) {
+                EmptyState(
+                    "Nothing deleted", "Recordings you delete wait here for ${RecordingTrash.RETENTION.toDays()} days before they are removed for good.",
+                    Modifier.weight(1f),
+                )
+            } else {
+                LotButton("Empty trash", { confirmEmpty = true })
+                RecordingGrid(
+                    trashed, channelNames,
+                    primaryLabel = { "Restore" }, onPrimary = onRestore,
+                    destructiveLabel = "Delete forever", onDestructive = onDeleteForever,
+                    statusOverride = { r ->
+                        val left = r.deletedAt?.let { RecordingTrash.daysLeft(it, now) } ?: 0
+                        if (left <= 1) "Deletes within a day" else "Deletes in $left days"
+                    },
+                    confirmNote = "This can't be undone.",
+                )
+            }
+        }
+    }
+    if (confirmEmpty) {
+        ConfirmDialog(
+            title = "Empty trash?", body = "${trashed.size} recording${if (trashed.size == 1) "" else "s"} and their files will be removed for good.",
+            onDismiss = { confirmEmpty = false },
+        ) { focus ->
+            LotButton("Keep", { confirmEmpty = false }, Modifier.focusRequester(focus), primary = true)
+            LotButton("Empty trash", { confirmEmpty = false; onEmptyTrash() })
         }
     }
 }
@@ -153,6 +191,8 @@ private fun ColumnScope.RecordingGrid(
     onPrimary: (Recording) -> Unit,
     destructiveLabel: String,
     onDestructive: (Recording) -> Unit,
+    statusOverride: ((Recording) -> String)? = null,
+    confirmNote: String = "This can't be undone.",
 ) {
     var open by remember { mutableStateOf<Recording?>(null) }
     var confirm by remember { mutableStateOf(false) }
@@ -179,7 +219,7 @@ private fun ColumnScope.RecordingGrid(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
                     .let { if (r === items.first()) it.focusRequester(first) else it }
-                    .semantics { contentDescription = "${r.title}. $line1. $line2. ${statusText(r)}" },
+                    .semantics { contentDescription = "${r.title}. $line1. $line2. ${statusOverride?.invoke(r) ?: statusText(r)}" },
                 shape = ClickableSurfaceDefaults.shape(LotShape.Card),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = LotSurface.Surface,
@@ -198,7 +238,7 @@ private fun ColumnScope.RecordingGrid(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
-                        Text(statusText(r), style = LotType.Label, color = if (live) LotFocus.Border else LotSurface.TextSecondary, maxLines = 1)
+                        Text(statusOverride?.invoke(r) ?: statusText(r), style = LotType.Label, color = if (live) LotFocus.Border else LotSurface.TextSecondary, maxLines = 1)
                         Text(r.title, style = LotType.Headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Column {
@@ -214,7 +254,7 @@ private fun ColumnScope.RecordingGrid(
         val play = primaryLabel(r)
         ConfirmDialog(
             title = r.title,
-            body = if (confirm) "$destructiveLabel? This can't be undone." else listOf(r.channelName, formatWhen(r.start), statusText(r)).filter { it.isNotBlank() }.joinToString(" · "),
+            body = if (confirm) "$destructiveLabel? $confirmNote" else listOf(r.channelName, formatWhen(r.start), statusOverride?.invoke(r) ?: statusText(r)).filter { it.isNotBlank() }.joinToString(" · "),
             onDismiss = { open = null; confirm = false },
         ) { focus ->
             if (confirm) {

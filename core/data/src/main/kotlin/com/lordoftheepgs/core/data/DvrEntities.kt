@@ -1,5 +1,6 @@
 package com.lordoftheepgs.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -43,7 +44,24 @@ data class RecordingEntity(
     val ruleIds: String,
     /** Short failure code, never a URL. */
     val error: String?,
+    /** Epoch seconds when the recording was moved to the trash; null while it is in the library. */
+    @ColumnInfo(defaultValue = "NULL") val deletedAtSec: Long? = null,
 )
+
+/** A show the viewer follows. [key] is the normalised title, plus "@channelId" when channel-specific. */
+@Entity(tableName = "followed_shows")
+data class FollowedShowEntity(
+    @PrimaryKey val key: String,
+    val title: String,
+    val channelId: String?,
+    /** A [com.lordoftheepgs.core.model.FollowMode] name. */
+    val mode: String,
+    val createdAtSec: Long,
+)
+
+/** A favourite sports team. [key] is the normalised name. */
+@Entity(tableName = "favorite_teams")
+data class FavoriteTeamEntity(@PrimaryKey val key: String, val name: String)
 
 @Entity(tableName = "reminders")
 data class ReminderEntity(

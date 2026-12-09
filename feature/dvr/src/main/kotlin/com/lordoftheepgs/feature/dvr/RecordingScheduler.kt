@@ -30,7 +30,9 @@ object RecordingScheduler {
     /** Re-plans from rules and the current guide, then makes the alarms match. Conflicts come back in the result. */
     suspend fun reschedule(context: Context, now: Instant = Instant.now()): DvrPlanResult {
         val app = context.applicationContext
-        val result = DataGraph.get(app).dvrRepository.replan(now, RecordingService.activeIds)
+        val repo = DataGraph.get(app).dvrRepository
+        runCatching { repo.purgeTrash(now) }
+        val result = repo.replan(now, RecordingService.activeIds)
         result.removedIds.forEach { cancelAlarm(app, it) }
         for (r in result.scheduled) setAlarm(app, r.id, RecordingTiming.alarmAt(r.start, now))
         return result

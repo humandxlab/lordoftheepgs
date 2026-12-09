@@ -18,6 +18,8 @@ data class Recording(
     val sizeBytes: Long = 0,
     /** A short failure code such as "disk_full" or "stream_lost", never a URL. */
     val error: String? = null,
+    /** Set when the recording is in the trash; null otherwise. */
+    val deletedAt: Instant? = null,
 )
 
 /** Recording preferences. Defaults: start 1 minute early, stop 3 minutes late, one connection. */

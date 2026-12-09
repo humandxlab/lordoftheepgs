@@ -3,6 +3,10 @@ package com.lordoftheepgs.core.data
 import com.lordoftheepgs.core.model.Airing
 import com.lordoftheepgs.core.model.ChannelId
 import com.lordoftheepgs.core.model.DvrSettings
+import com.lordoftheepgs.core.model.FollowMode
+import com.lordoftheepgs.core.model.FollowedShow
+import com.lordoftheepgs.core.model.RecordingTrash
+import com.lordoftheepgs.core.model.Watchlist
 import com.lordoftheepgs.core.model.Recording
 import com.lordoftheepgs.core.model.RecordingConflict
 import com.lordoftheepgs.core.model.RecordingPlanner
@@ -64,13 +68,13 @@ class DvrRepository(private val db: GuideDatabase) {
 
     /** Recordings that exist or are in progress: Recording, Done and Failed, newest first. */
     fun observeRecordings(): Flow<List<Recording>> = db.recordings().observeAll().map { list ->
-        list.filter { it.status == RecordingStatus.Recording.name || it.status == RecordingStatus.Done.name || it.status == RecordingStatus.Failed.name }
+        list.filter { it.deletedAtSec == null }.filter { it.status == RecordingStatus.Recording.name || it.status == RecordingStatus.Done.name || it.status == RecordingStatus.Failed.name }
             .map(::toRecording)
     }
 
     /** Scheduled recordings, soonest first. */
     fun observeScheduled(): Flow<List<Recording>> = db.recordings().observeAll().map { list ->
-        list.filter { it.status == RecordingStatus.Scheduled.name }.sortedBy { it.startEpochSec }.map(::toRecording)
+        list.filter { it.deletedAtSec == null && it.status == RecordingStatus.Scheduled.name }.sortedBy { it.startEpochSec }.map(::toRecording)
     }
 
     fun observeReminders(): Flow<List<Reminder>> = db.reminders().observeAll().map { list -> list.map(::toReminder) }
@@ -121,6 +125,101 @@ class DvrRepository(private val db: GuideDatabase) {
         val r = db.recordings().get(id) ?: return
         if (r.status == RecordingStatus.Scheduled.name) db.recordings().setStatus(id, RecordingStatus.Cancelled.name, null)
     }
+
+    /** Recordings in the trash, most recently deleted first. Each has [Recording.deletedAt] set. */
+    fun observeTrashed(): Flow<List<Recording>> = db.recordings().observeTrashed().map { list -> list.map(::toRecording) }
+
+    /** Moves a recording to the trash. The file stays until [purgeTrash] or [emptyTrash]. */
+    suspend fun trashRecording(id: String, now: Instant = Instant.now()) {
+        if (db.recordings().get(id) == null) return
+        db.recordings().setDeleted(id, now.epochSecond)
+    }
+
+    suspend fun restoreRecording(id: String) = db.recordings().setDeleted(id, null)
+
+    /** Permanently removes everything in the trash. Returns how many entries went. */
+    suspend fun emptyTrash(): Int {
+        val rows = db.recordings().trashed()
+        rows.forEach { deleteRecording(it.id) }
+        return rows.size
+    }
+
+    /** Permanently removes trash older than [RecordingTrash.RETENTION]. Call from the scheduler or after a sync. */
+    suspend fun purgeTrash(now: Instant = Instant.now()): Int {
+        val old = db.recordings().trashed().filter { RecordingTrash.isExpired(Instant.ofEpochSecond(it.deletedAtSec ?: return@filter false), now) }
+        old.forEach { deleteRecording(it.id) }
+        return old.size
+    }
+
+    // --- Followed shows and favourite teams ---
+
+    fun observeFollowed(): Flow<List<FollowedShow>> = db.followedShows().observeAll().map { list -> list.map(::toFollowed) }
+
+    suspend fun followed(): List<FollowedShow> = db.followedShows().all().map(::toFollowed)
+
+    /** Follows the show of [airing] on any channel, or on this channel only. Replaces an earlier follow with the same key. */
+    suspend fun follow(airing: Airing, anyChannel: Boolean = true, mode: FollowMode = FollowMode.Flag, now: Instant = Instant.now()): FollowedShow {
+        val f = Watchlist.follow(airing, anyChannel, mode)
+        db.followedShows().upsert(FollowedShowEntity(f.key, f.title, f.channelId?.value, f.mode.name, now.epochSecond))
+        return f
+    }
+
+    suspend fun setFollowMode(key: String, mode: FollowMode) {
+        val e = db.followedShows().all().firstOrNull { it.key == key } ?: return
+        db.followedShows().upsert(e.copy(mode = mode.name))
+    }
+
+    suspend fun unfollow(key: String) {
+        db.followedShows().delete(key)
+        db.recordingRules().delete(FOLLOW_RULE_PREFIX + key)
+    }
+
+    /**
+     * Applies each follow's option to the guide: Record follows keep a series rule (channel-specific or any channel),
+     * Remind follows get a reminder on every upcoming matching airing in the next [horizon]. Returns the reminders
+     * added now, so the caller can set their alarms. Flag-only follows change nothing.
+     */
+    suspend fun syncFollows(now: Instant = Instant.now(), horizon: Duration = Duration.ofDays(7)): List<Reminder> {
+        val follows = followed()
+        val s = settings()
+        val rules = db.recordingRules()
+        val live = follows.filter { it.mode == FollowMode.Record }.map { FOLLOW_RULE_PREFIX + it.key }.toSet()
+        rules.all().filter { it.id.startsWith(FOLLOW_RULE_PREFIX) && it.id !in live }.forEach { rules.delete(it.id) }
+        for (f in follows.filter { it.mode == FollowMode.Record }) {
+            val id = FOLLOW_RULE_PREFIX + f.key
+            if (rules.all().none { it.id == id }) saveRule(RecordingRule.Series(id, now, f.channelId, f.title, s.startEarly, s.stopLate))
+        }
+        val remind = follows.filter { it.mode == FollowMode.Remind }
+        if (remind.isEmpty()) return emptyList()
+        val have = db.reminders().all().map { it.airingId }.toSet()
+        val names = db.dvrGuide().channelStreams().associate { it.id to it.name }
+        val added = ArrayList<Reminder>()
+        for (row in db.dvrGuide().airingsInWindow(now.epochSecond, now.plus(horizon).epochSecond)) {
+            if (row.id in have || row.startEpochSec <= now.epochSecond) continue
+            val airing = Airing(row.id, ChannelId(row.channelId), row.title, Instant.ofEpochSecond(row.startEpochSec), Instant.ofEpochSecond(row.endEpochSec), row.description)
+            if (Watchlist.match(remind, airing) == null) continue
+            addReminder(airing, names[row.channelId] ?: row.channelId.substringAfter(':'))
+            db.reminders().get(row.id)?.let { added += toReminder(it) }
+        }
+        return added
+    }
+
+    /** Unfollows whatever follow currently matches [airing]. */
+    suspend fun unfollow(airing: Airing) {
+        Watchlist.match(followed(), airing)?.let { unfollow(it.key) }
+    }
+
+    suspend fun isFollowed(airing: Airing): Boolean = Watchlist.isFollowed(followed(), airing)
+
+    fun observeFavoriteTeams(): Flow<List<String>> = db.favoriteTeams().observeAll().map { list -> list.map { it.name } }
+
+    suspend fun addFavoriteTeam(name: String) {
+        val n = name.trim()
+        val key = Watchlist.normalise(n)
+        if (key.isNotEmpty()) db.favoriteTeams().upsert(FavoriteTeamEntity(key, n))
+    }
+
+    suspend fun removeFavoriteTeam(name: String) = db.favoriteTeams().delete(Watchlist.normalise(name))
 
     /** Removes the entry and its file. */
     suspend fun deleteRecording(id: String) {
@@ -269,6 +368,12 @@ class DvrRepository(private val db: GuideDatabase) {
         filePath = e.filePath,
         sizeBytes = e.sizeBytes,
         error = e.error,
+        deletedAt = e.deletedAtSec?.let(Instant::ofEpochSecond),
+    )
+
+    private fun toFollowed(e: FollowedShowEntity) = FollowedShow(
+        e.key, e.title, e.channelId?.let(::ChannelId),
+        runCatching { FollowMode.valueOf(e.mode) }.getOrDefault(FollowMode.Flag),
     )
 
     private fun toReminder(e: ReminderEntity) = Reminder(
@@ -322,6 +427,7 @@ class DvrRepository(private val db: GuideDatabase) {
     }.getOrNull()
 
     companion object {
+        private const val FOLLOW_RULE_PREFIX = "follow:"
         const val ERR_MISSED = "missed"
         const val ERR_INTERRUPTED = "interrupted"
         private const val KEY_EARLY = "dvr_start_early_min"

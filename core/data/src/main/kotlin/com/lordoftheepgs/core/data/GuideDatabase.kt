@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EpgOverrideEntity::class, ViewerStateEntity::class,
         RecordingRuleEntity::class, RecordingEntity::class, ReminderEntity::class,
         VodProgressEntity::class, VodFavoriteEntity::class, XmltvChannelEntity::class,
+        FollowedShowEntity::class, FavoriteTeamEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class GuideDatabase : RoomDatabase() {
@@ -29,12 +30,14 @@ abstract class GuideDatabase : RoomDatabase() {
     abstract fun dvrGuide(): DvrGuideDao
     abstract fun vod(): VodDao
     abstract fun xmltvChannels(): XmltvChannelDao
+    abstract fun followedShows(): FollowedShowDao
+    abstract fun favoriteTeams(): FavoriteTeamDao
 
     companion object {
         fun create(context: Context): GuideDatabase =
             Room.databaseBuilder(context.applicationContext, GuideDatabase::class.java, "guide.db")
                 // Schema changes ship with tested migrations; never wipe a user's favourites silently.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
 
         /** Adds per-source sync bookkeeping; every existing row keeps its data. */
@@ -100,6 +103,18 @@ abstract class GuideDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `xmltv_channels` (`sourceId` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
                         "PRIMARY KEY(`sourceId`, `id`))",
                 )
+            }
+        }
+
+        /** Recording trash flag, followed shows and favourite teams. Nothing is dropped; existing recordings stay in the library. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recordings` ADD COLUMN `deletedAtSec` INTEGER DEFAULT NULL")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `followed_shows` (`key` TEXT NOT NULL, `title` TEXT NOT NULL, `channelId` TEXT, " +
+                        "`mode` TEXT NOT NULL, `createdAtSec` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+                )
+                db.execSQL("CREATE TABLE IF NOT EXISTS `favorite_teams` (`key` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`key`))")
             }
         }
     }

@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.lordoftheepgs.core.data.DataGraph
 import com.lordoftheepgs.core.data.DvrPlanResult
 import com.lordoftheepgs.core.model.Airing
+import com.lordoftheepgs.core.model.FollowMode
 import com.lordoftheepgs.core.model.RecordingStatus
 import java.time.Duration
 
@@ -24,6 +25,7 @@ object DvrBoot {
 
     /** Same, but suspends until done and returns the plan so callers can show conflicts. */
     suspend fun rescheduleNow(context: Context): DvrPlanResult {
+        runCatching { DataGraph.get(context).dvrRepository.syncFollows() }
         val result = RecordingScheduler.reschedule(context)
         ReminderScheduler.rescheduleAll(context)
         return result
@@ -66,12 +68,60 @@ object DvrActions {
         context.startService(RecordingService.stopIntent(context, recordingId))
     }
 
-    /** Deletes the entry and its file. Stops it first if it is still recording. */
+    /** Moves the recording to the trash for 7 days (the file is kept). Stops it first if it is still recording. */
     suspend fun deleteRecording(context: Context, recordingId: String) {
         val repo = DataGraph.get(context).dvrRepository
         if (repo.recording(recordingId)?.status == RecordingStatus.Recording) stopRecording(context, recordingId)
-        repo.deleteRecording(recordingId)
+        repo.trashRecording(recordingId)
     }
+
+    /** Brings a recording back from the trash. */
+    suspend fun restoreRecording(context: Context, recordingId: String) {
+        DataGraph.get(context).dvrRepository.restoreRecording(recordingId)
+    }
+
+    /** Removes one trashed recording and its file for good. */
+    suspend fun deleteRecordingForever(context: Context, recordingId: String) {
+        DataGraph.get(context).dvrRepository.deleteRecording(recordingId)
+    }
+
+    /** Removes everything in the trash for good. */
+    suspend fun emptyTrash(context: Context) {
+        DataGraph.get(context).dvrRepository.emptyTrash()
+    }
+
+    /** Removes trash older than 7 days. Called by the re-plan; safe to call any time. */
+    suspend fun purgeTrash(context: Context) {
+        DataGraph.get(context).dvrRepository.purgeTrash()
+    }
+
+    /** Follows the show of [airing]. Remind and Record follows take effect straight away. */
+    suspend fun followShow(context: Context, airing: Airing, anyChannel: Boolean = true, mode: FollowMode = FollowMode.Flag) {
+        DataGraph.get(context).dvrRepository.follow(airing, anyChannel, mode)
+        applyFollows(context)
+    }
+
+    suspend fun setFollowMode(context: Context, key: String, mode: FollowMode) {
+        DataGraph.get(context).dvrRepository.setFollowMode(key, mode)
+        applyFollows(context)
+    }
+
+    suspend fun unfollowShow(context: Context, key: String) {
+        DataGraph.get(context).dvrRepository.unfollow(key)
+        RecordingScheduler.reschedule(context)
+    }
+
+    /** Re-applies follow options to the current guide: series rules for Record, reminders for Remind. */
+    suspend fun applyFollows(context: Context) {
+        val repo = DataGraph.get(context).dvrRepository
+        val added = repo.syncFollows()
+        added.forEach { r -> ReminderScheduler.schedule(context, r, repo.channelName(r.channelId).orEmpty()) }
+        RecordingScheduler.reschedule(context)
+    }
+
+    suspend fun addFavoriteTeam(context: Context, name: String) = DataGraph.get(context).dvrRepository.addFavoriteTeam(name)
+
+    suspend fun removeFavoriteTeam(context: Context, name: String) = DataGraph.get(context).dvrRepository.removeFavoriteTeam(name)
 
     suspend fun addReminder(context: Context, airing: Airing, channelName: String, leadTime: Duration = Duration.ofMinutes(1)) {
         val repo = DataGraph.get(context).dvrRepository

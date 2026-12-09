@@ -53,6 +53,15 @@ interface RecordingDao {
     @Query("DELETE FROM recordings WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("UPDATE recordings SET deletedAtSec = :at WHERE id = :id")
+    suspend fun setDeleted(id: String, at: Long?)
+
+    @Query("SELECT * FROM recordings WHERE deletedAtSec IS NOT NULL ORDER BY deletedAtSec DESC")
+    fun observeTrashed(): Flow<List<RecordingEntity>>
+
+    @Query("SELECT * FROM recordings WHERE deletedAtSec IS NOT NULL")
+    suspend fun trashed(): List<RecordingEntity>
+
     @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM recordings WHERE status IN ('Done', 'Recording')")
     fun observeUsedBytes(): Flow<Long>
 }
@@ -89,4 +98,31 @@ interface DvrGuideDao {
 
     @Query("SELECT id, name, streamUrl FROM channels")
     fun observeChannels(): Flow<List<ChannelStreamRow>>
+}
+
+@Dao
+interface FollowedShowDao {
+    @Query("SELECT * FROM followed_shows ORDER BY title COLLATE NOCASE")
+    fun observeAll(): Flow<List<FollowedShowEntity>>
+
+    @Query("SELECT * FROM followed_shows ORDER BY title COLLATE NOCASE")
+    suspend fun all(): List<FollowedShowEntity>
+
+    @Upsert
+    suspend fun upsert(show: FollowedShowEntity)
+
+    @Query("DELETE FROM followed_shows WHERE `key` = :key")
+    suspend fun delete(key: String)
+}
+
+@Dao
+interface FavoriteTeamDao {
+    @Query("SELECT * FROM favorite_teams ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<FavoriteTeamEntity>>
+
+    @Upsert
+    suspend fun upsert(team: FavoriteTeamEntity)
+
+    @Query("DELETE FROM favorite_teams WHERE `key` = :key")
+    suspend fun delete(key: String)
 }
