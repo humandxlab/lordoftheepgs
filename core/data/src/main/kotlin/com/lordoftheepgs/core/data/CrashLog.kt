@@ -25,6 +25,9 @@ class CrashLog(context: Context) {
         }
     }
 
+    /** Keeps a problem the app recovered from, so Settings > Report a problem can show it. */
+    fun record(error: Throwable) = runCatching { append(error) }.let { }
+
     fun read(): String? = synchronized(LOCK) { runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { it.isNotBlank() } }
 
     fun clear() {

@@ -53,18 +53,38 @@ fun AddPlaylistScreen(
     modifier: Modifier = Modifier,
     /** Folders to browse for a local playlist file, usually `StorageRoots.list(context)`. The "Local file" choice needs some. */
     fileRoots: List<File> = emptyList(),
+    /** Details to start from, such as ones sent from the phone that need fixing. */
+    initial: PlaylistForm? = null,
 ) {
     val context = LocalContext.current
     var browsing by remember { mutableStateOf(false) }
     var pickedPath by remember { mutableStateOf("") }
     var pickedName by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(PlaylistType.Xtream) }
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var epgUrl by remember { mutableStateOf("") }
-    var mac by remember { mutableStateOf("") }
+    var type by remember(initial) {
+        mutableStateOf(
+            when (initial) {
+                is PlaylistForm.M3u -> PlaylistType.M3u
+                is PlaylistForm.Stalker -> PlaylistType.Stalker
+                is PlaylistForm.LocalFile -> PlaylistType.LocalFile
+                else -> PlaylistType.Xtream
+            },
+        )
+    }
+    var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
+    var url by remember(initial) {
+        mutableStateOf(
+            when (initial) {
+                is PlaylistForm.Xtream -> initial.serverUrl
+                is PlaylistForm.M3u -> initial.playlistUrl
+                is PlaylistForm.Stalker -> initial.portalUrl
+                else -> ""
+            },
+        )
+    }
+    var username by remember(initial) { mutableStateOf((initial as? PlaylistForm.Xtream)?.username.orEmpty()) }
+    var password by remember(initial) { mutableStateOf((initial as? PlaylistForm.Xtream)?.password.orEmpty()) }
+    var epgUrl by remember(initial) { mutableStateOf((initial as? PlaylistForm.M3u)?.epgUrl.orEmpty()) }
+    var mac by remember(initial) { mutableStateOf((initial as? PlaylistForm.Stalker)?.mac.orEmpty()) }
     var localError by remember { mutableStateOf<String?>(null) }
     val pillFocus = remember { PlaylistType.entries.associateWith { FocusRequester() } }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Most IPTV providers serve logins, playlists, guides and streams over plain http, often on a port
+  such as 8080, and many https servers hand the stream itself to an http address. Android blocks
+  plain http for apps by default, which made those logins fail with "Couldn't reach that server".
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

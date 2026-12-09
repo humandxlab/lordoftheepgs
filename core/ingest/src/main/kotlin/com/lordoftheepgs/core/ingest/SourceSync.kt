@@ -86,12 +86,16 @@ class SourceSync(
         val order = (ruled.visible.map { it.id } + raw.map { it.id }).distinct().withIndex().associate { (i, id) -> id to i }
         val channels = withOverrides.sortedBy { order[it.id] }
 
-        val collector = AiringCollector(channels)
+        val at0 = now()
+        val collector = AiringCollector(channels, keepFrom = at0.minus(KEEP_BEFORE), keepUntil = at0.plus(KEEP_AHEAD))
         val guides = (providerGuides + input.extraEpgUrls).distinct().map { url ->
             try {
                 GuideFetch(url, http.open(url).use { XmltvParser.parse(it, collector) }, null)
             } catch (e: Exception) {
                 GuideFetch(url, null, e.javaClass.simpleName) // never the URL's credentials or the body
+            } catch (e: OutOfMemoryError) {
+                // A guide too big for this box: keep the channels, skip this guide, and say so.
+                GuideFetch(url, null, "OutOfMemoryError")
             }
         }
 
@@ -160,5 +164,11 @@ class SourceSync(
         val urls = channels.zip(byUrl).associate { (c, e) -> c.id to e.url }
         val catchups = channels.zip(byUrl).mapNotNull { (c, e) -> e.catchup?.let { c.id to it } }.toMap()
         return Lineup(channels, urls, playlist.header.epgUrls, null, catchups)
+    }
+
+    private companion object {
+        /** Catch-up reaches back at most a week on common panels; the guide looks a week ahead. */
+        val KEEP_BEFORE: Duration = Duration.ofDays(8)
+        val KEEP_AHEAD: Duration = Duration.ofDays(8)
     }
 }

@@ -143,13 +143,14 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     ) {
         if (app.inPip) { PlayerLayer(app, actions, chrome = false); return@Box }
         when (val s = app.screen) {
-            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) })
+            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.addPrefill = null; app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) })
             Screen.AddPlaylist -> AddPlaylistScreen(
                 onSubmit = { app.addPlaylist(it) },
                 onPhoneSetup = { app.go(Screen.PhoneSetup) },
                 onCancel = { app.back() },
                 error = app.addError,
                 fileRoots = actions.storageRoots(),
+                initial = app.addPrefill,
             )
             Screen.PhoneSetup -> PhoneSetup(app)
             Screen.Player -> PlayerLayer(app, actions)
@@ -534,7 +535,7 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
             settings = app.settings,
             playlists = rows,
             onChange = { app.updateSettings(it) },
-            onAddPlaylist = { app.addError = null; app.go(Screen.AddPlaylist) },
+            onAddPlaylist = { app.addError = null; app.addPrefill = null; app.go(Screen.AddPlaylist) },
             onUpdateEpg = { app.updateEpg(it) },
             onRemovePlaylist = { app.removePlaylist(it) },
             onOpenWizard = { startWizard(app) },
@@ -630,7 +631,7 @@ private fun VodBody(app: AppState) {
         body = "Movies and series appear here once you add an Xtream Codes playlist.",
         modifier = Modifier.fillMaxSize(),
         actionLabel = "Add playlist",
-        onAction = { app.addError = null; app.go(Screen.AddPlaylist) },
+        onAction = { app.addError = null; app.addPrefill = null; app.go(Screen.AddPlaylist) },
     )
     val sourceId = app.vodSourceId ?: return
     val entries by app.graph.vodRepository.observeContinueWatching().collectAsState(initial = emptyList())
@@ -795,9 +796,15 @@ private fun PhoneSetup(app: AppState) {
                 is PairingSource.M3u -> SourceDraft(SourceSetup.KIND_M3U, "My playlist", src.url, epgUrls = listOfNotNull(sub.epgUrl))
                 is PairingSource.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, "My portal", src.portalUrl, secret = src.mac)
             }
-            app.addDraft(draft)
-            val rules = sub.rulesJson
-            if (rules != null) app.launchDvr { runCatching { app.graph.rulesRepository.importRules(rules, null) } }
+            // This runs on the pairing server's thread: hand the work to the main thread, where the
+            // screen's state lives, so a slow or odd provider can never take the app down from here.
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching {
+                    app.addFromPhone(draft)
+                    val rules = sub.rulesJson
+                    if (rules != null) app.launchDvr { runCatching { app.graph.rulesRepository.importRules(rules, null) } }
+                }.onFailure { app.graph.crashLog.record(it) }
+            }
         })
         val code = server.start()
         val url = server.urlFor(host)

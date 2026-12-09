@@ -47,7 +47,16 @@ object LineupMapper {
  * Collects programmes for joined channels into [Airing]s. Fills a missing stop with the next start
  * on the same channel and drops overlaps, keeping the earlier airing.
  */
-class AiringCollector(channels: List<Channel>) : XmltvSink {
+/**
+ * Gathers the XMLTV programmes for the lineup's channels. With [keepFrom] and [keepUntil] set, it
+ * drops programmes outside that window as they stream past, and long descriptions are cut, so a
+ * provider's two-week guide doesn't have to fit in a low-end box's memory all at once.
+ */
+class AiringCollector(
+    channels: List<Channel>,
+    private val keepFrom: java.time.Instant? = null,
+    private val keepUntil: java.time.Instant? = null,
+) : XmltvSink {
     private val byEpgId: Map<String, List<ChannelId>> = channels
         .filter { it.epgChannelId != null }
         .groupBy({ it.epgChannelId!!.lowercase() }, { it.id })
@@ -61,7 +70,12 @@ class AiringCollector(channels: List<Channel>) : XmltvSink {
     override fun programme(programme: XmltvProgramme) {
         val key = programme.channelId.lowercase()
         if (key !in byEpgId) { unjoinedProgrammes++; return }
-        pending.getOrPut(key) { mutableListOf() } += programme
+        val stop = programme.stop ?: programme.start
+        if (keepFrom != null && stop.isBefore(keepFrom)) return
+        if (keepUntil != null && programme.start.isAfter(keepUntil)) return
+        val desc = programme.description
+        val kept = if (desc != null && desc.length > MAX_DESCRIPTION) programme.copy(description = desc.take(MAX_DESCRIPTION - 1).trimEnd() + "…") else programme
+        pending.getOrPut(key) { mutableListOf() } += kept
     }
 
     fun airings(): Map<ChannelId, List<Airing>> {
@@ -80,5 +94,9 @@ class AiringCollector(channels: List<Channel>) : XmltvSink {
             }
         }
         return out
+    }
+
+    private companion object {
+        const val MAX_DESCRIPTION = 600
     }
 }

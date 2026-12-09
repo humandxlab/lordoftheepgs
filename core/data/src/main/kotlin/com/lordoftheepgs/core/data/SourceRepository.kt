@@ -64,7 +64,20 @@ data class SourceSummary(
     val lastError: String?,
 )
 
-enum class VerifyResult { Ok, LoginRejected, Unreachable, Invalid }
+/** What checking a new playlist's details found. Never carries the URL or the login. */
+sealed interface VerifyResult {
+    data object Ok : VerifyResult
+    data object LoginRejected : VerifyResult
+    data object Invalid : VerifyResult
+    /** The server answered, but not with what this kind of playlist sends (an HTML page, say). */
+    data object Unexpected : VerifyResult
+    /** The server answered with an HTTP error [code]. */
+    data class HttpError(val code: Int) : VerifyResult
+    /** No usable connection; [reason] says which step failed. */
+    data class Unreachable(val reason: Reason) : VerifyResult
+
+    enum class Reason { UnknownHost, Timeout, Refused, Secure, Blocked, Other }
+}
 
 class SourceRepository(
     private val db: GuideDatabase,
@@ -187,10 +200,8 @@ class SourceRepository(
             }
         } catch (e: LoginRejected) {
             VerifyResult.LoginRejected
-        } catch (e: java.io.IOException) {
-            VerifyResult.Unreachable
         } catch (e: Exception) {
-            VerifyResult.Invalid
+            classifyVerify(e)
         }
     }
 
@@ -230,3 +241,23 @@ internal fun SourceEntity.options() = SourceOptions(
     catchupOffsetHours = SourceOptions.clampHours(catchupOffsetHours),
     catchupType = CatchupType.fromCode(catchupType),
 )
+
+/** Turns a failed check into something the Add playlist screen can explain. Public for tests. */
+internal fun classifyVerify(e: Throwable): VerifyResult {
+    var t: Throwable? = e
+    while (t != null) {
+        when (t) {
+            is com.lordoftheepgs.core.ingest.HttpStatusException -> return VerifyResult.HttpError(t.code)
+            is java.net.UnknownHostException -> return VerifyResult.Unreachable(VerifyResult.Reason.UnknownHost)
+            is java.net.SocketTimeoutException -> return VerifyResult.Unreachable(VerifyResult.Reason.Timeout)
+            is java.net.ConnectException, is java.net.NoRouteToHostException -> return VerifyResult.Unreachable(VerifyResult.Reason.Refused)
+            is javax.net.ssl.SSLException -> return VerifyResult.Unreachable(VerifyResult.Reason.Secure)
+            is java.security.cert.CertificateException -> return VerifyResult.Unreachable(VerifyResult.Reason.Secure)
+            is kotlinx.serialization.SerializationException -> return VerifyResult.Unexpected
+        }
+        if (t.message?.contains("Cleartext", ignoreCase = true) == true) return VerifyResult.Unreachable(VerifyResult.Reason.Blocked)
+        if (t.message == "Unexpected login response") return VerifyResult.Unexpected
+        t = t.cause
+    }
+    return if (e is java.io.IOException) VerifyResult.Unreachable(VerifyResult.Reason.Other) else VerifyResult.Invalid
+}

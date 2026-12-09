@@ -86,6 +86,8 @@ class AppState(
     var toast: String? by mutableStateOf(null)
     var busy: String? by mutableStateOf(null)
     var addError: String? by mutableStateOf(null)
+    /** Details sent from the phone that didn't work, so the Add playlist form can show them for fixing with the remote. */
+    var addPrefill: com.lordoftheepgs.feature.onboarding.PlaylistForm? by mutableStateOf(null)
     var menuOpen: Boolean by mutableStateOf(false)
     var catchupPlaying: Boolean by mutableStateOf(false)
     var sleepTimer: SleepTimer? by mutableStateOf(null)
@@ -255,12 +257,27 @@ class AppState(
         addDraft(draft)
     }
 
-    fun addDraft(draft: SourceDraft) {
+    /**
+     * Details sent from the phone. If they don't work, the Add playlist form opens with them filled
+     * in and the reason shown, so they can be fixed with the remote instead of starting over.
+     */
+    fun addFromPhone(draft: SourceDraft) {
+        addDraft(draft) {
+            addPrefill = when (draft.kind) {
+                SourceSetup.KIND_XTREAM -> com.lordoftheepgs.feature.onboarding.PlaylistForm.Xtream(draft.name, draft.serverUrl, draft.username.orEmpty(), draft.secret.orEmpty())
+                SourceSetup.KIND_STALKER -> com.lordoftheepgs.feature.onboarding.PlaylistForm.Stalker(draft.name, draft.serverUrl, draft.secret.orEmpty())
+                else -> com.lordoftheepgs.feature.onboarding.PlaylistForm.M3u(draft.name, draft.serverUrl, draft.epgUrls.firstOrNull().orEmpty())
+            }
+            if (screen == Screen.PhoneSetup) screen = Screen.AddPlaylist else go(Screen.AddPlaylist)
+        }
+    }
+
+    fun addDraft(draft: SourceDraft, onProblem: () -> Unit = {}) {
         addError = null
         busy = "Checking your login…"
         scope.launch {
             try {
-                when (graph.sourceRepository.verify(draft)) {
+                when (val result = graph.sourceRepository.verify(draft)) {
                     VerifyResult.Ok -> {
                         val id = graph.sourceRepository.add(draft)
                         busy = "Loading channels and TV Guide…"
@@ -270,15 +287,47 @@ class AppState(
                         home()
                         say("Playlist added")
                     }
-                    VerifyResult.LoginRejected -> { busy = null; addError = "The provider rejected this login. Check the username and password." }
-                    VerifyResult.Unreachable -> { busy = null; addError = "Couldn't reach that server. Check the address and your connection." }
-                    VerifyResult.Invalid -> { busy = null; addError = "Some details look wrong. Check the address." }
+                    else -> { busy = null; addError = verifyMessage(result, draft.kind); onProblem() }
                 }
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Never let a big or odd provider take the whole app down: say what happened instead.
                 busy = null
-                addError = "Couldn't add the playlist (${e.javaClass.simpleName})."
+                addError = if (e is OutOfMemoryError) {
+                    "This playlist is too big for this box's memory. Try an M3U link with fewer channels, or hide groups in the EPG Wizard."
+                } else {
+                    "Couldn't add the playlist (${e.javaClass.simpleName})."
+                }
+                runCatching { graph.crashLog.record(e) }
+                onProblem()
             }
         }
+    }
+
+    private fun verifyMessage(result: VerifyResult, kind: String): String = when (result) {
+        VerifyResult.LoginRejected -> "The provider rejected this login. Check the username and password."
+        VerifyResult.Invalid -> "Some details look wrong. Check the address."
+        VerifyResult.Unexpected -> if (kind == SourceSetup.KIND_XTREAM) {
+            "That server answered, but not like an Xtream Codes server. Check the address (some need a port, like :8080), or use M3U URL with your playlist link."
+        } else {
+            "That address answered, but it isn't a playlist. Check the link."
+        }
+        is VerifyResult.HttpError -> when (result.code) {
+            401, 403 -> "The server refused access (HTTP ${result.code}). Check the username and password. If they're right, the server may be blocking apps."
+            404 -> "The server has no login page at that address (HTTP 404). Check the address, including any port."
+            in 500..599 -> "The server had a problem (HTTP ${result.code}). Try again in a few minutes."
+            else -> "The server answered with an error (HTTP ${result.code}). Check the address."
+        }
+        is VerifyResult.Unreachable -> when (result.reason) {
+            VerifyResult.Reason.UnknownHost -> "Couldn't find that server name. Check the spelling and your internet connection."
+            VerifyResult.Reason.Timeout -> "That server took too long to answer. Try again, or check the address and port."
+            VerifyResult.Reason.Refused -> "That server turned the connection away. Check the port, or try http:// instead of https://."
+            VerifyResult.Reason.Secure -> "Couldn't make a secure (https) connection. Check this box's date and time, or try http:// with the server's port."
+            VerifyResult.Reason.Blocked -> "This box blocked the connection. Try https:// instead of http://."
+            VerifyResult.Reason.Other -> "Couldn't reach that server. Check the address and your connection."
+        }
+        VerifyResult.Ok -> ""
     }
 
     fun updateEpg(sourceId: String?) {

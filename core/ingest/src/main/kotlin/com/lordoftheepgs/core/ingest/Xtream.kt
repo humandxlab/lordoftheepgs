@@ -1,5 +1,7 @@
 package com.lordoftheepgs.core.ingest
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -7,6 +9,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeToSequence
+import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URLEncoder
@@ -108,12 +112,32 @@ object XtreamJson {
         XtreamCategory(id, o.str("category_name").orEmpty().trim())
     }
 
-    fun liveStreams(text: String): List<XtreamLiveStream> = array(text).mapNotNull { e ->
-        val o = e as? JsonObject ?: return@mapNotNull null
-        val id = o.str("stream_id")?.toLongOrNull() ?: return@mapNotNull null
+    fun liveStreams(text: String): List<XtreamLiveStream> = array(text).mapNotNull(::liveStream)
+
+    /**
+     * Reads `get_live_streams` straight from the network, one channel at a time. Big providers send
+     * tens of megabytes here, and holding it all as one string and one tree ran low-memory boxes
+     * out of memory while a playlist was being added.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun liveStreams(stream: InputStream): List<XtreamLiveStream> {
+        val input = BufferedInputStream(stream, 64 * 1024)
+        input.mark(64 * 1024)
+        var first = input.read()
+        while (first != -1 && first.toChar().isWhitespace()) first = input.read()
+        input.reset()
+        if (first != '['.code) return liveStreams(input.readBytes().toString(Charsets.UTF_8)) // object keyed by id
+        val out = ArrayList<XtreamLiveStream>()
+        json.decodeToSequence<JsonElement>(input, DecodeSequenceMode.ARRAY_WRAPPED).forEach { e -> liveStream(e)?.let(out::add) }
+        return out
+    }
+
+    private fun liveStream(e: JsonElement): XtreamLiveStream? {
+        val o = e as? JsonObject ?: return null
+        val id = o.str("stream_id")?.toLongOrNull() ?: return null
         val categoryIds = ((o["category_ids"] as? JsonArray)?.mapNotNull { it.prim() }.orEmpty() + listOfNotNull(o.str("category_id"))).distinct()
         val archive = if (o.str("tv_archive") == "1") o.str("tv_archive_duration")?.toIntOrNull() ?: 0 else 0
-        XtreamLiveStream(
+        return XtreamLiveStream(
             streamId = id,
             number = o.str("num")?.takeIf { it != "0" },
             name = o.str("name").orEmpty().trim(),
@@ -163,7 +187,7 @@ class XtreamClient(account: XtreamAccount, private val http: HttpFetcher) {
 
     fun login(): XtreamAccountInfo = XtreamJson.accountInfo(text(urls.playerApi()))
     fun liveCategories(): List<XtreamCategory> = XtreamJson.categories(text(urls.playerApi("get_live_categories")))
-    fun liveStreams(): List<XtreamLiveStream> = XtreamJson.liveStreams(text(urls.playerApi("get_live_streams")))
+    fun liveStreams(): List<XtreamLiveStream> = http.open(urls.playerApi("get_live_streams")).use { XtreamJson.liveStreams(it) }
     fun shortEpg(streamId: Long, limit: Int = 4): List<XtreamShortEpg> =
         XtreamJson.shortEpg(text(urls.playerApi("get_short_epg", "stream_id" to "$streamId", "limit" to "$limit")))
 

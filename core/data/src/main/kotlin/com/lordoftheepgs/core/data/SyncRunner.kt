@@ -113,6 +113,9 @@ class SyncRunner(
             throw e
         } catch (e: Exception) {
             fail(source, SyncFailure.classify(e))
+        } catch (e: OutOfMemoryError) {
+            // A provider too big for this box: record a failed sync instead of closing the app.
+            fail(source, SyncFailure.Other)
         }
     }
 
