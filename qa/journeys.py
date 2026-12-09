@@ -17,6 +17,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "driver"))
 from tv import TV, sh  # noqa: E402
+import look  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
 ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
@@ -424,7 +425,7 @@ class Gate:
         self.shot("preview")
         self.check(self.requests(since, r"/live/|\.m3u8|\.ts"), "OK on a channel starts its stream (mock saw the request)")
         tv.press("ok", wait=6)
-        self.shot("full-screen")
+        self.check(self.video_plays("full-screen"), "the channel's video is playing full screen")
         since = self.mark()
         tv.press("chup", wait=6)
         self.shot("channel-up")
@@ -598,6 +599,152 @@ class Gate:
         if failures:
             raise Fail(f"the remote could not reach Settings sections: {failures}")
 
+
+    # ---- helpers that measure the picture ------------------------------------------------
+    def png(self, name):
+        return os.path.join(self.a.out, name + ".png")
+
+    def video_plays(self, label):
+        a = self.shot(f"{label}-a")
+        time.sleep(3)
+        b = self.shot(f"{label}-b")
+        change = look.moving(self.png(a), self.png(b), (200, 150, 1720, 930))
+        self.step(f"picture change over 3 s: {change}")
+        return change > 1.5
+
+    def row_box(self, pattern):
+        """Screen box from the left edge to the channel name, where a row's logo sits."""
+        hits = self.tv.find(pattern)
+        if not hits:
+            return None
+        n = hits[0]
+        return (max(0, n.l - 260), n.t - 12, max(n.l - 4, 1), n.b + 12)
+
+    # ---- demo lineup, themes, logos, name --------------------------------------------------
+    def j19_demo(self):
+        tv = self.tv
+        self.fresh()
+        if not tv.select(r"sample channels|free channels|demo|try it|look around"):
+            raise Blocked("no demo or free channels option on the Welcome screen")
+        if not tv.wait_for(r"\d{1,2}:\d{2}", 60):
+            raise Fail("the demo lineup did not open a guide")
+        time.sleep(8)
+        self.shot("demo-guide")
+        names = [n.text for n in tv.nodes if n.text]
+        self.step(f"on screen: {' | '.join(names[:25])[:300]}")
+        self.check(not tv.has(r"^Harbour News|Northline|Sample channel \d"),
+                   "the demo shows a real free lineup, not made-up placeholder channels")
+        tv.press("ok", wait=8)
+        self.check(self.video_plays("demo-preview"), "a demo channel actually plays video in the guide preview")
+        tv.press("ok", wait=6)
+        self.check(self.video_plays("demo-full"), "the demo channel plays full screen")
+        tv.press("chup", wait=8)
+        self.check(self.video_plays("demo-chup"), "Channel up plays the next demo channel")
+        tv.press("back", wait=2)
+        self.check(tv.alive() and tv.in_front(), "Back returns to the guide")
+
+    def theme_names(self):
+        return ["Purple", "Teal", "High contrast|Black and teal|Black & teal", "Deep blue|Blue", "Light"]
+
+    def j20_themes(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.select(r"^Settings$")
+        sec = r"Appearance|Theme|Colou?rs?|Display|Look"
+        if not tv.select(sec):
+            raise Fail("no Appearance or Theme section in Settings")
+        time.sleep(1)
+        self.shot("theme-settings")
+        if not tv.has(r"Theme|Colou?r scheme|Colou?rs"):
+            tv.select(r"Theme|Colou?r scheme")
+        found, failures = [], []
+        for name in self.theme_names():
+            if not tv.select(rf"^({name})( theme)?$|^({name})\b"):
+                failures.append(f"no '{name.split('|')[0]}' theme")
+                continue
+            time.sleep(1.5)
+            found.append(name.split("|")[0])
+            tv.press("back", wait=1)
+            tv.select(r"^TV Guide$")
+            time.sleep(3)
+            shot = self.shot("guide-" + re.sub(r"\W+", "-", name.split("|")[0].lower()))
+            tv.dump()
+            rows = look.text_contrast(self.png(shot), tv.nodes)
+            low = [f"{t} {c}:1" for c, t in rows if c < 4.5]
+            worst = rows[0] if rows else None
+            self.step(f"{name.split('|')[0]}: {len(rows)} labels measured, worst {worst}")
+            if rows and len(low) > max(1, len(rows) // 10):
+                failures.append(f"{name.split('|')[0]} theme has text under 4.5:1 contrast: {low[:5]}")
+            tv.select(r"^Settings$")
+            tv.select(sec)
+            time.sleep(1)
+        if not tv.has(r"Custom"):
+            failures.append("no Custom colours option")
+        else:
+            tv.select(r"Custom")
+            time.sleep(1.5)
+            self.shot("custom-colours")
+            if not tv.has(r"Accent|Background|Text|Primary|Colou?r"):
+                failures.append("Custom colours opens no colour choices")
+        self.step(f"themes found: {found}")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j21_logos(self):
+        tv = self.tv
+        self.setup_xtream()
+        time.sleep(10)
+        shot = self.shot("guide-logos")
+        tv.dump()
+        failures = []
+        checks = (("Harbour News", "black logo on a dark guide"), ("Northline Sports East", "white logo"),
+                  ("Northline Sports West", "missing logo, needs a fallback badge"))
+        for name, what in checks:
+            box = self.row_box(name)
+            if not box:
+                failures.append(f"{name} row not on screen")
+                continue
+            c = look.logo_visible(self.png(shot), box)
+            self.step(f"{name} ({what}): logo area contrast {c}")
+            if c is None or c < 3:
+                failures.append(f"{name}: {what} is not visible (contrast {c}:1 against the guide)")
+        tv.select(r"^Settings$")
+        if tv.select(r"Appearance|Theme|TV Guide|Display") and tv.focus_on(r"logo"):
+            tv.press("ok", wait=1.5)
+            self.shot("logo-toggle")
+            tv.select(r"^TV Guide$")
+            time.sleep(3)
+            self.shot("guide-no-logos")
+            box = self.row_box("Harbour News")
+            c = look.logo_visible(self.png(self.cur["shots"][-1][:-4]), box) if box else None
+            self.step(f"after turning logos off, logo area contrast {c}")
+            if c and c >= 3:
+                failures.append("turning channel logos off still shows logos")
+        else:
+            failures.append("no setting to turn channel logos off")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    def j22_name(self):
+        tv = self.tv
+        label = ""
+        try:
+            label = open(os.path.join(self.a.out, "app-label.txt")).read().strip()
+        except OSError:
+            pass
+        self.step(f"launcher name from the APK: {label or 'unknown'}")
+        self.fresh()
+        self.shot("welcome-brand")
+        txt = tv.screen_text()
+        self.check(re.search(r"MatriArch TV", txt), "the Welcome screen says MatriArch TV")
+        self.check(not re.search(r"LordOfTheEPGs|SirenTV|Matriarch TV|MATRIARCH|Matriarch(?! TV)", txt),
+                   "no old names or wrong capitalisation on Welcome")
+        if label:
+            self.check("MatriArch TV" in label, f"the launcher name is MatriArch TV (APK says {label})")
+        tv.press("home", wait=2)
+        self.shot("launcher-banner")
+        self.step("the moth logo is checked by eye from the welcome and launcher screenshots")
+
     def all(self):
         R = self.run
         R("J01", "First run: Welcome screen and remote focus", self.j01_first_run, "first-run setup")
@@ -619,6 +766,10 @@ class Gate:
         R("J16", "EPG Wizard", self.j16_wizard, "EPG Wizard")
         R("J17", "Restart keeps the playlist", self.j17_relaunch, "Last channel on app start")
         R("J18", "Settings sections", self.j18_settings, "Settings")
+        R("J19", "Free demo lineup plays real channels", self.j19_demo, "demo lineup")
+        R("J20", "Colour themes and contrast", self.j20_themes, "themes, custom colours")
+        R("J21", "Channel logos: fallback, inversion, hide", self.j21_logos, "logos")
+        R("J22", "Name reads MatriArch TV", self.j22_name, "branding")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)

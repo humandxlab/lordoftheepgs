@@ -39,6 +39,10 @@ the mock's request log). The workflow never fails a run.
 | J16 | EPG Wizard | Every step can be passed with the remote |
 | J17 | Restart | After a restart the playlist and channels are still there, with no setup screen |
 | J18 | Settings | Every Settings section opens with the remote and Playlists lists the added playlist |
+| J19 | Free demo lineup | From Welcome, a real free lineup opens; video actually moves in the preview, full screen and after Channel up |
+| J20 | Themes | Purple, teal, black and teal high contrast, deep blue and light themes each apply; guide text measures at least 4.5:1 contrast; Custom colours opens colour choices |
+| J21 | Channel logos | A black logo stays visible on a dark guide (inverted), a white logo stays visible, a missing logo gets a fallback badge, and logos can be turned off |
+| J22 | Name | Welcome and the launcher say "MatriArch TV" in that exact case, with no old names; the moth logo is checked by eye from screenshots |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.

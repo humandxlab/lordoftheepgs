@@ -11,6 +11,8 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell settings put global stay_on_while_plugged_in 7 || true
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb shell wm size > "$OUT/screen-size.txt"
+AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+[ -n "$AAPT" ] && "$AAPT" dump badging "$APK" | grep -oE "application-label:'[^']*'" | cut -d"'" -f2 > "$OUT/app-label.txt"
 python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
   --reqlog /tmp/qa-requests.log --build "$BUILD" ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
 cp /tmp/qa-requests.log "$OUT/mock-requests.log" 2>/dev/null || true

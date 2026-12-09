@@ -23,3 +23,16 @@ ffmpeg -loglevel error -y -i "$OUT/ch1.ts" -t 120 -c:v copy -c:a copy -movflags 
   ffmpeg -loglevel error -y -i "$OUT/ch1.ts" -c:v libx264 -c:a aac -movflags +faststart "$OUT/vod.mp4"
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0x7c3aed:s=256x256" -frames:v 1 "$OUT/logo.png"
 ls -la "$OUT"
+# Logos that test the guide's logo handling: a black logo (must be inverted on dark themes), a white
+# one (inverted on light themes), and a colour one. Channel 103's logo is missing on purpose.
+python3 - "$OUT" <<'PY'
+import sys
+from PIL import Image, ImageDraw
+out = sys.argv[1]
+for name, colour in (("logo_black", (0, 0, 0, 255)), ("logo_white", (255, 255, 255, 255))):
+    im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((28, 28, 228, 228), outline=colour, width=28)
+    d.rectangle((100, 70, 156, 186), fill=colour)
+    im.save(f"{out}/{name}.png")
+PY

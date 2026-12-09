@@ -242,8 +242,13 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 ch = self.channel(int(m.group(1)))
                 return self.live_ts(ch[6]) if ch else self.send(404, "", "text/plain")
-            if p.startswith("/logos/"):
-                return self.file(os.path.join(ARGS.media, "logo.png"), "image/png")
+            m = re.match(r"^/logos/(\d+)\.png$", p)
+            if m:
+                sid = int(m.group(1))
+                if sid == 103:
+                    return self.send(404, "", "text/plain")
+                name = {101: "logo_black.png", 102: "logo_white.png"}.get(sid, "logo.png")
+                return self.file(os.path.join(ARGS.media, name), "image/png")
             if p in ("/", "/health"):
                 return self.send(200, "ok", "text/plain")
             return self.send(404, "not found", "text/plain")
