@@ -59,6 +59,7 @@ fun ChannelFilter.label(): String = when (this) {
     ChannelFilter.Favorites -> "Favorites"
     ChannelFilter.Recents -> "Recents"
     is ChannelFilter.Group -> name
+    is ChannelFilter.Smart -> view.label
 }
 
 /** Filter chips above the guide: quiet text pills. Selected is filled violet; focus lifts with border and glow. */

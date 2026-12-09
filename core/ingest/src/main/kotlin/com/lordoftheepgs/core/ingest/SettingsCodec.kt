@@ -3,6 +3,8 @@ package com.lordoftheepgs.core.ingest
 import com.lordoftheepgs.core.model.AccentColor
 import com.lordoftheepgs.core.model.AppSettings
 import com.lordoftheepgs.core.model.DecoderMode
+import com.lordoftheepgs.core.model.DefaultGuideView
+import com.lordoftheepgs.core.model.GuideDensity
 import com.lordoftheepgs.core.model.ResizeMode
 import com.lordoftheepgs.core.model.BufferSize
 import com.lordoftheepgs.core.model.ClockFormat
@@ -57,6 +59,9 @@ object SettingsCodec {
         put("accent", s.accent.name)
         put("confirmOnExit", s.confirmOnExit)
         put("longPressOkAction", s.longPressOkAction.name)
+        put("defaultView", s.defaultView.name)
+        put("collapseQualityVariants", s.collapseQualityVariants)
+        put("guideDensity", s.guideDensity.name)
     }.toString()
 
     /** Returns null only when [json] is not a JSON object. */
@@ -107,6 +112,9 @@ object SettingsCodec {
             accent = o.str("accent")?.let { enumOrNull<AccentColor>(it) } ?: d.accent,
             confirmOnExit = o.bool("confirmOnExit") ?: d.confirmOnExit,
             longPressOkAction = o.str("longPressOkAction")?.let { enumOrNull<RemoteAction>(it) } ?: d.longPressOkAction,
+            defaultView = o.str("defaultView")?.let { enumOrNull<DefaultGuideView>(it) } ?: d.defaultView,
+            collapseQualityVariants = o.bool("collapseQualityVariants") ?: d.collapseQualityVariants,
+            guideDensity = o.str("guideDensity")?.let { enumOrNull<GuideDensity>(it) } ?: d.guideDensity,
         )
     }
 

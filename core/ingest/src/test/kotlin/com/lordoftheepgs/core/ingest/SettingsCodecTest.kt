@@ -78,4 +78,19 @@ class SettingsCodecTest {
         assertEquals(1.0f, s.fontScale)
         assertEquals(com.lordoftheepgs.core.model.DecoderMode.Auto, s.decoder)
     }
+
+    @Test fun guideSettingsRoundTripAndOldBackupsDecode() {
+        val s = AppSettings(
+            defaultView = com.lordoftheepgs.core.model.DefaultGuideView.Sports,
+            collapseQualityVariants = false,
+            guideDensity = com.lordoftheepgs.core.model.GuideDensity.Large,
+        )
+        assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
+        val old = SettingsCodec.decode("""{"v":1,"bufferSize":"Large"}""")!!
+        assertEquals(com.lordoftheepgs.core.model.DefaultGuideView.All, old.defaultView)
+        assertTrue(old.collapseQualityVariants)
+        assertEquals(com.lordoftheepgs.core.model.GuideDensity.Regular, old.guideDensity)
+        val bad = SettingsCodec.decode("""{"defaultView":"Nope","guideDensity":3,"collapseQualityVariants":"x"}""")!!
+        assertEquals(AppSettings(), bad)
+    }
 }

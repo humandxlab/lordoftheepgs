@@ -8,6 +8,9 @@ enum class ClockFormat { Hours12, Hours24 }
 enum class LogoStyle { Plain, LightPlate, Inverted, Auto }
 enum class OpenOn { TvGuide, LastChannel }
 
+/** Guide row size: Compact 44dp, Regular 52dp, Large 64dp. */
+enum class GuideDensity { Compact, Regular, Large }
+
 enum class DecoderMode { Auto, Hardware, Software }
 enum class ResizeMode { Fit, Fill, Zoom, Stretch16x9, Stretch4x3 }
 enum class AccentColor { Purple, Violet, Orchid, Indigo }
@@ -87,6 +90,11 @@ data class AppSettings(
     val accent: AccentColor = AccentColor.Purple,
     val confirmOnExit: Boolean = true,
     val longPressOkAction: RemoteAction = RemoteAction.None,
+    /** The view the guide opens on. */
+    val defaultView: DefaultGuideView = DefaultGuideView.All,
+    /** Fold SD/HD/FHD/4K duplicates of a channel into one guide row. */
+    val collapseQualityVariants: Boolean = true,
+    val guideDensity: GuideDensity = GuideDensity.Regular,
 ) {
     companion object {
         val REFRESH_CHOICES = listOf(6, 12, 24, 48)

@@ -50,16 +50,34 @@ object Browse {
         return ProgrammeDetails(channel, airing, state, actions)
     }
 
-    /** Filter chips in order: All, Favorites, Recents, then groups in lineup order. */
-    fun filters(channels: List<Channel>): List<ChannelFilter> =
-        listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recents) +
-            channels.flatMap { it.groups }.distinct().map { ChannelFilter.Group(it) }
+    /**
+     * Filter chips in order: All, Favorites, Recents, then the smart views that have at least one channel
+     * (Movies, Sports, Kids, News, With catch-up), then playlist groups in lineup order. A group named like a
+     * smart view is folded into that view. [categories] maps a channel to the XMLTV categories on its programmes.
+     */
+    fun filters(channels: List<Channel>, categories: Map<ChannelId, Collection<String>> = emptyMap()): List<ChannelFilter> {
+        val smart = SmartView.entries
+            .filter { v -> channels.any { SmartViews.matches(v, it, categories[it.id].orEmpty()) } }
+            .map { ChannelFilter.Smart(it) }
+        val reserved = SmartView.entries.map { it.label.lowercase() }.toSet()
+        val groups = channels.flatMap { it.groups }.distinct()
+            .filter { it.trim().lowercase() !in reserved }
+            .map { ChannelFilter.Group(it) }
+        return listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recents) + smart + groups
+    }
 
-    fun apply(filter: ChannelFilter, channels: List<Channel>, favorites: List<ChannelId>, recents: List<ChannelId>): List<Channel> = when (filter) {
+    fun apply(
+        filter: ChannelFilter,
+        channels: List<Channel>,
+        favorites: List<ChannelId>,
+        recents: List<ChannelId>,
+        categories: Map<ChannelId, Collection<String>> = emptyMap(),
+    ): List<Channel> = when (filter) {
         ChannelFilter.All -> channels
         ChannelFilter.Favorites -> favorites.mapNotNull { id -> channels.firstOrNull { it.id == id } }
         ChannelFilter.Recents -> recents.mapNotNull { id -> channels.firstOrNull { it.id == id } }
         is ChannelFilter.Group -> channels.filter { filter.name in it.groups }
+        is ChannelFilter.Smart -> channels.filter { SmartViews.matches(filter.view, it, categories[it.id].orEmpty()) }
     }
 
     /** Channels by number prefix or name words; exact number first. */

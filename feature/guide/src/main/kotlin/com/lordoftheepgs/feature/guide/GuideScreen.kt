@@ -31,6 +31,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -57,14 +63,29 @@ import com.lordoftheepgs.core.designsystem.Purple
 import com.lordoftheepgs.core.model.Airing
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelId
+import com.lordoftheepgs.core.model.AiringState
+import com.lordoftheepgs.core.model.Browse
+import com.lordoftheepgs.core.model.GuideDayJump
+import com.lordoftheepgs.core.model.GuideDensity
 import com.lordoftheepgs.core.model.TimeLabels
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
 private val ChannelColumnWidth = 220.dp
-private val RowHeight = 52.dp
-private val RowSlot = 58.dp // RowHeight plus 3dp above and below so scale and glow are not clipped
+
+/** Row sizes per density. The slot is the row plus 3dp above and below so scale and glow are not clipped. */
+private class DensitySpec(val rowHeight: Dp, val title: TextStyle, val sub: TextStyle, val channelNumber: TextStyle, val channelName: TextStyle, val cellPadding: Dp) {
+    val rowSlot: Dp get() = rowHeight + 6.dp
+}
+
+private fun GuideDensity.spec(): DensitySpec = when (this) {
+    GuideDensity.Compact -> DensitySpec(44.dp, LotType.Label, LotType.Caption, LotType.Caption, LotType.Label, 2.dp)
+    GuideDensity.Regular -> DensitySpec(52.dp, LotType.BodyStrong, LotType.Label, LotType.Label, LotType.BodyStrong, 6.dp)
+    GuideDensity.Large -> DensitySpec(64.dp, LotType.Headline, LotType.Label, LotType.Label, LotType.Headline, 6.dp)
+}
+
+private const val ReplayGlyph = "\u21BA"
 private val DpPerMinute = 4.dp
 private val HeroHeight = 156.dp
 private val RulerHeight = 28.dp
@@ -87,28 +108,71 @@ fun GuideScreen(
     playing: ChannelId?,
     onSelect: (ChannelId, GuideCell) -> Unit,
     modifier: Modifier = Modifier,
+    density: GuideDensity = GuideDensity.Regular,
     hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = { _, _ -> },
 ) {
-    val window = GuideWindow.around(now, slots = WindowSlots)
+    val spec = density.spec()
+    val baseWindow = GuideWindow.around(now, slots = WindowSlots)
+    // Day jump: minutes added to the base window, always within the span of the loaded listings.
+    val offsetMinutes = remember { mutableStateOf(0L) }
+    val window = if (offsetMinutes.value == 0L) baseWindow else GuideWindow(
+        baseWindow.start.plusSeconds(offsetMinutes.value * 60),
+        baseWindow.end.plusSeconds(offsetMinutes.value * 60),
+    )
+    val dataSpan = remember(schedules) {
+        val all = schedules.values.asSequence().flatten()
+        val first = all.minOfOrNull { it.start }
+        val last = all.maxOfOrNull { it.end }
+        if (first != null && last != null) first to last else null
+    }
+    val nowVisible = !now.isBefore(window.start) && now.isBefore(window.end)
     val colors = LocalGuideColors.current
     val scroll = rememberScrollState()
     val listState = rememberLazyListState()
     val initialFocus = remember { FocusRequester() }
     val focused = remember { mutableStateOf<FocusedCell?>(null) }
-    val density = LocalDensity.current
+    val localDensity = LocalDensity.current
     val targetIndex = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
     val targetId = channels.getOrNull(targetIndex)?.id
     val nowX = DpPerMinute * Duration.between(window.start, now).toMinutes().toFloat()
 
-    Column(modifier.fillMaxSize()) {
+    Column(
+        modifier.fillMaxSize().onPreviewKeyEvent { e ->
+            val dir = when (e.key) {
+                Key.MediaFastForward, Key.PageDown -> 1
+                Key.MediaRewind, Key.PageUp -> -1
+                else -> 0
+            }
+            if (dir == 0) {
+                false
+            } else {
+                if (e.type == KeyEventType.KeyDown) {
+                    offsetMinutes.value = GuideDayJump.nextOffset(
+                        offsetMinutes.value, dir, baseWindow.start, baseWindow.minutes, dataSpan?.first, dataSpan?.second,
+                    )
+                }
+                true
+            }
+        },
+    ) {
         HeroHost(focused, channels.firstOrNull { it.id == playing }, hero)
         Row(Modifier.height(RulerHeight)) {
-            Spacer(Modifier.width(ChannelColumnWidth))
-            TimeRuler(window, now, zone, scroll, nowX)
+            Box(Modifier.width(ChannelColumnWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                if (offsetMinutes.value != 0L) {
+                    Text(
+                        GuideDayJump.dayLabel(window.start.plusSeconds(60 * 60), now, zone),
+                        Modifier.padding(start = LotSpace.m),
+                        style = LotType.Caption,
+                        color = LotFocus.Border,
+                        maxLines = 1,
+                    )
+                }
+            }
+            TimeRuler(window, now, zone, scroll, nowX, nowVisible)
         }
         Box(Modifier.fillMaxSize()) {
             // The now line sits behind the cells: it shows in the gaps and never cuts programme text.
-            Box(Modifier.padding(start = ChannelColumnWidth).fillMaxSize().clipToBounds()) {
+            if (nowVisible) Box(Modifier.padding(start = ChannelColumnWidth).fillMaxSize().clipToBounds()) {
                 Box(
                     Modifier
                         .offset { IntOffset(nowX.roundToPx() - scroll.value, 0) }
@@ -130,6 +194,7 @@ fun GuideScreen(
                         cells = cells,
                         now = now,
                         zone = zone,
+                        spec = spec,
                         isPlaying = channel.id == playing,
                         scroll = scroll,
                         focusRequester = if (channel.id == targetId) initialFocus else null,
@@ -146,8 +211,12 @@ fun GuideScreen(
         }
     }
 
+    // The left edge sits half an hour before the anchor; the anchor is now, shifted by any day jump.
+    LaunchedEffect(offsetMinutes.value) {
+        val anchor = now.minusSeconds(30 * 60).plusSeconds(offsetMinutes.value * 60)
+        scroll.scrollTo(with(localDensity) { (DpPerMinute * Duration.between(window.start, anchor).toMinutes().toFloat()).roundToPx() })
+    }
     LaunchedEffect(Unit) {
-        scroll.scrollTo(with(density) { (DpPerMinute * Duration.between(window.start, now.minusSeconds(30 * 60)).toMinutes().toFloat()).roundToPx() })
         if (channels.isNotEmpty()) {
             listState.scrollToItem(targetIndex)
             kotlinx.coroutines.delay(50)
@@ -177,6 +246,14 @@ fun GuideHero(channel: Channel?, airing: Airing?, zone: ZoneId, now: Instant, mo
                 color = Color.White,
             )
             Spacer(Modifier.height(LotSpace.s))
+        } else if (airing != null && channel != null && Browse.state(airing, channel, now) == AiringState.CatchUp) {
+            Text(
+                "$ReplayGlyph Catch-up",
+                Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = LotSpace.m, vertical = 2.dp),
+                style = LotType.Caption,
+                color = LotFocus.Border,
+            )
+            Spacer(Modifier.height(LotSpace.s))
         }
         Text(airing?.title ?: channel?.name.orEmpty(), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val meta = if (airing != null) {
@@ -191,7 +268,7 @@ fun GuideHero(channel: Channel?, airing: Airing?, zone: ZoneId, now: Instant, mo
 }
 
 @Composable
-private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: androidx.compose.foundation.ScrollState, nowX: Dp) {
+private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: androidx.compose.foundation.ScrollState, nowX: Dp, showNow: Boolean) {
     val colors = LocalGuideColors.current
     val total = DpPerMinute * window.minutes.toFloat()
     Box(Modifier.fillMaxSize().horizontalScroll(scroll, enabled = false)) {
@@ -199,7 +276,7 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             var t = window.start
             while (t.isBefore(window.end)) {
                 val x = DpPerMinute * Duration.between(window.start, t).toMinutes().toFloat()
-                if ((x < nowX - 60.dp || x > nowX + 24.dp) && x < total - 64.dp) {
+                if ((!showNow || x < nowX - 60.dp || x > nowX + 24.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart),
@@ -209,7 +286,7 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
                 }
                 t = t.plusSeconds(30 * 60)
             }
-            Text(
+            if (showNow) Text(
                 "Now",
                 Modifier
                     .offset(x = nowX - 20.dp)
@@ -229,6 +306,7 @@ private fun GuideRow(
     cells: List<GuideCell>,
     now: Instant,
     zone: ZoneId,
+    spec: DensitySpec,
     isPlaying: Boolean,
     scroll: androidx.compose.foundation.ScrollState,
     focusRequester: FocusRequester?,
@@ -236,11 +314,11 @@ private fun GuideRow(
     onSelect: (GuideCell) -> Unit,
 ) {
     val colors = LocalGuideColors.current
-    Row(Modifier.fillMaxWidth().height(RowSlot), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(spec.rowSlot), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
                 .width(ChannelColumnWidth - 8.dp)
-                .height(RowHeight)
+                .height(spec.rowHeight)
                 .background(colors.channelColumn, LotShape.Cell)
                 .padding(horizontal = LotSpace.m),
             verticalAlignment = Alignment.CenterVertically,
@@ -248,10 +326,10 @@ private fun GuideRow(
         ) {
             ChannelLogoTile(channel)
             Column {
-                Text(channel.displayNumber.orEmpty(), style = LotType.Label, color = LotSurface.TextTertiary, maxLines = 1)
+                Text(channel.displayNumber.orEmpty(), style = spec.channelNumber, color = LotSurface.TextTertiary, maxLines = 1)
                 Text(
                     channel.name,
-                    style = LotType.BodyStrong,
+                    style = spec.channelName,
                     color = if (isPlaying) LotSurface.TextPrimary else LotSurface.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -260,7 +338,7 @@ private fun GuideRow(
         }
         Spacer(Modifier.width(8.dp))
         val focusTarget = cells.firstOrNull { !it.start.isAfter(now) && it.end.isAfter(now) }
-        Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (RowSlot - RowHeight) / 2)) {
+        Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (spec.rowSlot - spec.rowHeight) / 2)) {
             cells.forEach { cell ->
                 val width = DpPerMinute * Duration.between(cell.start, cell.end).toMinutes().toFloat()
                 GuideCellView(
@@ -269,6 +347,7 @@ private fun GuideRow(
                     width = width,
                     now = now,
                     zone = zone,
+                    spec = spec,
                     hasCatchup = channel.catchup != null,
                     modifier = if (cell == focusTarget && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
                     onFocused = { onFocused(cell) },
@@ -298,6 +377,7 @@ private fun GuideCellView(
     width: Dp,
     now: Instant,
     zone: ZoneId,
+    spec: DensitySpec,
     hasCatchup: Boolean,
     modifier: Modifier,
     onFocused: () -> Unit,
@@ -306,6 +386,8 @@ private fun GuideCellView(
     val colors = LocalGuideColors.current
     val isPast = !cell.end.isAfter(now)
     val isCurrent = !cell.start.isAfter(now) && cell.end.isAfter(now)
+    // Replayable: a past airing inside the channel's archive window (same rule as the programme details).
+    val replay = hasCatchup && isPast && cell is GuideCell.Programme && Browse.state(cell.airing, channel, now) == AiringState.CatchUp
     val container = when {
         cell is GuideCell.Gap -> colors.pastCell.copy(alpha = 0.5f)
         isPast -> Color.Transparent
@@ -318,7 +400,7 @@ private fun GuideCellView(
     val description = when (cell) {
         is GuideCell.Programme -> buildString {
             append("${cell.airing.title}, ${channel.name}, $range")
-            if (isCurrent) append(", live") else if (isPast && hasCatchup) append(", catch-up")
+            if (isCurrent) append(", live") else if (replay) append(", catch-up")
         }
         is GuideCell.Gap -> "${channel.name}, $range, listings unavailable, select to watch"
     }
@@ -345,12 +427,16 @@ private fun GuideCellView(
     ) {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = LotSpace.m, vertical = 6.dp),
+                Modifier.fillMaxSize().padding(horizontal = LotSpace.m, vertical = spec.cellPadding),
                 verticalArrangement = Arrangement.Center,
             ) {
                 when (cell) {
                     is GuideCell.Programme -> {
-                        Text(cell.airing.title, style = LotType.BodyStrong, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(cell.airing.title, Modifier.weight(1f, fill = false), style = spec.title, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // The replay glyph stays visible on narrow cells where the " · Catch-up" suffix is dropped.
+                            if (replay) Text(" $ReplayGlyph", style = spec.title, color = LotFocus.Border, maxLines = 1)
+                        }
                         // Narrow cells show the start time only: a half-cut time range reads as broken.
                         val narrow = width < 170.dp
                         val label = buildString {
@@ -358,14 +444,14 @@ private fun GuideCellView(
                             if (!narrow) {
                                 append(" – ")
                                 append(TimeLabels.clock(cell.airing.end, zone))
-                                if (isCurrent) append(" · Live") else if (isPast && hasCatchup) append(" · Catch-up")
+                                if (isCurrent) append(" · Live") else if (replay) append(" · Catch-up")
                             }
                         }
-                        Text(label, style = LotType.Label, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label, style = spec.sub, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     is GuideCell.Gap -> {
-                        Text("Listings unavailable", style = LotType.BodyStrong, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Select to watch", style = LotType.Label, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Listings unavailable", style = spec.title, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Select to watch", style = spec.sub, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

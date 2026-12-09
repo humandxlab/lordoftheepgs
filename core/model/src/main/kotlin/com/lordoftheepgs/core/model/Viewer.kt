@@ -9,6 +9,7 @@ sealed interface ChannelFilter {
     data object Favorites : ChannelFilter
     data object Recents : ChannelFilter
     data class Group(val name: String) : ChannelFilter
+    data class Smart(val view: SmartView) : ChannelFilter
 }
 
 /** Where the viewer is looking. Independent of what is playing: browsing never tunes. */
