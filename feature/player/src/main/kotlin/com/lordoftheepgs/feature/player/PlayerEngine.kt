@@ -262,8 +262,11 @@ class PlayerEngine(
      */
     fun applyPlayback(settings: AppSettings) {
         audioDelayUs.set(settings.audioDelayMs.coerceIn(AppSettings.AUDIO_DELAY_MIN, AppSettings.AUDIO_DELAY_MAX) * 1_000L)
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTunnelingEnabled(settings.tunnelledPlayback)
+        val base = player.trackSelectionParameters
+        val withTunnel = if (base is androidx.media3.exoplayer.trackselection.DefaultTrackSelector.Parameters) {
+            base.buildUpon().setTunnelingEnabled(settings.tunnelledPlayback).build()
+        } else base
+        player.trackSelectionParameters = withTunnel.buildUpon()
             .setPreferredAudioLanguage(settings.preferredAudioLanguage)
             .setPreferredTextLanguage(settings.preferredSubtitleLanguage)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesOn)
