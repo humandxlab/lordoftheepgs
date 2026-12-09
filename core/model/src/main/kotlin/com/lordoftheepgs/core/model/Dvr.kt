@@ -25,6 +25,8 @@ data class DvrSettings(
     val startEarlyMinutes: Int = 1,
     val stopLateMinutes: Int = 3,
     val maxConcurrent: Int = 1,
+    /** Folder recordings go to, for example a USB drive's app folder. Null means the default (app storage). */
+    val storageRoot: String? = null,
 ) {
     val startEarly: Duration get() = Duration.ofMinutes(startEarlyMinutes.toLong())
     val stopLate: Duration get() = Duration.ofMinutes(stopLateMinutes.toLong())
@@ -33,6 +35,7 @@ data class DvrSettings(
         startEarlyMinutes.coerceIn(0, 30),
         stopLateMinutes.coerceIn(0, 60),
         maxConcurrent.coerceIn(1, 8),
+        storageRoot?.trim()?.takeIf { it.isNotEmpty() },
     )
 }
 

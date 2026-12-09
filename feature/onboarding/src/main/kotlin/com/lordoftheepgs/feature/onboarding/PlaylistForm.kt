@@ -35,6 +35,20 @@ sealed interface PlaylistForm {
         override fun toString() = "M3u(name=$name, url=***, epg=***)"
     }
 
+    /** A playlist file already copied into app storage; [path] is that copy. */
+    data class LocalFile(
+        override val name: String,
+        val path: String,
+    ) : PlaylistForm {
+        /** The `file://` link the M3U source stores. */
+        val fileUrl: String get() = "file://" + path.trim()
+
+        override fun validate(): String? =
+            FormRules.name(name) ?: if (path.isBlank()) "Choose a playlist file." else null
+
+        override fun toString() = "LocalFile(name=$name, path=***)"
+    }
+
     data class Stalker(
         override val name: String,
         val portalUrl: String,
@@ -79,5 +93,6 @@ fun PlaylistForm.toSourceInput(id: String): SourceInput? = when (this) {
         playlistUrl.trim(),
         if (epgUrl.isBlank()) emptyList() else listOf(epgUrl.trim()),
     )
+    is PlaylistForm.LocalFile -> SourceInput.M3u(id, fileUrl)
     is PlaylistForm.Stalker -> null
 }

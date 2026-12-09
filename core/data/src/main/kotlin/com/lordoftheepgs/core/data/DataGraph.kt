@@ -13,6 +13,8 @@ class DataGraph private constructor(context: Context) {
     val guideStore: GuideStore by lazy { GuideStore(database) }
     val guideRepository: GuideRepository by lazy { GuideRepository(database) }
     val sourceRepository: SourceRepository by lazy { SourceRepository(database, vault, fetcher) }
+    val rulesRepository: RulesRepository by lazy { RulesRepository(database) }
+    val searchHistory: SearchHistory by lazy { SearchHistory(appContext) }
     val dvrRepository: DvrRepository by lazy { DvrRepository(database) }
     val playUrlResolver: PlayUrlResolver by lazy { PlayUrlResolver(database, vault) }
     val vodRepository: VodRepository by lazy { VodRepository(database, vault, fetcher, appContext.cacheDir) }

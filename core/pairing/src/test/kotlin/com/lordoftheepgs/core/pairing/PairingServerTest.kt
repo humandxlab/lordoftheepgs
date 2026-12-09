@@ -103,6 +103,23 @@ class PairingServerTest {
     }
 
     @Test
+    fun rulesFieldComesThrough() {
+        val s = start()
+        val rules = """{"format":"lordoftheepgs-rules","version":1,"rules":[]}"""
+        assertEquals(200, post(s.boundPort, "/s/${s.code}", xtream + ("rules" to rules)).status)
+        assertEquals(rules, received.single().rulesJson)
+    }
+
+    @Test
+    fun badRulesFieldIsRejectedAndCodeSurvives() {
+        val s = start()
+        assertEquals(400, post(s.boundPort, "/s/${s.code}", xtream + ("rules" to "not json")).status)
+        assertTrue(received.isEmpty())
+        assertEquals(200, post(s.boundPort, "/s/${s.code}", xtream).status)
+        assertEquals(null, received.single().rulesJson)
+    }
+
+    @Test
     fun submissionToStringHidesSecrets() {
         val text = PairingSubmission(PairingSource.Xtream("http://h", "bob", "hunter2"), null).toString()
         assertFalse(text.contains("hunter2"))
@@ -165,7 +182,7 @@ class PairingServerTest {
         val r = raw(
             s.boundPort,
             "POST /s/${s.code} HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded\r\n" +
-                "Content-Length: ${16 * 1024 + 1}\r\n\r\n",
+                "Content-Length: ${PairingServer.MAX_BODY + 1}\r\n\r\n",
         )
         assertEquals(413, r.status)
         assertTrue(received.isEmpty())
@@ -176,7 +193,7 @@ class PairingServerTest {
     @Test
     fun bodyAtLimitIsRead() {
         val s = start()
-        val r = post(s.boundPort, "/s/${s.code}", xtream + ("pad" to "a".repeat(16 * 1024 - 200)))
+        val r = post(s.boundPort, "/s/${s.code}", xtream + ("pad" to "a".repeat(PairingServer.MAX_BODY - 200)))
         assertEquals(200, r.status)
     }
 

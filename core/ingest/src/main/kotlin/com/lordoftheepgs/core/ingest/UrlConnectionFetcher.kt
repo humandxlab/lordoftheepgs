@@ -6,8 +6,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
+import java.io.File
 import java.net.URL
 import java.util.zip.GZIPInputStream
+import org.tukaani.xz.XZInputStream
 
 /** A non-success HTTP answer. The message carries the status code only, never the URL. */
 class HttpStatusException(val code: Int) : IOException("HTTP $code")
@@ -27,6 +29,7 @@ class UrlConnectionFetcher(
     /** Extra [headers] (a Stalker cookie, say) go to the first host only; a redirect to another host drops them. */
     override fun open(url: String, headers: Map<String, String>): InputStream {
         var target = url.trim()
+        if (target.startsWith("file:", ignoreCase = true)) return openFile(target)
         var sendHeaders = headers
         var hops = 0
         while (true) {
@@ -55,6 +58,26 @@ class UrlConnectionFetcher(
         }
     }
 
+    /** A `file:` link: read the file itself, unwrapping .gz and .xz by content. Errors never carry the path. */
+    private fun openFile(target: String): InputStream {
+        val file = try {
+            File(URI(target))
+        } catch (e: Exception) {
+            throw IOException("Malformed link")
+        }
+        val raw = try {
+            BufferedInputStream(file.inputStream(), 64 * 1024)
+        } catch (e: IOException) {
+            throw IOException("Could not read the file")
+        }
+        return try {
+            unwrapCompressed(raw)
+        } catch (e: IOException) {
+            raw.close()
+            throw e
+        }
+    }
+
     private fun connect(target: String, headers: Map<String, String>): HttpURLConnection {
         val conn = try {
             URL(target).openConnection() as HttpURLConnection
@@ -76,12 +99,7 @@ class UrlConnectionFetcher(
     private fun wrap(conn: HttpURLConnection): InputStream {
         val raw = BufferedInputStream(conn.inputStream, 64 * 1024)
         val encoded = conn.contentEncoding?.equals("gzip", ignoreCase = true) == true
-        raw.mark(2)
-        val b0 = raw.read()
-        val b1 = raw.read()
-        raw.reset()
-        val gzipMagic = b0 == 0x1f && b1 == 0x8b
-        val body: InputStream = if (encoded || gzipMagic) GZIPInputStream(raw, 64 * 1024) else raw
+        val body = unwrapCompressed(raw, forceGzip = encoded)
         return object : FilterInputStream(body) {
             override fun close() {
                 try {
@@ -94,6 +112,20 @@ class UrlConnectionFetcher(
     }
 
     private companion object {
+        private val XZ_MAGIC = intArrayOf(0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00)
+
+        /** Unwraps gzip or xz by their magic bytes; anything else passes through. [raw] must support mark. */
+        fun unwrapCompressed(raw: BufferedInputStream, forceGzip: Boolean = false): InputStream {
+            raw.mark(8)
+            val head = IntArray(XZ_MAGIC.size) { raw.read() }
+            raw.reset()
+            return when {
+                forceGzip || (head[0] == 0x1f && head[1] == 0x8b) -> GZIPInputStream(raw, 64 * 1024)
+                head.contentEquals(XZ_MAGIC) -> XZInputStream(raw)
+                else -> raw
+            }
+        }
+
         const val MAX_REDIRECTS = 5
     }
 }

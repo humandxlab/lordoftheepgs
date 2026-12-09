@@ -21,6 +21,12 @@ class DvrLogicTest {
         assertEquals(1, DvrSettings(maxConcurrent = 0).sanitised().maxConcurrent)
     }
 
+    @Test fun storageRootIsKeptOrNull() {
+        assertEquals(null, DvrSettings().storageRoot)
+        assertEquals("/storage/usb/rec", DvrSettings(storageRoot = " /storage/usb/rec ").sanitised().storageRoot)
+        assertEquals(null, DvrSettings(storageRoot = "  ").sanitised().storageRoot)
+    }
+
     @Test fun paddingMath() {
         val s = Instant.parse("2026-01-01T20:00:00Z")
         val e = Instant.parse("2026-01-01T21:00:00Z")

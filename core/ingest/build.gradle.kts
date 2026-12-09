@@ -16,6 +16,8 @@ kotlin {
 dependencies {
     api(project(":core:model"))
     implementation(libs.kotlinx.serialization.json)
+    // .xz guide files, local or remote.
+    implementation(libs.xz)
     // Android ships XmlPullParser in the platform; plain JVM tests use kXML2.
     compileOnly(libs.xmlpull)
     testImplementation(libs.kxml2)

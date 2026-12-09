@@ -21,10 +21,11 @@ h1{font-size:24px;margin:8px 0 4px}
 p.note{color:#A78BFA;margin:0 0 20px}
 form,.card{background:#1C1529;border-radius:16px;padding:16px}
 label{display:block;margin:14px 0 6px;font-size:14px;color:#F1EDF7}
-input,select{width:100%;padding:12px;font-size:16px;border-radius:10px;border:1px solid #3B2D5C;background:#0E0A16;color:#F1EDF7}
-input:focus,select:focus{outline:2px solid #A78BFA;border-color:#A78BFA}
+input,select,textarea{width:100%;padding:12px;font-size:16px;border-radius:10px;border:1px solid #3B2D5C;background:#0E0A16;color:#F1EDF7}
+input:focus,select:focus,textarea:focus{outline:2px solid #A78BFA;border-color:#A78BFA}
 button{margin-top:20px;width:100%;padding:14px;font-size:17px;font-weight:600;border:0;border-radius:12px;background:#7C3AED;color:#fff}
 .err{background:#2A1740;border:1px solid #A78BFA;border-radius:10px;padding:10px;margin-bottom:12px}
+textarea{min-height:90px;font:13px/1.3 monospace}
 .hint{font-size:13px;color:#A78BFA}
 """
 
@@ -65,12 +66,18 @@ $err
 </div>
 <label for="epg">EPG URL (optional)</label>
 <input id="epg" name="epg" type="url" inputmode="url" placeholder="http://example.com/guide.xml">
+<label for="rules">Cleanup rules (optional)</label>
+<input id="rulesFile" type="file" accept=".json,application/json">
+<textarea id="rules" name="rules" spellcheck="false" placeholder="Paste the rules file from the EPG tool"></textarea>
 <button type="submit">Send to TV</button>
 </form>
 <script>
 (function(){var s=document.getElementById('type');function u(){
 document.querySelectorAll('[data-for]').forEach(function(d){d.style.display=d.getAttribute('data-for')===s.value?'':'none'})}
-s.addEventListener('change',u);u()})();
+s.addEventListener('change',u);u();
+var f=document.getElementById('rulesFile');if(f)f.addEventListener('change',function(){
+var file=f.files&&f.files[0];if(!file)return;var r=new FileReader();
+r.onload=function(){document.getElementById('rules').value=String(r.result||'')};r.readAsText(file)})})();
 </script>
 </main></body></html>"""
     }

@@ -53,6 +53,10 @@ fun SearchScreen(
     onChannel: (Channel) -> Unit,
     onProgramme: (Airing) -> Unit,
     modifier: Modifier = Modifier,
+    /** Recent searches, newest first, shown while the box is empty. */
+    history: List<String> = emptyList(),
+    /** Called with the query when the user opens a result from it. */
+    onQuery: (String) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val colors = LocalGuideColors.current
@@ -80,15 +84,21 @@ fun SearchScreen(
                 inner()
             },
         )
+        if (query.isBlank() && history.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Recent searches", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                history.take(5).forEach { q -> ResultRow(q, "") { query = q } }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn("Channels", Modifier.weight(1f)) {
                 items(channelHits, key = { it.id.value }) { c ->
-                    ResultRow("${c.displayNumber.orEmpty()}  ${c.name}".trim(), c.groups.firstOrNull().orEmpty()) { onChannel(c) }
+                    ResultRow("${c.displayNumber.orEmpty()}  ${c.name}".trim(), c.groups.firstOrNull().orEmpty()) { onQuery(query); onChannel(c) }
                 }
             }
             ResultColumn("Programmes", Modifier.weight(1f)) {
                 items(programmeHits, key = { it.id }) { a ->
-                    ResultRow(a.title, "${names[a.channelId]?.name.orEmpty()} · ${TimeLabels.clock(a.start, zone)}") { onProgramme(a) }
+                    ResultRow(a.title, "${names[a.channelId]?.name.orEmpty()} · ${TimeLabels.clock(a.start, zone)}") { onQuery(query); onProgramme(a) }
                 }
             }
         }

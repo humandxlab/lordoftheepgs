@@ -48,4 +48,12 @@ class PlaylistFormTest {
         assertEquals(SourceInput.M3u("id1", "https://h/l.m3u", listOf("https://h/e.xml")), m3u)
         assertNull(PlaylistForm.Stalker("S", "http://p", "00:1A:79:12:34:56").toSourceInput("id2"))
     }
+
+    @Test fun localFileForm() {
+        val f = PlaylistForm.LocalFile("Mine", "/data/user/0/app/files/playlists/a.m3u")
+        assertNull(f.validate())
+        assertNotNull(PlaylistForm.LocalFile("Mine", "").validate())
+        assertEquals(SourceInput.M3u("id", "file:///data/user/0/app/files/playlists/a.m3u"), f.toSourceInput("id"))
+        assertEquals(false, f.toString().contains("playlists"))
+    }
 }

@@ -202,6 +202,10 @@ class PairingServer(
         val epg = field("epg")
         if (epg.isNotEmpty() && !httpUrl(epg)) return null to "The EPG address must start with http:// or https://."
         val epgOrNull = epg.ifEmpty { null }
+        val rules = field("rules")
+        if (rules.length > MAX_RULES) return null to "The rules file is too large."
+        if (rules.isNotEmpty() && !rules.startsWith("{")) return null to "The rules should be the JSON from the EPG tool."
+        val rulesOrNull = rules.ifEmpty { null }
 
         val source: PairingSource = when (field("type")) {
             "xtream" -> {
@@ -227,7 +231,7 @@ class PairingServer(
             }
             else -> return null to "Choose a playlist type."
         }
-        return PairingSubmission(source, epgOrNull) to ""
+        return PairingSubmission(source, epgOrNull, rulesOrNull) to ""
     }
 
     private fun notFound(s: Socket) = page(s, 404, PairingPages.notFound())
@@ -256,7 +260,8 @@ class PairingServer(
 
     companion object {
         const val TTL_MILLIS = 10 * 60 * 1000L
-        const val MAX_BODY = 16 * 1024
+        const val MAX_BODY = 128 * 1024
+        const val MAX_RULES = 64 * 1024
         const val READ_TIMEOUT_MILLIS = 5_000
         private const val MAX_HEAD = 8 * 1024
         private const val MAX_FIELD = 2048

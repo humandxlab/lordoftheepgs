@@ -5,7 +5,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.io.File
 import java.util.zip.GZIPOutputStream
+import org.tukaani.xz.XZOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,5 +61,30 @@ class UrlConnectionFetcherTest {
         assertEquals(404, e.code)
         assertFalse(e.message!!.contains("secret"))
         assertFailsWith<IOException> { UrlConnectionFetcher().open("ftp://x/y?password=secret") }
+    }
+
+    private fun xz(s: String) = ByteArrayOutputStream().also { o -> XZOutputStream(o, org.tukaani.xz.LZMA2Options(1)).use { it.write(s.toByteArray()) } }.toByteArray()
+
+    private fun tmp(name: String, bytes: ByteArray): File =
+        File.createTempFile("fxtmp", name).also { it.writeBytes(bytes); it.deleteOnExit() }
+
+    @Test
+    fun readsLocalFilesPlainGzipAndXz() {
+        assertEquals("local", UrlConnectionFetcher().open(tmp(".m3u", "local".toByteArray()).toURI().toString()).use { it.readBytes().toString(Charsets.UTF_8) })
+        assertEquals("zipped", UrlConnectionFetcher().open(tmp(".xml.gz", gzip("zipped")).toURI().toString()).use { it.readBytes().toString(Charsets.UTF_8) })
+        assertEquals("xzipped", UrlConnectionFetcher().open(tmp(".xml.xz", xz("xzipped")).toURI().toString()).use { it.readBytes().toString(Charsets.UTF_8) })
+    }
+
+    @Test
+    fun readsXzOverHttp() {
+        val b = xz("remote xz")
+        server.createContext("/g.xz") { ex -> ex.sendResponseHeaders(200, b.size.toLong()); ex.responseBody.use { it.write(b) } }
+        assertEquals("remote xz", read("/g.xz"))
+    }
+
+    @Test
+    fun missingLocalFileErrorHasNoPath() {
+        val e = assertFailsWith<IOException> { UrlConnectionFetcher().open("file:///no/such/secret-dir/list.m3u") }
+        assertFalse(e.message!!.contains("secret-dir"))
     }
 }

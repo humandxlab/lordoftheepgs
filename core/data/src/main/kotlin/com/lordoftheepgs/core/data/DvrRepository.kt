@@ -46,6 +46,7 @@ class DvrRepository(private val db: GuideDatabase) {
             startEarlyMinutes = v.get(KEY_EARLY)?.toIntOrNull() ?: d.startEarlyMinutes,
             stopLateMinutes = v.get(KEY_LATE)?.toIntOrNull() ?: d.stopLateMinutes,
             maxConcurrent = v.get(KEY_MAX)?.toIntOrNull() ?: d.maxConcurrent,
+            storageRoot = v.get(KEY_ROOT),
         ).sanitised()
     }
 
@@ -54,6 +55,7 @@ class DvrRepository(private val db: GuideDatabase) {
         db.viewer().put(ViewerStateEntity(KEY_EARLY, s.startEarlyMinutes.toString()))
         db.viewer().put(ViewerStateEntity(KEY_LATE, s.stopLateMinutes.toString()))
         db.viewer().put(ViewerStateEntity(KEY_MAX, s.maxConcurrent.toString()))
+        db.viewer().put(ViewerStateEntity(KEY_ROOT, s.storageRoot.orEmpty())) // blank = default storage
     }
 
     // --- Observing ---
@@ -325,5 +327,6 @@ class DvrRepository(private val db: GuideDatabase) {
         private const val KEY_EARLY = "dvr_start_early_min"
         private const val KEY_LATE = "dvr_stop_late_min"
         private const val KEY_MAX = "dvr_max_concurrent"
+        private const val KEY_ROOT = "dvr_storage_root"
     }
 }

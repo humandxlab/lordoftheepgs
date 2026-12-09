@@ -96,7 +96,7 @@ class RecordingService : Service() {
             repo.markFinished(id, RecordingStatus.Failed, RecordError.NO_STREAM, 0)
             return
         }
-        val file = targetFile(rec)
+        val file = targetFile(rec, settings.storageRoot)
         repo.markStarted(id, file.path)
         titles[id] = rec.title
         refreshNotification()
@@ -122,9 +122,9 @@ class RecordingService : Service() {
         }
     }
 
-    private fun targetFile(rec: Recording): File {
+    private fun targetFile(rec: Recording, storageRoot: String?): File {
         rec.filePath?.let { path -> File(path).takeIf { it.parentFile?.exists() == true }?.let { return it } }
-        val dir = DvrStorage.recordingsDir(this)
+        val dir = DvrStorage.resolve(this, storageRoot).dir
         val name = RecordingNames.fileName(rec.title, rec.channelName, rec.start, ZoneId.systemDefault(), "ts")
         return File(dir, RecordingNames.unique(name) { File(dir, it).exists() })
     }

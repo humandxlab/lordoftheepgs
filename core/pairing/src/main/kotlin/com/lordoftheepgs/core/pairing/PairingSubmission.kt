@@ -15,4 +15,9 @@ sealed interface PairingSource {
 }
 
 /** What the phone sent. toString never prints credentials. */
-data class PairingSubmission(val source: PairingSource, val epgUrl: String?)
+data class PairingSubmission(
+    val source: PairingSource,
+    val epgUrl: String?,
+    /** Optional rules file from the web tool, as typed or pasted on the phone. Not validated here. */
+    val rulesJson: String? = null,
+)

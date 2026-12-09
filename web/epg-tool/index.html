@@ -106,7 +106,7 @@ textarea{width:100%;min-height:120px;background:var(--bg);color:var(--text);bord
 
 <section aria-labelledby="h-dl" id="dlSec" class="hidden">
 <h2 id="h-dl">4. Download</h2>
-<p>The cleaned guide uses your ticked matches, cleaned names, and drops overlapping programmes (the earlier one stays).</p>
+<p>The cleaned guide uses your ticked matches, cleaned names, and drops overlapping programmes (the earlier one stays). "Download rules for the app" gives a file the app's phone setup page accepts, so the same name cleaning applies on the TV.</p>
 <div id="dlLinks"></div>
 <h3>Rules file</h3>
 <textarea id="rulesBox" readonly aria-label="Rules JSON"></textarea>
@@ -440,8 +440,11 @@ function buildDownloads(drops){
   const rules={format:'lotepg-rules',v:1,overrides,cleanNames:true};
   const json=JSON.stringify(rules,null,2);
   const jBlob=new Blob([json],{type:'application/json'});
-  const ux=URL.createObjectURL(xmlBlob),uj=URL.createObjectURL(jBlob);urls.push(ux,uj);
-  $('dlLinks').innerHTML='<a class="btn" id="dlXml" href="'+ux+'" download="guide-cleaned.xml">Download cleaned guide (.xml)</a><a class="btn secondary" id="dlJson" href="'+uj+'" download="lotepg-rules.json">Download rules (.json)</a><p class="muted">'+accepted.size+' match'+(accepted.size===1?'':'es')+' applied, '+drops.size.toLocaleString()+' overlapping programme'+(drops.size===1?'':'s')+' dropped.</p>';
+  // Same shapes as RuleCodec.kt in the app: one clean_names rule matching the name cleaning above.
+  const appRules={format:'lordoftheepgs-rules',version:1,rules:[{v:1,type:'clean_names',stripPrefixes:true,stripQualityTags:true}]};
+  const aBlob=new Blob([JSON.stringify(appRules,null,2)],{type:'application/json'});
+  const ux=URL.createObjectURL(xmlBlob),uj=URL.createObjectURL(jBlob),ua=URL.createObjectURL(aBlob);urls.push(ux,uj,ua);
+  $('dlLinks').innerHTML='<a class="btn" id="dlXml" href="'+ux+'" download="guide-cleaned.xml">Download cleaned guide (.xml)</a><a class="btn secondary" id="dlJson" href="'+uj+'" download="lotepg-rules.json">Download rules (.json)</a><a class="btn secondary" id="dlApp" href="'+ua+'" download="lordoftheepgs-rules.json">Download rules for the app</a><p class="muted">'+accepted.size+' match'+(accepted.size===1?'':'es')+' applied, '+drops.size.toLocaleString()+' overlapping programme'+(drops.size===1?'':'s')+' dropped.</p>';
   $('rulesBox').value=json;
   $('dlSec').classList.remove('hidden');
 }
