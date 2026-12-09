@@ -1,11 +1,22 @@
 package com.lordoftheepgs.tv
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lordoftheepgs.core.data.DataGraph
 import com.lordoftheepgs.core.data.GuideSnapshot
-import com.lordoftheepgs.core.data.GuideStore
+import com.lordoftheepgs.core.data.SourceDraft
+import com.lordoftheepgs.core.data.SourceSummary
+import com.lordoftheepgs.core.data.SyncScheduler
+import com.lordoftheepgs.core.data.VerifyResult
+import com.lordoftheepgs.core.ingest.CatchupResult
+import com.lordoftheepgs.core.ingest.SettingsCodec
+import com.lordoftheepgs.core.ingest.SourceSetup
+import com.lordoftheepgs.core.ingest.VodCatalog
 import com.lordoftheepgs.core.model.Airing
+import com.lordoftheepgs.core.model.AppSettings
 import com.lordoftheepgs.core.model.Browse
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelFilter
@@ -13,7 +24,12 @@ import com.lordoftheepgs.core.model.ChannelId
 import com.lordoftheepgs.core.model.ChannelNavigator
 import com.lordoftheepgs.core.model.NumberEntry
 import com.lordoftheepgs.core.model.ProgrammeDetails
+import com.lordoftheepgs.core.model.SleepTimer
 import com.lordoftheepgs.core.testing.Fixtures
+import com.lordoftheepgs.feature.dvr.DvrActions
+import com.lordoftheepgs.feature.dvr.DvrBoot
+import com.lordoftheepgs.feature.onboarding.PlaylistForm
+import com.lordoftheepgs.feature.player.MultiviewController
 import com.lordoftheepgs.feature.player.PlayerEngine
 import com.lordoftheepgs.feature.player.TuneState
 import kotlinx.coroutines.CoroutineScope
@@ -22,45 +38,83 @@ import java.time.Instant
 import java.time.ZoneId
 
 sealed interface Screen {
+    data object FirstRun : Screen
     data object Guide : Screen
     data object NowNext : Screen
     data object Search : Screen
     data object Player : Screen
     data class Details(val details: ProgrammeDetails) : Screen
+    data class Record(val details: ProgrammeDetails) : Screen
+    data object AddPlaylist : Screen
+    data object PhoneSetup : Screen
+    data object Settings : Screen
+    data object Rules : Screen
+    data object Wizard : Screen
+    data object Vod : Screen
+    data class Movie(val sourceId: String, val movie: com.lordoftheepgs.core.ingest.VodStream) : Screen
+    data class SeriesDetails(val sourceId: String, val series: com.lordoftheepgs.core.ingest.Series) : Screen
+    data object Recordings : Screen
+    data object Reminders : Screen
+    data object Multiview : Screen
+    data class Pin(val then: () -> Unit) : Screen
 }
 
 /** Screen state and actions for the whole app. Browsing never tunes; only Select and channel keys do. */
-class AppState(val store: GuideStore, private val scope: CoroutineScope) {
+class AppState(
+    private val context: Context,
+    val graph: DataGraph,
+    private val scope: CoroutineScope,
+    private val prefs: SharedPreferences,
+) {
+    val store = graph.guideStore
     var screen: Screen by mutableStateOf(Screen.Guide)
+    private var backStack = ArrayDeque<Screen>()
     var filter: ChannelFilter by mutableStateOf(ChannelFilter.All)
     var snapshot: GuideSnapshot? by mutableStateOf(null)
+    var playlists: List<SourceSummary> by mutableStateOf(emptyList())
     var tune: TuneState by mutableStateOf(TuneState.Idle)
     var bannerUntil: Long by mutableStateOf(0L)
     var now: Instant by mutableStateOf(Instant.now())
+    var toast: String? by mutableStateOf(null)
+    var busy: String? by mutableStateOf(null)
+    var addError: String? by mutableStateOf(null)
+    var menuOpen: Boolean by mutableStateOf(false)
+    var catchupPlaying: Boolean by mutableStateOf(false)
+    var sleepTimer: SleepTimer? by mutableStateOf(null)
+    /** Multiview slot waiting for a channel pick, if any. */
+    var pickTile: Int? by mutableStateOf(null)
+    /** The URL now playing, for "Open in external player". Never logged. */
+    var currentUrl: String? = null
+        private set
     val numberEntry = NumberEntry()
     var typedDigits: String by mutableStateOf("")
     val zone: ZoneId = ZoneId.systemDefault()
 
+    var settings: AppSettings by mutableStateOf(
+        prefs.getString(KEY_SETTINGS, null)?.let(SettingsCodec::decode) ?: AppSettings(),
+    )
+        private set
+
+    // VOD
+    var vodSourceId: String? by mutableStateOf(null)
+    var vodCatalog: VodCatalog? by mutableStateOf(null)
+    var vodEpisodes = HashMap<Long, com.lordoftheepgs.core.ingest.EpisodeRef>()
+
     private var engine: PlayerEngine? = null
-    private var sampleArbiterChannel: ChannelId? by mutableStateOf(Fixtures.harbourNews.id)
-
-    fun attach(engine: PlayerEngine) { this.engine = engine }
-
-    val exoPlayer get() = engine?.player
+    var multiview: MultiviewController? = null
+        private set
+    private var sampleChannel: ChannelId? by mutableStateOf(Fixtures.harbourNews.id)
     private var restored = false
+    private var lastPlanKey: Int = 0
 
-    /** Called with each new snapshot; tunes the last watched channel once, the first time real channels arrive. */
-    fun onSnapshot(s: GuideSnapshot) {
-        snapshot = s
-        if (restored || s.channels.isEmpty()) return
-        restored = true
-        scope.launch {
-            val id = store.lastChannel() ?: return@launch
-            channel(id)?.let { tune(it, 0L, record = false) }
-        }
+    fun attach(engine: PlayerEngine, multiview: MultiviewController) {
+        this.engine = engine
+        this.multiview = multiview
     }
 
-    /** True until the first playlist is added: the sample lineup and its fixed clock are shown. */
+    val exoPlayer get() = engine?.player
+
+    /** True until the first playlist has channels: the sample lineup and its fixed clock are shown. */
     val sample: Boolean get() = snapshot?.channels.isNullOrEmpty()
 
     val channels: List<Channel> get() = if (sample) Fixtures.lineup else snapshot!!.channels
@@ -70,38 +124,192 @@ class AppState(val store: GuideStore, private val scope: CoroutineScope) {
     val clock: Instant get() = if (sample) Fixtures.now else now
     val displayZone: ZoneId get() = if (sample) Fixtures.toronto else zone
 
-    val visibleChannels: List<Channel> get() = Browse.apply(filter, channels, favorites, recents)
+    val visibleChannels: List<Channel>
+        get() = Browse.apply(filter, channels, favorites, recents).filterNot { settings.hideAdultContent && isAdult(it) }
 
-    val playing: ChannelId? get() = if (sample) sampleArbiterChannel else engine?.arbiter?.playing
+    val playing: ChannelId? get() = if (sample) sampleChannel else engine?.arbiter?.playing
+
+    // ---- navigation ----
+
+    fun go(to: Screen) {
+        if (to == screen) return
+        if (screen !is Screen.Pin) backStack.addLast(screen)
+        if (backStack.size > 20) backStack.removeFirst()
+        screen = to
+    }
+
+    /** Returns false when there's nowhere to go back to. */
+    fun back(): Boolean {
+        menuOpen = false
+        val prev = backStack.removeLastOrNull() ?: return if (screen != Screen.Guide && screen != Screen.FirstRun) {
+            screen = Screen.Guide; true
+        } else false
+        screen = prev
+        return true
+    }
+
+    fun home() { backStack.clear(); screen = Screen.Guide }
+
+    // ---- data ----
+
+    fun onSnapshot(s: GuideSnapshot) {
+        snapshot = s
+        if (s.channels.isNotEmpty() && screen == Screen.FirstRun) screen = Screen.Guide
+        // Re-plan recordings and reminders when the guide changes.
+        val key = s.schedules.values.sumOf { it.size } * 31 + s.channels.size
+        if (key != lastPlanKey && s.channels.isNotEmpty()) { lastPlanKey = key; DvrBoot.reschedule(context) }
+        if (restored || s.channels.isEmpty()) return
+        restored = true
+        scope.launch {
+            val id = store.lastChannel() ?: return@launch
+            if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel) {
+                channel(id)?.let { tune(it, 0L, record = false); screen = Screen.Player }
+            }
+        }
+    }
+
+    fun onPlaylists(list: List<SourceSummary>) {
+        playlists = list
+        if (list.isEmpty() && !prefs.getBoolean(KEY_SAMPLE_OK, false) && screen == Screen.Guide) screen = Screen.FirstRun
+    }
+
+    fun lookAround() { prefs.edit().putBoolean(KEY_SAMPLE_OK, true).apply(); home() }
+
+    fun updateSettings(s: AppSettings) {
+        val refreshChanged = s.refreshIntervalHours != settings.refreshIntervalHours
+        settings = s
+        prefs.edit().putString(KEY_SETTINGS, SettingsCodec.encode(s)).apply()
+        if (refreshChanged) SyncScheduler.schedule(context, interval = java.time.Duration.ofHours(s.refreshIntervalHours.toLong()))
+    }
+
+    fun say(message: String) { toast = message }
+
+    // ---- playlists ----
+
+    fun addPlaylist(form: PlaylistForm) {
+        val draft = when (form) {
+            is PlaylistForm.Xtream -> SourceDraft(SourceSetup.KIND_XTREAM, form.name, form.serverUrl.trim(), form.username.trim(), form.password)
+            is PlaylistForm.M3u -> SourceDraft(SourceSetup.KIND_M3U, form.name, form.playlistUrl.trim(), epgUrls = listOfNotNull(form.epgUrl.trim().ifEmpty { null }))
+            is PlaylistForm.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, form.name, form.portalUrl.trim(), secret = form.mac.trim().uppercase())
+        }
+        addDraft(draft)
+    }
+
+    fun addDraft(draft: SourceDraft) {
+        addError = null
+        busy = "Checking your login…"
+        scope.launch {
+            try {
+                when (graph.sourceRepository.verify(draft)) {
+                    VerifyResult.Ok -> {
+                        val id = graph.sourceRepository.add(draft)
+                        busy = "Loading channels and TV Guide…"
+                        graph.syncRunner.syncSource(id)
+                        SyncScheduler.schedule(context, interval = java.time.Duration.ofHours(settings.refreshIntervalHours.toLong()))
+                        busy = null
+                        home()
+                        say("Playlist added")
+                    }
+                    VerifyResult.LoginRejected -> { busy = null; addError = "The provider rejected this login. Check the username and password." }
+                    VerifyResult.Unreachable -> { busy = null; addError = "Couldn't reach that server. Check the address and your connection." }
+                    VerifyResult.Invalid -> { busy = null; addError = "Some details look wrong. Check the address." }
+                }
+            } catch (e: Exception) {
+                busy = null
+                addError = "Couldn't add the playlist (${e.javaClass.simpleName})."
+            }
+        }
+    }
+
+    fun updateEpg(sourceId: String?) {
+        busy = "Updating EPG…"
+        scope.launch {
+            runCatching { if (sourceId == null) graph.syncRunner.syncAll() else graph.syncRunner.syncSource(sourceId) }
+            busy = null
+            say("EPG updated")
+        }
+    }
+
+    fun removePlaylist(id: String) {
+        scope.launch { graph.sourceRepository.remove(id); say("Playlist removed") }
+    }
+
+    // ---- playback ----
 
     fun onTuneState(state: TuneState) { tune = state }
 
     fun showBanner(nowMillis: Long) { bannerUntil = nowMillis + 4_000 }
 
+    private fun locked(channel: Channel): Boolean =
+        settings.parentalLock != null && channel.groups.any { it in settings.lockedGroups || (settings.hideAdultContent && isAdult(channel)) }
+
+    private var unlockedUntil = 0L
+
+    /** Asks for the PIN first when the channel is in a locked group. */
+    fun guarded(channel: Channel, action: () -> Unit) {
+        if (locked(channel) && System.currentTimeMillis() > unlockedUntil) go(Screen.Pin { unlockedUntil = System.currentTimeMillis() + 4 * 3_600_000L; action() })
+        else action()
+    }
+
+    fun checkPin(pin: String): Boolean = settings.parentalLock?.verify(pin) ?: true
+
     /** Tunes a channel. In sample mode there's no stream, so it only moves the "playing" marker. */
     fun tune(channel: Channel, nowMillis: Long, record: Boolean = true) {
         showBanner(nowMillis)
+        catchupPlaying = false
         if (sample) {
             if (channel.id in Fixtures.failingChannels) {
-                tune = TuneState.Failed(channel.id, "Sample channel set to fail", sampleArbiterChannel)
+                tune = TuneState.Failed(channel.id, "Sample channel set to fail", sampleChannel)
             } else {
-                sampleArbiterChannel = channel.id
+                sampleChannel = channel.id
                 tune = TuneState.Playing(channel.id)
             }
             return
         }
         val url = snapshot?.streamUrls?.get(channel.id) ?: return
-        engine?.tune(channel.id, url)
-        if (record) scope.launch { store.watched(channel.id, Instant.now()) }
+        scope.launch {
+            val playable = try {
+                graph.playUrlResolver.resolvePlayUrl(sourceOf(channel.id), url)
+            } catch (e: Exception) {
+                tune = TuneState.Failed(channel.id, "Couldn't get a link for this channel", playing); return@launch
+            }
+            currentUrl = playable
+            engine?.tune(channel.id, playable)
+            if (record) store.watched(channel.id, Instant.now())
+        }
     }
 
-    fun channelUp(nowMillis: Long) = ChannelNavigator(visibleChannels).next(playing)?.let { tune(it, nowMillis) }
-    fun channelDown(nowMillis: Long) = ChannelNavigator(visibleChannels).previous(playing)?.let { tune(it, nowMillis) }
+    fun watch(channel: Channel, nowMillis: Long) = guarded(channel) {
+        tune(channel, nowMillis)
+        if (!sample) go(Screen.Player)
+    }
+
+    fun playCatchup(details: ProgrammeDetails, fromStart: Boolean) = guarded(details.channel) {
+        if (sample) { say("Catch-up plays once you add a playlist"); return@guarded }
+        scope.launch {
+            when (val r = graph.playUrlResolver.catchupUrl(details.channel, details.airing, Instant.now())) {
+                is CatchupResult.Unsupported -> say(r.reason)
+                is CatchupResult.Url -> {
+                    currentUrl = r.url
+                    engine?.playCatchup(details.channel.id, r.url, 0, details.airing)
+                    catchupPlaying = true
+                    go(Screen.Player)
+                }
+            }
+        }
+    }
+
+    fun channelUp(nowMillis: Long) = ChannelNavigator(visibleChannels).next(playing)?.let { c -> guarded(c) { tune(c, nowMillis) } }
+    fun channelDown(nowMillis: Long) = ChannelNavigator(visibleChannels).previous(playing)?.let { c -> guarded(c) { tune(c, nowMillis) } }
 
     fun lastChannel(nowMillis: Long) {
         if (sample) return
         if (engine?.last() == true) showBanner(nowMillis)
     }
+
+    fun togglePauseLive() { engine?.togglePauseLive() }
+    fun goLive() { engine?.goLive() }
+    fun canPauseLive() = engine?.canPauseLive == true
 
     fun digit(d: Char, nowMillis: Long) {
         val number = numberEntry.type(d, nowMillis)
@@ -114,14 +322,116 @@ class AppState(val store: GuideStore, private val scope: CoroutineScope) {
         typedDigits = numberEntry.digits
     }
 
-    fun toggleFavorite(id: ChannelId, isFavorite: Boolean) {
-        scope.launch { store.toggleFavorite(id, isFavorite) }
+    fun commitNumber(nowMillis: Long) {
+        numberEntry.commit()?.let { goToNumber(it, nowMillis) }
+        typedDigits = ""
     }
 
     private fun goToNumber(number: String, nowMillis: Long) {
         typedDigits = ""
-        ChannelNavigator(channels).byNumber(number)?.let { tune(it, nowMillis) }
+        ChannelNavigator(channels).byNumber(number)?.let { c -> guarded(c) { tune(c, nowMillis); if (!sample && screen != Screen.Player) go(Screen.Player) } }
+    }
+
+    fun toggleFavorite(id: ChannelId, isFavorite: Boolean) {
+        if (sample) return
+        scope.launch { store.toggleFavorite(id, isFavorite) }
+    }
+
+    // ---- sleep timer ----
+
+    fun startSleepTimer(minutes: Int) {
+        sleepTimer = if (minutes <= 0) null else SleepTimer(minutes, System.currentTimeMillis())
+        say(if (minutes <= 0) "Sleep timer off" else "Sleep timer: $minutes min")
+    }
+
+    fun extendSleep() { sleepTimer = sleepTimer?.extend(30) }
+
+    /** Called every tick; pauses playback when the timer runs out. */
+    fun tickSleep(nowMs: Long) {
+        val t = sleepTimer ?: return
+        if (t.expired(nowMs)) { sleepTimer = null; engine?.player?.pause(); home() }
+    }
+
+    // ---- recording and reminders ----
+
+    fun recordOnce(airing: Airing) = scope.launch { DvrActions.recordOnce(context, airing); say("Recording scheduled") }
+    fun recordSeries(airing: Airing) = scope.launch { DvrActions.recordSeries(context, airing); say("Series recording set") }
+    fun remind(details: ProgrammeDetails) = scope.launch {
+        DvrActions.addReminder(context, details.airing, details.channel.name); say("We'll remind you when it starts")
+    }
+    fun launchDvr(block: suspend (Context) -> Unit) = scope.launch { block(context) }
+
+    // ---- VOD ----
+
+    fun openVod() {
+        go(Screen.Vod)
+        scope.launch {
+            val source = graph.vodRepository.xtreamSources().firstOrNull()
+            if (source == null) { say("Movies and Series need an Xtream Codes playlist"); return@launch }
+            vodSourceId = source.id
+            busy = "Loading Movies and Series…"
+            vodCatalog = runCatching { graph.vodRepository.catalog(source.id) }.getOrNull()
+            busy = null
+            if (vodCatalog == null) say("Couldn't load Movies and Series")
+        }
+    }
+
+    fun playMovie(sourceId: String, movie: com.lordoftheepgs.core.ingest.VodStream, fromMs: Long) = scope.launch {
+        val url = runCatching { graph.vodRepository.movieUrl(sourceId, movie) }.getOrNull() ?: return@launch say("Couldn't open this movie")
+        startVod(com.lordoftheepgs.core.ingest.VodBrowser.movieContentId(movie.streamId), movie.name, sourceId, url, fromMs)
+    }
+
+    fun playEpisode(sourceId: String, series: com.lordoftheepgs.core.ingest.Series, ep: com.lordoftheepgs.core.ingest.Episode, fromMs: Long) = scope.launch {
+        vodEpisodes[ep.id] = com.lordoftheepgs.core.ingest.EpisodeRef(series, ep)
+        val url = runCatching { graph.vodRepository.episodeUrl(sourceId, ep) }.getOrNull() ?: return@launch say("Couldn't open this episode")
+        startVod(com.lordoftheepgs.core.ingest.VodBrowser.episodeContentId(ep.id), "${series.name} S${ep.season} E${ep.number}", sourceId, url, fromMs)
+    }
+
+    var vodNowPlaying: Triple<String, String, String>? = null // contentId, title, sourceId
+        private set
+
+    private fun startVod(contentId: String, title: String, sourceId: String, url: String, fromMs: Long) {
+        val p = engine ?: return
+        vodNowPlaying = Triple(contentId, title, sourceId)
+        currentUrl = url
+        p.playCatchup(ChannelId("vod:$contentId"), url, fromMs, null)
+        catchupPlaying = true
+        go(Screen.Player)
+    }
+
+    /** Saves VOD progress; called periodically while playing and when leaving the player. */
+    fun saveVodProgress() {
+        val (id, title, source) = vodNowPlaying ?: return
+        val p = engine?.player ?: return
+        val pos = p.currentPosition
+        val dur = p.duration.takeIf { it > 0 } ?: return
+        scope.launch { graph.vodRepository.saveProgress(id, pos, dur, title, source) }
+    }
+
+    fun leavePlayer() {
+        saveVodProgress()
+        if (vodNowPlaying != null) { vodNowPlaying = null; catchupPlaying = false; engine?.player?.stop() }
+    }
+
+    fun playRecording(rec: com.lordoftheepgs.core.model.Recording) {
+        val path = rec.filePath ?: return say("This recording has no file yet")
+        val f = java.io.File(path)
+        if (!f.exists()) return say("The recording file is missing")
+        val url = android.net.Uri.fromFile(f).toString()
+        currentUrl = url
+        engine?.playCatchup(ChannelId("rec:${rec.id}"), url, 0, null)
+        catchupPlaying = true
+        go(Screen.Player)
     }
 
     fun channel(id: ChannelId?): Channel? = channels.firstOrNull { it.id == id }
+
+    companion object {
+        const val KEY_SETTINGS = "app_settings"
+        const val KEY_SAMPLE_OK = "sample_ok"
+        private val adultPattern = Regex("""(?i)\b(adult|xxx|18\+|porn)""")
+        fun isAdult(c: Channel) = c.groups.any { adultPattern.containsMatchIn(it) }
+        fun sourceOf(id: ChannelId) = id.value.substringBefore(':')
+
+    }
 }

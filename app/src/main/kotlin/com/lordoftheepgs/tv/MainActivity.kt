@@ -1,44 +1,143 @@
 package com.lordoftheepgs.tv
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.lordoftheepgs.core.data.GuideDatabase
-import com.lordoftheepgs.core.data.GuideStore
+import com.lordoftheepgs.core.data.BackupManager
+import com.lordoftheepgs.core.data.DataGraph
 import com.lordoftheepgs.core.designsystem.LotEpgTheme
+import com.lordoftheepgs.core.ingest.SettingsCodec
+import com.lordoftheepgs.core.model.ChannelId
+import com.lordoftheepgs.core.model.Recording
+import com.lordoftheepgs.feature.dvr.RecordingScheduler
+import com.lordoftheepgs.feature.player.ExternalPlayer
+import com.lordoftheepgs.feature.player.FrameRateMatcher
+import com.lordoftheepgs.feature.player.MultiviewController
+import com.lordoftheepgs.feature.player.PipHelper
 import com.lordoftheepgs.feature.player.PlayerEngine
 import com.lordoftheepgs.feature.player.TuneState
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), ActivityActions {
     private var engine: PlayerEngine? = null
+    private var multiview: MultiviewController? = null
     private val scope = MainScope()
+    private lateinit var app: AppState
+    private lateinit var graph: DataGraph
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = GuideStore(GuideDatabase.create(this))
-        val app = AppState(store, scope)
-        val player = PlayerEngine(this) { state: TuneState -> app.onTuneState(state) }
+        graph = DataGraph.get(this)
+        app = AppState(this, graph, scope, getSharedPreferences("lot_settings", MODE_PRIVATE))
+        val player = PlayerEngine(this) { state: TuneState ->
+            app.onTuneState(state)
+            if (state is TuneState.Playing && app.settings.autoFrameRate) engine?.let { FrameRateMatcher.apply(this, it.player) }
+        }
         engine = player
-        app.attach(player)
-        setContent { LotEpgTheme { LotEpgApp(app) } }
+        multiview = MultiviewController(this)
+        app.attach(player, multiview!!)
+        setContent { LotEpgTheme { LotEpgApp(app, this) } }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** A reminder notification opens the app on its channel. */
+    private fun handleIntent(intent: Intent?) {
+        val id = intent?.getStringExtra("tune_channel_id") ?: return
+        scope.launch {
+            kotlinx.coroutines.delay(800)
+            app.channel(ChannelId(id))?.let { app.watch(it, android.os.SystemClock.uptimeMillis()) }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (app.screen == Screen.Player && engine?.player?.isPlaying == true) PipHelper.enter(this)
     }
 
     override fun onStop() {
         super.onStop()
-        engine?.player?.pause()
+        if (!(Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode)) {
+            app.saveVodProgress()
+            engine?.player?.pause()
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        engine?.player?.play()
+        if (app.screen == Screen.Player) engine?.player?.play()
     }
 
     override fun onDestroy() {
         scope.cancel()
+        multiview?.release()
         engine?.release()
         engine = null
         super.onDestroy()
     }
+
+    // ---- ActivityActions ----
+
+    override fun enterPip() {
+        if (!PipHelper.enter(this)) app.say("Picture-in-picture isn't available on this device")
+    }
+
+    override fun openExternal() {
+        val url = app.currentUrl ?: return app.say("Nothing is playing")
+        val title = app.channel(app.playing)?.name ?: "Video"
+        engine?.player?.pause()
+        if (!ExternalPlayer.open(this, url, title, app.settings.externalPlayerPackage)) app.say("No video player app found")
+    }
+
+    override fun playFile(recording: Recording) = app.playRecording(recording)
+
+    override fun freeBytes(): Long? = runCatching { (getExternalFilesDir(null) ?: filesDir).usableSpace }.getOrNull()
+
+    override fun backup() {
+        scope.launch {
+            val file = BackupManager.defaultFile(this@MainActivity)
+            val r = runCatching { graph.backupManager.export(file, SettingsCodec.encode(app.settings), includeSecrets = false) }.getOrNull()
+            app.say(r?.let { "Backup saved: ${it.sources} playlist(s), ${it.rules} rule(s), ${it.favorites} favourite(s)" } ?: "Couldn't save the backup")
+        }
+    }
+
+    override fun restore() {
+        scope.launch {
+            val file = BackupManager.defaultFile(this@MainActivity)
+            if (!file.exists()) return@launch app.say("No backup found on this device")
+            val r = runCatching { graph.backupManager.import(file) }.getOrNull() ?: return@launch app.say("Couldn't read the backup")
+            r.settingsJson?.let(SettingsCodec::decode)?.let { app.updateSettings(it) }
+            app.say("Restored ${r.sourcesAdded} playlist(s), ${r.rulesAdded} rule(s), ${r.favoritesAdded} favourite(s)")
+            if (r.sourcesAdded > 0) app.updateEpg(null)
+        }
+    }
+
+    override fun checkForUpdate() {
+        scope.launch {
+            val current = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
+            val info = runCatching { graph.updateChecker.check(current) }.getOrNull()
+            app.say(info?.let { "Version ${it.latestVersion} is available" } ?: "You have the latest version ($current)")
+        }
+    }
+
+    override fun openCrashLog() {
+        val log = graph.crashLog.read()
+        app.say(if (log.isNullOrBlank()) "No problems recorded" else "Last problem: " + log.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(120))
+    }
+
+    @Suppress("unused")
+    private fun exactAlarmsAllowed() = RecordingScheduler.canScheduleExact(this)
 }

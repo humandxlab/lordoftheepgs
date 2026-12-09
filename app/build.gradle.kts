@@ -45,6 +45,13 @@ dependencies {
     implementation(project(":feature:guide"))
     implementation(project(":feature:player"))
     implementation(project(":core:data"))
+    implementation(project(":core:ingest"))
+    implementation(project(":core:pairing"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:wizard"))
+    implementation(project(":feature:vod"))
+    implementation(project(":feature:dvr"))
     // Sample lineup shown until the first playlist is added.
     implementation(project(":core:testing"))
     implementation(libs.kotlinx.coroutines.core)

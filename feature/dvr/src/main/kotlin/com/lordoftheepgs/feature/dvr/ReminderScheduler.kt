@@ -111,7 +111,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 .apply {
                     if (pi != null) {
                         setContentIntent(pi)
-                        setFullScreenIntent(pi, true)
                     }
                     if (Build.VERSION.SDK_INT < 26) setPriority(android.app.Notification.PRIORITY_HIGH)
                 }
