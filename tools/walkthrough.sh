@@ -42,6 +42,45 @@ shot 25-first-run-focus-right 1
 open settings; sleep 2
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
 shot 26-settings-moved 1
+# Live video: a test playlist of public HLS streams with a TV Guide around now. Checks playback,
+# the banner, mini guide, menu, the preview inside the guide, PiP and multiview.
+python3 "$(dirname "$0")/test-guide.py" /tmp/lot-test > /dev/null
+EXT=/sdcard/Android/data/$PKG/files
+adb shell mkdir -p "$EXT"
+adb push /tmp/lot-test/test.m3u "$EXT/test.m3u" > /dev/null
+adb push /tmp/lot-test/test.xml "$EXT/test.xml" > /dev/null
+adb shell am start -n $PKG/.MainActivity --ez test_playlist true > /dev/null
+shot 30-live-loading 4
+sleep 25
+shot 31-live-guide 1
+key KEYCODE_DPAD_CENTER
+shot 32-player 10
+key KEYCODE_INFO
+shot 33-banner 1
+key KEYCODE_DPAD_LEFT
+shot 34-mini-guide 1
+key KEYCODE_BACK
+key KEYCODE_MENU
+shot 35-player-menu 1
+key KEYCODE_BACK
+key KEYCODE_BACK
+shot 36-guide-preview 4
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
+shot 37-guide-preview-moved 2
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
+sleep 6
+key KEYCODE_CHANNEL_UP
+shot 38-channel-up 8
+key KEYCODE_WINDOW
+shot 39-pip 6
+adb shell am start -n $PKG/.MainActivity > /dev/null
+sleep 4
+key KEYCODE_PROG_YELLOW
+shot 40-multiview-pick 3
+key KEYCODE_DPAD_CENTER
+shot 41-multiview 10
+key KEYCODE_BACK KEYCODE_BACK
+adb shell dumpsys activity activities | grep -iE "pinned|mResumedActivity" > "$OUT/activities.txt" || true
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 "Process: $PKG" "$OUT/crash.txt"; exit 1; fi

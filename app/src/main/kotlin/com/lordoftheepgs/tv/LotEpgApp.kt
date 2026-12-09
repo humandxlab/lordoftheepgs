@@ -121,6 +121,13 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { e ->
+                if (e.key == Key.Back) {
+                    // Back acts on release everywhere, so the release can't land on the screen the press
+                    // just opened. The player menu handles its own Back (it has a sub-page).
+                    if (app.screen == Screen.Player && app.menuOpen) return@onPreviewKeyEvent false
+                    if (e.type == KeyEventType.KeyUp && !handleKey(app, actions, e.key, SystemClock.uptimeMillis())) actions.exit()
+                    return@onPreviewKeyEvent true
+                }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val longOk = (e.key == Key.DirectionCenter || e.key == Key.Enter) && e.nativeKeyEvent.repeatCount > 0
                 if (longOk) {
@@ -158,6 +165,14 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             }
             is Screen.Details -> {
                 if (app.playing != null && !app.sample) PlayerLayer(app, actions, chrome = false)
+                else Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            listOf(LotFocus.Glow.copy(alpha = 0.30f), Color.Transparent),
+                            radius = 1400f,
+                        ),
+                    ),
+                )
                 run {
                     val details = s.details
                     ProgrammeDetailsPanel(details, app.displayZone, onAction = { action ->
@@ -361,7 +376,7 @@ private fun TopNav(app: AppState) {
                 )
             } else if (app.sample) {
                 Text(
-                    "Sample channels",
+                    "Sample",
                     Modifier.background(Purple.Focused, LotShape.Pill).padding(horizontal = LotSpace.m, vertical = LotSpace.xs),
                     style = LotType.Caption, color = LotSurface.TextPrimary, maxLines = 1,
                 )
@@ -577,7 +592,13 @@ private fun describeRule(r: com.lordoftheepgs.core.ingest.Rule): String =
 
 @Composable
 private fun VodBody(app: AppState) {
-    val catalog = app.vodCatalog ?: return Text("Movies and Series load from your Xtream Codes playlist.")
+    val catalog = app.vodCatalog ?: return com.lordoftheepgs.core.designsystem.EmptyState(
+        title = "Movies & Series",
+        body = "Movies and series appear here once you add an Xtream Codes playlist.",
+        modifier = Modifier.fillMaxSize(),
+        actionLabel = "Add playlist",
+        onAction = { app.addError = null; app.go(Screen.AddPlaylist) },
+    )
     val sourceId = app.vodSourceId ?: return
     val entries by app.graph.vodRepository.observeContinueWatching().collectAsState(initial = emptyList())
     val cont = remember(entries, catalog) { VodBrowser.continueWatching(entries, catalog.movies, app.vodEpisodes) }

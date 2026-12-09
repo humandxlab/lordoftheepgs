@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
     /** A reminder notification opens the app on its channel. */
     private fun handleIntent(intent: Intent?) {
         intent?.getStringExtra("open_screen")?.let { if (isDebuggable()) openForCheck(it) }
+        if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
         val id = intent?.getStringExtra("tune_channel_id") ?: return
         scope.launch {
             kotlinx.coroutines.delay(800)
@@ -137,6 +138,23 @@ class MainActivity : ComponentActivity(), ActivityActions {
     override fun openCrashLog() {
         val log = graph.crashLog.read()
         app.say(if (log.isNullOrBlank()) "No problems recorded" else "Last problem: " + log.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(120))
+    }
+
+    /**
+     * Debug builds only: adds the M3U and XMLTV files the emulator check pushed into this app's own
+     * external files folder, so live playback, the guide preview, PiP and multiview can be photographed.
+     */
+    private fun addTestPlaylist() {
+        val dir = getExternalFilesDir(null) ?: return
+        val m3u = java.io.File(dir, "test.m3u")
+        val xml = java.io.File(dir, "test.xml")
+        if (!m3u.exists()) return
+        app.addDraft(
+            com.lordoftheepgs.core.data.SourceDraft(
+                com.lordoftheepgs.core.ingest.SourceSetup.KIND_M3U, "Test streams", "file://" + m3u.absolutePath,
+                epgUrls = if (xml.exists()) listOf("file://" + xml.absolutePath) else emptyList(),
+            ),
+        )
     }
 
     private fun isDebuggable() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0

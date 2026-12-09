@@ -314,7 +314,7 @@ private fun PlaylistsPane(
             )
         }
         if (playlists.isNotEmpty()) note("hint", "Press and hold OK on a playlist to update its TV Guide or remove it.")
-        item(key = "wizard") { SettingRow("Setup wizard", null, summary = "Tidy channels and the TV Guide", onClick = onWizard) }
+        item(key = "wizard") { SettingRow("EPG Wizard", null, summary = "Tidy your channels and TV Guide step by step", onClick = onWizard) }
         item(key = "rules") { SettingRow("Rules", null, summary = "How channels are matched and sorted", onClick = onRules) }
     }
     val d = dialog

@@ -107,6 +107,16 @@ fun GuideScreen(
             TimeRuler(window, now, zone, scroll, nowX)
         }
         Box(Modifier.fillMaxSize()) {
+            // The now line sits behind the cells: it shows in the gaps and never cuts programme text.
+            Box(Modifier.padding(start = ChannelColumnWidth).fillMaxSize().clipToBounds()) {
+                Box(
+                    Modifier
+                        .offset { IntOffset(nowX.roundToPx() - scroll.value, 0) }
+                        .width(2.dp)
+                        .fillMaxHeight()
+                        .background(colors.nowLine),
+                )
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRestorer(),
@@ -128,16 +138,11 @@ fun GuideScreen(
                     )
                 }
             }
-            // The now line scrolls with the time axis and stays clear of the channel column.
-            Box(Modifier.padding(start = ChannelColumnWidth).fillMaxSize().clipToBounds()) {
-                Box(
-                    Modifier
-                        .offset { IntOffset(nowX.roundToPx() - scroll.value, 0) }
-                        .width(2.dp)
-                        .fillMaxHeight()
-                        .background(colors.nowLine),
-                )
-            }
+            // Soft fade so the row cut by the bottom safe area reads as "more below".
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Purple.Background))),
+            )
         }
     }
 
@@ -194,7 +199,7 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             var t = window.start
             while (t.isBefore(window.end)) {
                 val x = DpPerMinute * Duration.between(window.start, t).toMinutes().toFloat()
-                if (x < nowX - 60.dp || x > nowX + 24.dp) {
+                if ((x < nowX - 60.dp || x > nowX + 24.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart),
@@ -346,11 +351,15 @@ private fun GuideCellView(
                 when (cell) {
                     is GuideCell.Programme -> {
                         Text(cell.airing.title, style = LotType.BodyStrong, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Narrow cells show the start time only: a half-cut time range reads as broken.
+                        val narrow = width < 170.dp
                         val label = buildString {
                             append(TimeLabels.clock(cell.airing.start, zone))
-                            append(" – ")
-                            append(TimeLabels.clock(cell.airing.end, zone))
-                            if (isCurrent) append(" · Live") else if (isPast && hasCatchup) append(" · Catch-up")
+                            if (!narrow) {
+                                append(" – ")
+                                append(TimeLabels.clock(cell.airing.end, zone))
+                                if (isCurrent) append(" · Live") else if (isPast && hasCatchup) append(" · Catch-up")
+                            }
                         }
                         Text(label, style = LotType.Label, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

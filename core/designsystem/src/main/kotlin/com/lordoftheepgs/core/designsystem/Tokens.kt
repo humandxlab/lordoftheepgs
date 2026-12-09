@@ -65,7 +65,7 @@ object LotSurface {
     val Scrim = Color.Black.copy(alpha = 0.6f)
     val TextPrimary = Purple.TextPrimary
     val TextSecondary = Purple.TextSecondary
-    val TextTertiary = Purple.TextSecondary.copy(alpha = 0.6f)
+    val TextTertiary = Purple.TextSecondary.copy(alpha = 0.8f)
 }
 
 internal val LotTypography = Typography(
