@@ -70,6 +70,7 @@ data class PlaylistRow(
 enum class SettingsCategory(val label: String) {
     Playlists("Playlists"),
     TvGuide("TV Guide"),
+    Appearance("Appearance"),
     Playback("Playback"),
     Channels("Channels"),
     Recordings("Recordings"),
@@ -139,6 +140,7 @@ fun SettingsScreen(
                 when (category) {
                     SettingsCategory.Playlists -> PlaylistsPane(playlists, onAddPlaylist, onEditPlaylist, onUpdateEpg, onRemovePlaylist, onOpenWizard, onOpenRules)
                     SettingsCategory.TvGuide -> GuidePane(settings, onChange, onOpenSports)
+                    SettingsCategory.Appearance -> AppearancePane(settings, onChange)
                     SettingsCategory.Playback -> PlaybackPane(settings, onChange)
                     SettingsCategory.Channels -> ChannelsPane(onOpenChannels)
                     SettingsCategory.Recordings -> RecordingsPane(onRecordingStorage, recordingStorageLabel, onReminders, onOpenFollowed)
@@ -190,10 +192,10 @@ private fun CategoryItem(label: String, selected: Boolean, onFocused: () -> Unit
         modifier = modifier.fillMaxWidth().height(48.dp).onFocusChanged { if (it.hasFocus) onFocused() },
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
+            containerColor = if (selected) LotSurface.Ink.copy(alpha = 0.08f) else Color.Transparent,
             contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
             focusedContainerColor = colors.focusedCell,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -224,10 +226,10 @@ private fun SettingRow(
         modifier = Modifier.fillMaxWidth().height(64.dp),
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.06f),
+            containerColor = LotSurface.Ink.copy(alpha = 0.06f),
             contentColor = LotSurface.TextPrimary,
             focusedContainerColor = colors.focusedCell,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -350,11 +352,12 @@ private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit, onSports:
         item(key = "clock") { ChoiceRow("Time format", s.clockFormat, ClockFormat.entries, { if (it == ClockFormat.Hours12) "12-hour" else "24-hour" }) { onChange(s.copy(clockFormat = it)) } }
         item(key = "hours") { ChoiceRow("Hours visible", s.guideHoursVisible, AppSettings.GUIDE_HOURS_CHOICES, { "$it hours" }) { onChange(s.copy(guideHoursVisible = it)) } }
         item(key = "numbers") { ToggleRow("Show channel numbers", s.showChannelNumbers) { onChange(s.copy(showChannelNumbers = it)) } }
+        item(key = "logos") { ToggleRow("Show channel logos", s.showLogos, summary = "Off shows each channel's initials") { onChange(s.copy(showLogos = it)) } }
         item(key = "logo") {
             ChoiceRow(
                 "Logo style", s.logoStyle, LogoStyle.entries,
-                { when (it) { LogoStyle.Plain -> "Plain"; LogoStyle.LightPlate -> "Light plate"; LogoStyle.Inverted -> "Inverted"; LogoStyle.Auto -> "Auto" } },
-                summary = "How channel logos sit on dark tiles",
+                { when (it) { LogoStyle.Plain -> "Plain"; LogoStyle.LightPlate -> "Light plate"; LogoStyle.Inverted -> "Inverted"; LogoStyle.Auto -> "Auto (fix dark or light logos)" } },
+                summary = "Auto flips black logos on dark themes and white logos on light themes",
             ) { onChange(s.copy(logoStyle = it)) }
         }
         item(key = "view") { ChoiceRow("Guide opens on", s.defaultView, com.lordoftheepgs.core.model.DefaultGuideView.entries, { it.label }) { onChange(s.copy(defaultView = it)) } }
@@ -369,6 +372,37 @@ private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit, onSports:
         item(key = "sports") { SettingRow("Sports", null, summary = "Live and upcoming games, your teams first", onClick = onSports) }
         item(key = "openOn") { ChoiceRow("Open on", s.openOn, OpenOn.entries, { if (it == OpenOn.TvGuide) "TV Guide" else "Last channel" }) { onChange(s.copy(openOn = it)) } }
         item(key = "boot") { ToggleRow("Start on boot", s.startOnBoot) { onChange(s.copy(startOnBoot = it)) } }
+    }
+}
+
+private val BackgroundNames = listOf("Aubergine", "Black", "Graphite", "Navy", "Deep teal", "Plum", "Slate", "Lavender white", "Cloud white", "White")
+private val AccentNames = listOf("Purple", "Orchid", "Teal", "Sky blue", "Pink", "Rose", "Cyan", "Lilac", "Sea green", "Periwinkle")
+
+@Composable
+private fun AppearancePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
+    val themes = com.lordoftheepgs.core.designsystem.Palettes.themes
+    val parts = s.customColors.split(',')
+    val bgs = com.lordoftheepgs.core.designsystem.Palettes.customBackgrounds.map { com.lordoftheepgs.core.designsystem.Palettes.toHex(it) }
+    val accents = com.lordoftheepgs.core.designsystem.Palettes.customAccents.map { com.lordoftheepgs.core.designsystem.Palettes.toHex(it) }
+    val bg = parts.getOrNull(0)?.uppercase()?.takeIf { it in bgs } ?: bgs.first()
+    val ac = parts.getOrNull(1)?.uppercase()?.takeIf { it in accents } ?: accents.first()
+    Pane("Appearance") {
+        item(key = "theme") {
+            ChoiceRow("Colour theme", s.theme, themes.map { it.id }, { id -> themes.firstOrNull { it.id == id }?.label ?: id },
+                summary = "Every theme is checked for readable contrast") { onChange(s.copy(theme = it)) }
+        }
+        item(key = "customBg") {
+            ChoiceRow("Custom background", bg, bgs, { BackgroundNames.getOrElse(bgs.indexOf(it)) { it } }, summary = "Used by the Custom theme") {
+                onChange(s.copy(theme = "custom", customColors = "$it,$ac"))
+            }
+        }
+        item(key = "customAccent") {
+            ChoiceRow("Custom accent", ac, accents, { AccentNames.getOrElse(accents.indexOf(it)) { it } }, summary = "Adjusted automatically so focus and text stay easy to see") {
+                onChange(s.copy(theme = "custom", customColors = "$bg,$it"))
+            }
+        }
+        item(key = "font") { ChoiceRow("Text size", s.fontScale, AppSettings.FONT_SCALE_CHOICES, { "${(it * 100).toInt()}%" }) { onChange(s.copy(fontScale = it)) } }
+        item(key = "logosA") { ToggleRow("Show channel logos", s.showLogos, summary = "Off shows each channel's initials") { onChange(s.copy(showLogos = it)) } }
     }
 }
 

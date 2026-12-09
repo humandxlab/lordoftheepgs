@@ -31,6 +31,9 @@ object SettingsCodec {
         put("clockFormat", s.clockFormat.name)
         put("guideHoursVisible", s.guideHoursVisible)
         put("showChannelNumbers", s.showChannelNumbers)
+        put("showLogos", s.showLogos)
+        put("theme", s.theme)
+        put("customColors", s.customColors)
         put("logoStyle", s.logoStyle.name)
         put("startOnBoot", s.startOnBoot)
         put("openOn", s.openOn.name)
@@ -91,6 +94,9 @@ object SettingsCodec {
             clockFormat = o.str("clockFormat")?.let { enumOrNull<ClockFormat>(it) } ?: d.clockFormat,
             guideHoursVisible = o.int("guideHoursVisible")?.takeIf { it in 1..12 } ?: d.guideHoursVisible,
             showChannelNumbers = o.bool("showChannelNumbers") ?: d.showChannelNumbers,
+            showLogos = o.bool("showLogos") ?: d.showLogos,
+            theme = o.str("theme") ?: d.theme,
+            customColors = o.str("customColors") ?: d.customColors,
             logoStyle = o.str("logoStyle")?.let { enumOrNull<LogoStyle>(it) } ?: d.logoStyle,
             startOnBoot = o.bool("startOnBoot") ?: d.startOnBoot,
             openOn = o.str("openOn")?.let { enumOrNull<OpenOn>(it) } ?: d.openOn,

@@ -100,10 +100,10 @@ private fun PadKey(label: String, description: String, modifier: Modifier = Modi
         modifier = modifier.size(width = 88.dp, height = 72.dp).semantics { contentDescription = description },
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.08f),
+            containerColor = LotSurface.Ink.copy(alpha = 0.08f),
             contentColor = LotSurface.TextPrimary,
             focusedContainerColor = colors.focusedCell,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,

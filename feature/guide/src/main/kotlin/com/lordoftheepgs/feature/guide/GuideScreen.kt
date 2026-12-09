@@ -335,7 +335,7 @@ private fun GuideRow(
             focusedContainerColor = colors.focusedCell,
             disabledContainerColor = colors.channelColumn,
             contentColor = LotSurface.TextPrimary,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -390,18 +390,6 @@ private fun GuideRow(
     }
 }
 
-/** Initials stand in until logo loading arrives. 48x32 so every list shows the same tile. */
-@Composable
-internal fun ChannelLogoTile(channel: Channel) {
-    val initials = channel.name.split(' ').filter { it.isNotBlank() }.take(3).joinToString("") { it.first().uppercase() }
-    Box(
-        Modifier.size(width = 48.dp, height = 32.dp).background(LotSurface.Raised, RoundedCornerShape(6.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(initials, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1)
-    }
-}
-
 @Composable
 private fun GuideCellView(
     startX: Dp,
@@ -450,7 +438,7 @@ private fun GuideCellView(
             containerColor = container,
             focusedContainerColor = colors.focusedCell,
             contentColor = LotSurface.TextPrimary,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,

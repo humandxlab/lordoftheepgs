@@ -66,7 +66,7 @@ fun RemindersScreen(
                 val note = if (r.status == ReminderStatus.NoLongerListed) "No longer in the guide" else null
                 val meta = listOfNotNull(where, formatWhen(r.start), note).joinToString(" · ")
                 Row(
-                    Modifier.fillMaxWidth().height(64.dp).background(Color.White.copy(alpha = 0.06f), LotShape.Card).padding(start = LotSpace.l, end = LotSpace.s),
+                    Modifier.fillMaxWidth().height(64.dp).background(LotSurface.Ink.copy(alpha = 0.06f), LotShape.Card).padding(start = LotSpace.l, end = LotSpace.s),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
                 ) {

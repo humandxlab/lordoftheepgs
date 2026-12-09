@@ -34,6 +34,8 @@ fun FirstRunScreen(
     modifier: Modifier = Modifier,
     /** Shows "Set up from your phone" when given. */
     onPhoneSetup: (() -> Unit)? = null,
+    /** Shows "Watch free channels" in place of the sample channels when given. */
+    onFreeChannels: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
     Box(
@@ -57,7 +59,7 @@ fun FirstRunScreen(
             Text("MatriArch TV", style = LotType.Headline, color = LotFocus.Border)
             Text("Welcome", style = LotType.Display, color = LotSurface.TextPrimary)
             Text(
-                "Add your playlist to get a TV Guide for your channels.",
+                "Add your playlist, or start with free news, movie and music channels.",
                 style = LotType.Body,
                 color = LotSurface.TextSecondary,
                 textAlign = TextAlign.Center,
@@ -69,7 +71,11 @@ fun FirstRunScreen(
             ) {
                 LotButton("Add playlist", onAddPlaylist, Modifier.width(420.dp).focusRequester(focus), primary = true)
                 if (onPhoneSetup != null) LotButton("Set up from your phone", onPhoneSetup, Modifier.width(420.dp))
-                LotButton("Look around with sample channels", onSample, Modifier.width(420.dp))
+                if (onFreeChannels != null) {
+                    LotButton("Watch free channels", onFreeChannels, Modifier.width(420.dp))
+                } else {
+                    LotButton("Look around with sample channels", onSample, Modifier.width(420.dp))
+                }
             }
         }
     }

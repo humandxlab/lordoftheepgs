@@ -84,10 +84,10 @@ internal fun FocusRow(
         modifier = modifier.fillMaxWidth().heightIn(min = 60.dp).let { m -> if (description != null) m.semantics { contentDescription = description } else m },
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f),
+            containerColor = if (selected) LotSurface.Ink.copy(alpha = 0.12f) else LotSurface.Ink.copy(alpha = 0.05f),
             contentColor = LotSurface.TextPrimary,
             focusedContainerColor = LotSurface.Raised,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
@@ -222,7 +222,7 @@ internal fun LabelledField(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus)
-                .background(if (focused) LotSurface.Raised else Color.White.copy(alpha = 0.06f), LotShape.Card)
+                .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), LotShape.Card)
                 .let { if (focused) it.border(LotFocus.BorderWidth, LotFocus.Border, LotShape.Card) else it }
                 .padding(horizontal = LotSpace.l, vertical = LotSpace.m),
             decorationBox = { inner ->

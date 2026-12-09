@@ -62,6 +62,8 @@ data class AppSettings(
     val guideHoursVisible: Int = 3,
     val showChannelNumbers: Boolean = true,
     val logoStyle: LogoStyle = LogoStyle.Auto,
+    /** Channel logos in the guide and lists; off shows the channel's initials instead. */
+    val showLogos: Boolean = true,
     val startOnBoot: Boolean = false,
     val openOn: OpenOn = OpenOn.TvGuide,
     val parentalLock: ParentalLock? = null,
@@ -88,6 +90,10 @@ data class AppSettings(
     val panelOpacity: Float = 0.92f,
     val fontScale: Float = 1.0f,
     val accent: AccentColor = AccentColor.Purple,
+    /** Colour theme id: purple, teal, contrast, blue, light, daylight or custom. */
+    val theme: String = "purple",
+    /** Custom theme colours as "#RRGGBB,#RRGGBB": background, then accent. */
+    val customColors: String = "#0E0A16,#A78BFA",
     val confirmOnExit: Boolean = true,
     val longPressOkAction: RemoteAction = RemoteAction.None,
     /** The view the guide opens on. */

@@ -97,7 +97,113 @@ key KEYCODE_DPAD_CENTER
 shot 41-multiview 10
 key KEYCODE_BACK KEYCODE_BACK
 adb shell dumpsys activity activities | grep -iE "pinned|mResumedActivity" > "$OUT/activities.txt" || true
+
+# ---- Every kind of source, end to end, against a pretend provider on this machine ----
+# Xtream (6,000 channels and a 127 MB two-week guide, the size that crashed phone setup), M3U URL
+# over plain http, a Stalker portal with its own guide, a local file, and phone setup by QR code
+# (a wrong password first, which must reopen the form for the remote, then a working one).
+TOOLS="$(cd "$(dirname "$0")" && pwd)"
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 600 \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -f mpegts /tmp/lot-test/test.ts || echo "ffmpeg missing: streams won't play"
+python3 "$TOOLS/fake-provider.py" 8765 /tmp/lot-test/test.ts 2> "$OUT/fake-provider.log" &
+FAKE=$!
+sleep 3
+P=http://10.0.2.2:8765
+src() { adb shell am start -n $PKG/.MainActivity "$@" > /dev/null; }
+crashed() { adb logcat -d -b crash | grep -q "Process: $PKG"; }
+
+# Phone setup: post the phone form the way a phone browser would.
+open phone_setup
+shot 50-phone-setup 4
+pair_post() {
+  local url; url=$(adb shell run-as $PKG cat files/pairing.txt | tr -d '\r')
+  local port; port=$(echo "$url" | sed -E 's#^http://[^:/]+:([0-9]+)/.*#\1#')
+  local path; path=$(echo "$url" | sed -E 's#^http://[^/]+##')
+  adb forward tcp:18080 tcp:"$port" > /dev/null
+  curl -s -o "$OUT/phone-form.html" "http://127.0.0.1:18080$path"
+  curl -s -o "$OUT/phone-$1.html" -w "phone post $1: %{http_code}\n" "${@:2}" "http://127.0.0.1:18080$path" | tee -a "$OUT/sources.txt"
+}
+pair_post wrong --data-urlencode type=xtream --data-urlencode server=$P --data-urlencode username=tester --data-urlencode password=test-pass-12
+shot 51-phone-wrong-password 10
+crashed && echo "CRASH after phone post (wrong password)" | tee -a "$OUT/sources.txt"
+# The remote fallback: the form is open with the phone's details; fix the password and add.
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN
+shot 52-remote-password-focus 1
+key KEYCODE_DPAD_CENTER
+sleep 1
+adb shell input keyevent KEYCODE_MOVE_END
+adb shell input text 3
+shot 53-remote-typed 1
+key KEYCODE_BACK KEYCODE_DPAD_DOWN
+shot 54-remote-add-focus 1
+key KEYCODE_DPAD_CENTER
+shot 55-xtream-loading 10
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 20; crashed && break; done
+shot 56-xtream-added 1
+crashed && echo "CRASH while adding the big Xtream provider" | tee -a "$OUT/sources.txt"
+
+# Phone setup that works: an M3U link over plain http.
+open phone_setup
+sleep 4
+pair_post m3u --data-urlencode type=m3u --data-urlencode m3u=$P/playlist.m3u
+shot 57-phone-m3u-added 30
+crashed && echo "CRASH after phone post (M3U)" | tee -a "$OUT/sources.txt"
+
+# Stalker portal (its own guide) and a local file, through the Add playlist form's path.
+src --es src_kind stalker --es src_name Portal --es src_url $P/stalker/c/ --es src_mac 00:1A:79:12:34:56
+shot 58-stalker-added 30
+printf '#EXTM3U x-tvg-url="%s/epg.xml"\n' $P > /tmp/lot-test/local.m3u
+for i in 1 2 3 4 5; do printf '#EXTINF:-1 tvg-id="m%s.fake" tvg-chno="%s" group-title="Local file",Local %s\n%s/live/local/local/%s.ts\n' $i $((900+i)) $i $P $i >> /tmp/lot-test/local.m3u; done
+adb shell mkdir -p /sdcard/Android/data/$PKG/files
+adb push /tmp/lot-test/local.m3u /sdcard/Android/data/$PKG/files/local.m3u > /dev/null
+src --es src_kind local --es src_name Local --es src_url local.m3u
+shot 59-local-added 20
+crashed && echo "CRASH after Stalker or local file" | tee -a "$OUT/sources.txt"
+
+# Each kind plays: tune by number (Xtream 1, M3U 500, Stalker 800, local 901).
+open guide; sleep 3
+shot 60-guide-all-sources 1
+for ch in 1 500 800 901; do
+  open guide; sleep 2
+  for d in $(echo $ch | grep -o .); do adb shell input keyevent KEYCODE_$d; done
+  shot "61-play-$ch" 12
+done
+key KEYCODE_BACK
+adb shell run-as $PKG ls -l files files/playlists >> "$OUT/sources.txt" 2>&1
+adb shell run-as $PKG cat files/crash.log > "$OUT/app-crash-log.txt" 2>/dev/null || true
+grep -c "GET /live/" "$OUT/fake-provider.log" | sed 's/^/stream requests: /' >> "$OUT/sources.txt"
+grep -oE "GET /[a-z_./]+" "$OUT/fake-provider.log" | sort | uniq -c >> "$OUT/sources.txt"
+kill $FAKE 2>/dev/null
+
+# ---- Free channels from a clean start: what a new viewer sees ----
+adb logcat -d -b crash > "$OUT/crash-before-free.txt"
+adb shell pm clear $PKG > /dev/null
+adb shell am start -W -n $PKG/.MainActivity > /dev/null
+shot 70-welcome 5
+adb shell am start -n $PKG/.MainActivity --ez free_channels true > /dev/null
+shot 71-free-loading 10
+sleep 80
+shot 72-free-guide 1
+key KEYCODE_DPAD_CENTER
+shot 73-free-preview 12
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+shot 74-free-preview-2 12
+key KEYCODE_DPAD_CENTER
+shot 75-free-player 12
+key KEYCODE_DPAD_CENTER
+shot 76-free-banner 0
+key KEYCODE_BACK KEYCODE_BACK
+for n in 4 9 14 20 25 35; do
+  open guide; sleep 2
+  for d in $(echo $n | grep -o .); do adb shell input keyevent KEYCODE_$d; done
+  shot "77-free-ch$n" 14
+done
+key KEYCODE_BACK
+open guide; sleep 2
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+shot 78-free-guide-scrolled 3
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
+cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true
 if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 "Process: $PKG" "$OUT/crash.txt"; exit 1; fi
 echo "Walkthrough finished without a crash"

@@ -168,7 +168,7 @@ private fun ResultRow(title: String, subtitle: String, onClick: () -> Unit) {
             containerColor = colors.cell,
             focusedContainerColor = colors.focusedCell,
             contentColor = LotSurface.TextPrimary,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,

@@ -299,7 +299,7 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, hint: St
         textStyle = LotType.Body.copy(color = LotSurface.TextPrimary),
         cursorBrush = SolidColor(LotFocus.Border),
         modifier = modifier
-            .background(if (focused) LotSurface.Raised else Color.White.copy(alpha = 0.06f), LotShape.Pill)
+            .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), LotShape.Pill)
             .let { if (focused) it.border(LotFocus.BorderWidth, LotFocus.Border, LotShape.Pill) else it }
             .padding(horizontal = LotSpace.xl, vertical = LotSpace.s + 2.dp),
         decorationBox = { inner ->

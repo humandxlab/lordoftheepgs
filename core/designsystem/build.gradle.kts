@@ -31,4 +31,5 @@ dependencies {
     api(libs.compose.foundation)
     api(libs.compose.ui)
     api(libs.tv.material)
+    testImplementation(libs.junit)
 }

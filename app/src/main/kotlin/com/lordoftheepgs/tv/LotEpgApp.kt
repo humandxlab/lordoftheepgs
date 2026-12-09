@@ -143,7 +143,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     ) {
         if (app.inPip) { PlayerLayer(app, actions, chrome = false); return@Box }
         when (val s = app.screen) {
-            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.addPrefill = null; app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) })
+            Screen.FirstRun -> FirstRunScreen(onAddPlaylist = { app.addPrefill = null; app.go(Screen.AddPlaylist) }, onSample = { app.lookAround() }, onPhoneSetup = { app.go(Screen.PhoneSetup) }, onFreeChannels = { app.addFreeChannels() })
             Screen.AddPlaylist -> AddPlaylistScreen(
                 onSubmit = { app.addPlaylist(it) },
                 onPhoneSetup = { app.go(Screen.PhoneSetup) },
@@ -422,9 +422,9 @@ private fun NavTab(label: String, selected: Boolean, onClick: () -> Unit) {
             containerColor = Color.Transparent,
             contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
             focusedContainerColor = Purple.Primary,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
             pressedContainerColor = Purple.Primary,
-            pressedContentColor = Color.White,
+            pressedContentColor = LotSurface.OnFocused,
         ),
     ) {
         Column(
@@ -808,6 +808,10 @@ private fun PhoneSetup(app: AppState) {
         })
         val code = server.start()
         val url = server.urlFor(host)
+        // Debug builds only: the emulator check reads this to post the phone form itself.
+        if ((app.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            runCatching { java.io.File(app.context.filesDir, "pairing.txt").writeText(url) }
+        }
         info = Triple(url, code, QrEncoder.encode(url))
         try { kotlinx.coroutines.awaitCancellation() } finally { server.stop() }
     }

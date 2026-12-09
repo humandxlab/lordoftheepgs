@@ -56,12 +56,12 @@ fun LotButtonBase(
         glow = ButtonDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
         shape = ButtonDefaults.shape(shape = LotShape.Pill),
         colors = ButtonDefaults.colors(
-            containerColor = if (primary) Purple.Primary else Color.White.copy(alpha = 0.08f),
-            contentColor = Purple.TextPrimary,
-            focusedContainerColor = if (primary) Color(0xFF8B5CF6) else Purple.Focused,
-            focusedContentColor = Color.White,
+            containerColor = if (primary) Purple.Primary else LotSurface.Ink.copy(alpha = 0.08f),
+            contentColor = if (primary) LotSurface.OnPrimary else Purple.TextPrimary,
+            focusedContainerColor = if (primary) LotPalette.current.primaryFocused else Purple.Focused,
+            focusedContentColor = if (primary) LotSurface.OnPrimary else LotSurface.OnFocused,
             pressedContainerColor = Purple.Primary,
-            pressedContentColor = Color.White,
+            pressedContentColor = LotSurface.OnPrimary,
         ),
         border = ButtonDefaults.border(
             border = Border.None,

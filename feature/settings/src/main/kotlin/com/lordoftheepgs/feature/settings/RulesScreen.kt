@@ -55,7 +55,7 @@ fun RulesScreen(
                 itemsIndexed(rules, key = { i, s -> "$i:$s" }) { index, summary ->
                     Row(
                         Modifier.fillMaxWidth().height(64.dp)
-                            .background(Color.White.copy(alpha = 0.06f), LotShape.Card)
+                            .background(LotSurface.Ink.copy(alpha = 0.06f), LotShape.Card)
                             .padding(horizontal = LotSpace.xl),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(LotSpace.l),

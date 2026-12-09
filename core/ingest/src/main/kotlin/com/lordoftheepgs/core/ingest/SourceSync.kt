@@ -74,7 +74,7 @@ class SourceSync(
         freshness: Duration = Duration.ofHours(36),
         options: SourceOptions = SourceOptions(),
     ): SyncOutcome {
-        val (raw, streamUrls, providerGuides, account, m3uCatchups) = when (input) {
+        val (raw, streamUrls, providerGuides, account, m3uCatchups, portalGuide) = when (input) {
             is SourceInput.Xtream -> lineupFromXtream(input)
             is SourceInput.M3u -> lineupFromM3u(input)
             is SourceInput.Stalker -> lineupFromStalker(input)
@@ -88,7 +88,12 @@ class SourceSync(
 
         val at0 = now()
         val collector = AiringCollector(channels, keepFrom = at0.minus(KEEP_BEFORE), keepUntil = at0.plus(KEEP_AHEAD))
-        val guides = (providerGuides + input.extraEpgUrls).distinct().map { url ->
+        // A Stalker portal's own listings go in first; any XMLTV the viewer added fills the gaps.
+        portalGuide.forEach(collector::programme)
+        val portalFetch = if (portalGuide.isEmpty()) emptyList() else {
+            listOf(GuideFetch(PORTAL_GUIDE, XmltvStats(portalGuide.map { it.channelId }.distinct().size, portalGuide.size, 0), null))
+        }
+        val guides = portalFetch + (providerGuides + input.extraEpgUrls).distinct().map { url ->
             try {
                 GuideFetch(url, http.open(url).use { XmltvParser.parse(it, collector) }, null)
             } catch (e: Exception) {
@@ -100,6 +105,9 @@ class SourceSync(
         }
 
         val matches = EpgMatcher.match(channels, collector.xmltvChannels.distinctBy { it.id })
+        // No logo in the playlist: use the guide's icon for that channel, so rows aren't blank.
+        val icons = collector.xmltvChannels.mapNotNull { x -> x.iconUrl?.takeIf { it.isNotBlank() }?.let { x.id.lowercase() to it } }.toMap()
+        val logoFor = { c: Channel -> c.logoUrl?.takeIf { it.isNotBlank() } ?: c.epgChannelId?.let { icons[it.lowercase()] } }
         val publish = if (guides.any { it.stats != null }) {
             val at = now()
             GenerationPublisher.publish(
@@ -117,7 +125,7 @@ class SourceSync(
 
         return SyncOutcome(
             sourceId = input.id,
-            channels = channels.map { SyncedChannel(it, providerNames.getValue(it.id), streamUrls.getValue(it.id), ruled.hidden[it.id], m3uCatchups[it.id]) },
+            channels = channels.map { SyncedChannel(it.copy(logoUrl = logoFor(it)), providerNames.getValue(it.id), streamUrls.getValue(it.id), ruled.hidden[it.id], m3uCatchups[it.id]) },
             ruleChanges = ruled.changes,
             matches = matches,
             guides = guides,
@@ -128,7 +136,7 @@ class SourceSync(
     }
 
     private data class Lineup(val channels: List<Channel>, val streamUrls: Map<ChannelId, String>, val guideUrls: List<String>, val account: XtreamAccountInfo?,
-        val m3uCatchups: Map<ChannelId, M3uCatchup> = emptyMap())
+        val m3uCatchups: Map<ChannelId, M3uCatchup> = emptyMap(), val portalGuide: List<XmltvProgramme> = emptyList())
 
     private fun lineupFromXtream(input: SourceInput.Xtream): Lineup {
         val client = XtreamClient(input.account, http)
@@ -152,9 +160,21 @@ class SourceSync(
         client.getProfile()
         val genres = client.genres()
         val raw = client.channels()
-        val channels = StalkerMapper.toChannels(input.id, raw, genres)
+        // Channels without an XMLTV id still get the portal's own listings, under a portal-only id.
+        val channels = StalkerMapper.toChannels(input.id, raw, genres).zip(raw).map { (c, r) ->
+            if (c.epgChannelId == null) c.copy(epgChannelId = "portal-${r.id}") else c
+        }
+        val epgIdByPortalId = raw.zip(channels).associate { (r, c) -> r.id to c.epgChannelId!! }
+        val portalGuide = try {
+            client.epgInfo().flatMap { (portalId, entries) ->
+                val epgId = epgIdByPortalId[portalId] ?: return@flatMap emptyList()
+                entries.map { XmltvProgramme(epgId, it.start, it.end, it.title, description = it.description) }
+            }
+        } catch (e: Exception) {
+            emptyList() // many portals have no guide call; the viewer can still add an XMLTV link
+        }
         val urls = raw.associate { ChannelId("${input.id}:${it.id}") to StalkerLinks.placeholder(input.id, it.cmd) }
-        return Lineup(channels, urls, emptyList(), null)
+        return Lineup(channels, urls, emptyList(), null, portalGuide = portalGuide)
     }
 
     private fun lineupFromM3u(input: SourceInput.M3u): Lineup {
@@ -167,6 +187,8 @@ class SourceSync(
     }
 
     private companion object {
+        const val PORTAL_GUIDE = "stalker-portal-guide"
+
         /** Catch-up reaches back at most a week on common panels; the guide looks a week ahead. */
         val KEEP_BEFORE: Duration = Duration.ofDays(8)
         val KEEP_AHEAD: Duration = Duration.ofDays(8)

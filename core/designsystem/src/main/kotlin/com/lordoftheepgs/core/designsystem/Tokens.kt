@@ -50,22 +50,27 @@ object LotFocus {
     const val CardScale = 1.08f
     const val ButtonScale = 1.05f
     const val CellScale = 1.03f
-    val Border = Color(0xFFC4A6FF)
+    val Border get() = LotPalette.current.accent
     val BorderWidth = 2.dp
-    val Glow = Color(0xFF7C3AED).copy(alpha = 0.45f)
+    val Glow get() = LotPalette.current.primary.copy(alpha = if (LotPalette.current.isLight) 0.30f else 0.45f)
     val GlowElevation = 12.dp
 }
 
 object LotSurface {
-    val Background = Purple.Background
-    val Surface = Purple.Surface
-    val Raised = Purple.SurfaceRaised
+    val Background get() = Purple.Background
+    val Surface get() = Purple.Surface
+    val Raised get() = Purple.SurfaceRaised
     /** Frosted panel colour for overlays drawn over video or content. */
-    val Glass = Purple.Surface.copy(alpha = 0.88f)
+    val Glass get() = Purple.Surface.copy(alpha = if (LotPalette.current.isLight) 0.94f else 0.88f)
     val Scrim = Color.Black.copy(alpha = 0.6f)
-    val TextPrimary = Purple.TextPrimary
-    val TextSecondary = Purple.TextSecondary
-    val TextTertiary = Purple.TextSecondary.copy(alpha = 0.8f)
+    val TextPrimary get() = Purple.TextPrimary
+    val TextSecondary get() = Purple.TextSecondary
+    val TextTertiary get() = Purple.TextSecondary.copy(alpha = 0.8f)
+    /** Faint fills and dividers: white on dark themes, near-black on light ones. Use with alpha. */
+    val Ink get() = LotPalette.current.ink
+    /** Text and icons on a focused row, cell or button. */
+    val OnFocused get() = LotPalette.current.onFocused
+    val OnPrimary get() = LotPalette.current.onPrimary
 }
 
 internal val LotTypography = Typography(

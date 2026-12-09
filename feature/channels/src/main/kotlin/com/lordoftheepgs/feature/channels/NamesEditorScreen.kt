@@ -54,7 +54,7 @@ fun NamesEditorScreen(
         )
         Text("Preview", style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(top = LotSpace.xs))
         Column(
-            Modifier.fillMaxWidth().weight(1f).background(Color.White.copy(alpha = 0.05f), LotShape.Card).padding(LotSpace.l),
+            Modifier.fillMaxWidth().weight(1f).background(LotSurface.Ink.copy(alpha = 0.05f), LotShape.Card).padding(LotSpace.l),
             verticalArrangement = Arrangement.spacedBy(LotSpace.s),
         ) {
             if (samples.isEmpty()) Text("No channels to preview.", style = LotType.Body, color = LotSurface.TextSecondary)

@@ -169,7 +169,7 @@ fun PlaylistEditScreen(
 @Composable
 private fun Stepper(title: String, summary: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).background(Color.White.copy(alpha = 0.05f), LotShape.Card).padding(horizontal = LotSpace.l, vertical = LotSpace.s),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).background(LotSurface.Ink.copy(alpha = 0.05f), LotShape.Card).padding(horizontal = LotSpace.l, vertical = LotSpace.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
     ) {

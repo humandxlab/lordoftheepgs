@@ -80,7 +80,7 @@ internal fun LabelledField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
-                .background(if (focused) LotSurface.Raised else Color.White.copy(alpha = 0.06f), shape)
+                .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), shape)
                 .border(
                     if (focused) LotFocus.BorderWidth else 0.dp,
                     if (focused) LotFocus.Border else Color.Transparent,
@@ -112,10 +112,10 @@ internal fun BrowserRow(
         modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.06f),
+            containerColor = LotSurface.Ink.copy(alpha = 0.06f),
             contentColor = if (emphasised) LotFocus.Border else LotSurface.TextPrimary,
             focusedContainerColor = colors.focusedCell,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,

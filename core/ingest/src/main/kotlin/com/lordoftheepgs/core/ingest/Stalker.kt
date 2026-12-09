@@ -140,6 +140,16 @@ object StalkerJson {
         StalkerEpgEntry(title, o.str("descr")?.trim()?.ifEmpty { null }, Instant.ofEpochSecond(start), Instant.ofEpochSecond(end))
     }
 
+    /** `itv/get_epg_info`: the whole lineup's listings, as {"data": {"<channel id>": [entries]}}. */
+    fun epgInfo(text: String): Map<String, List<StalkerEpgEntry>> {
+        val root = js(text) as? JsonObject ?: return emptyMap()
+        val data = root["data"] as? JsonObject ?: root
+        return data.mapNotNull { (id, v) ->
+            val entries = shortEpg(JsonObject(mapOf("js" to v)).toString())
+            if (entries.isEmpty()) null else id to entries
+        }.toMap()
+    }
+
     /** Lists arrive bare, or as {"total_items":..,"data":[..]}, or keyed by id. */
     private fun list(e: JsonElement): List<JsonElement> = when (e) {
         is JsonArray -> e
@@ -193,6 +203,10 @@ class StalkerClient(private val account: StalkerAccount, private val http: Heade
 
     /** Resolves a channel's [cmd] into a playable URL. Links are short-lived, so call this at play time. */
     fun createLink(cmd: String): String = StalkerJson.createLink(authed(url("itv", "create_link", "cmd" to cmd)))
+
+    /** The portal's own TV Guide for every channel, [periodHours] ahead. Empty when the portal has none. */
+    fun epgInfo(periodHours: Int = 72): Map<String, List<StalkerEpgEntry>> =
+        StalkerJson.epgInfo(authed(url("itv", "get_epg_info", "period" to "$periodHours")))
 
     fun shortEpg(channelId: String): List<StalkerEpgEntry> =
         StalkerJson.shortEpg(authed(url("itv", "get_short_epg", "ch_id" to channelId)))

@@ -46,7 +46,14 @@ class MainActivity : ComponentActivity(), ActivityActions {
         mediaSession = runCatching { MediaSession.Builder(this, player.player).build() }.getOrNull()
         multiview = MultiviewController(this)
         app.attach(player, multiview!!)
-        setContent { LotEpgTheme(app.settings.accent.name, app.settings.fontScale) { LotEpgApp(app, this) } }
+        setContent {
+            val st = app.settings
+            LotEpgTheme(accent = st.accent.name, fontScale = st.fontScale, theme = st.theme, custom = st.customColors) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.lordoftheepgs.feature.guide.LocalLogoPrefs provides com.lordoftheepgs.feature.guide.LogoPrefs(st.showLogos, st.logoStyle),
+                ) { LotEpgApp(app, this) }
+            }
+        }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -62,6 +69,8 @@ class MainActivity : ComponentActivity(), ActivityActions {
     private fun handleIntent(intent: Intent?) {
         intent?.getStringExtra("open_screen")?.let { if (isDebuggable()) openForCheck(it) }
         if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
+        if (intent?.getStringExtra("src_kind") != null && isDebuggable()) addTestSource(intent)
+        if (intent?.getBooleanExtra("free_channels", false) == true && isDebuggable()) app.addFreeChannels()
         val picked = intent?.data?.takeIf { it.scheme == "lotg" && it.host == "channel" }?.lastPathSegment
         val id = intent?.getStringExtra("tune_channel_id") ?: picked ?: return
         scope.launch {
@@ -181,10 +190,29 @@ class MainActivity : ComponentActivity(), ActivityActions {
         )
     }
 
+    /**
+     * Debug builds only: adds a source through the same path as the Add playlist form, so the
+     * emulator check can prove each kind end to end against its fake provider.
+     */
+    private fun addTestSource(intent: Intent) {
+        val f = com.lordoftheepgs.feature.onboarding.PlaylistForm
+        val name = intent.getStringExtra("src_name") ?: "Test"
+        val url = intent.getStringExtra("src_url").orEmpty()
+        val form = when (intent.getStringExtra("src_kind")) {
+            "xtream" -> f.Xtream(name, url, intent.getStringExtra("src_user").orEmpty(), intent.getStringExtra("src_pass").orEmpty())
+            "stalker" -> f.Stalker(name, url, intent.getStringExtra("src_mac").orEmpty())
+            "local" -> f.LocalFile(name, java.io.File(getExternalFilesDir(null), url).absolutePath)
+            else -> f.M3u(name, url, intent.getStringExtra("src_epg").orEmpty())
+        }
+        app.addPlaylist(form)
+    }
+
     private fun isDebuggable() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     /** Debug builds only: jumps straight to a screen so the emulator check can photograph it. */
     private fun openForCheck(name: String) {
+        if (name == "phone_setup") { app.go(Screen.PhoneSetup); return }
+        if (name == "add_playlist_real") { app.addPrefill = null; app.go(Screen.AddPlaylist); return }
         app.lookAround()
         val sample = com.lordoftheepgs.core.testing.Fixtures
         val details = { airing: com.lordoftheepgs.core.model.Airing ->

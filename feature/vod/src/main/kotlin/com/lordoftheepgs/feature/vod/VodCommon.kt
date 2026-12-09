@@ -144,10 +144,10 @@ internal fun TextPill(label: String, selected: Boolean, onClick: () -> Unit, mod
         modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(LotShape.Pill),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.10f) else Color.Transparent,
+            containerColor = if (selected) LotSurface.Ink.copy(alpha = 0.10f) else Color.Transparent,
             contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
             focusedContainerColor = Purple.Focused,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.ButtonScale),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),

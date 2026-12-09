@@ -225,7 +225,7 @@ private fun ColumnScope.RecordingGrid(
                     containerColor = LotSurface.Surface,
                     contentColor = LotSurface.TextPrimary,
                     focusedContainerColor = LotSurface.Raised,
-                    focusedContentColor = Color.White,
+                    focusedContentColor = LotSurface.OnFocused,
                 ),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CardScale),
                 glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
@@ -234,7 +234,7 @@ private fun ColumnScope.RecordingGrid(
                 ),
             ) {
                 Column(
-                    Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.Transparent))).padding(LotSpace.l),
+                    Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(LotSurface.Ink.copy(alpha = 0.05f), Color.Transparent))).padding(LotSpace.l),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
@@ -289,10 +289,10 @@ private fun ColumnScope.RuleList(rules: List<RecordingRule.Series>, channelNames
                     .semantics { contentDescription = "${rule.titleMatch}. $where" },
                 shape = ClickableSurfaceDefaults.shape(LotShape.Card),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = Color.White.copy(alpha = 0.06f),
+                    containerColor = LotSurface.Ink.copy(alpha = 0.06f),
                     contentColor = LotSurface.TextPrimary,
                     focusedContainerColor = LotSurface.Raised,
-                    focusedContentColor = Color.White,
+                    focusedContentColor = LotSurface.OnFocused,
                 ),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
                 glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),

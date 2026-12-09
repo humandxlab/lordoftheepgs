@@ -10,24 +10,64 @@ import androidx.compose.ui.unit.Density
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 
-/** The default "rich purple" palette. Matches the design mockup. */
+/**
+ * Colour roles for the whole app. Screens read roles (Background, Surface, TextPrimary, Accent...)
+ * through [Purple], [LotSurface] and [LotFocus], never raw colours, so switching [LotPalette]
+ * re-themes every screen at once. Presets and custom colours live in [Palettes].
+ */
+@Immutable
+data class Palette(
+    val background: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val surfaceSunken: Color,
+    val channelColumn: Color,
+    /** Fill of a focused cell or row; text on it uses [onFocused]. */
+    val focused: Color,
+    val onFocused: Color,
+    /** Non-text borders, at least 3:1 on [background] (WCAG 1.4.11). */
+    val outline: Color,
+    /** Focus border, the now line and small highlights: at least 3:1 on [background]. */
+    val accent: Color,
+    /** Main buttons; text on it uses [onPrimary] at 4.5:1 or more. */
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryFocused: Color,
+    val catchUp: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textBody: Color,
+    val live: Color,
+    val stale: Color,
+    val focusRing: Color,
+    /** White on dark themes and near-black on light ones: for faint fills and dividers. */
+    val ink: Color,
+    val isLight: Boolean,
+)
+
+/** The palette in use. Snapshot state, so a change recomposes everything that read a colour. */
+object LotPalette {
+    var current: Palette by androidx.compose.runtime.mutableStateOf(Palettes.Purple)
+}
+
+/** The colour roles, read from [LotPalette.current]. Named Purple for history: it's the default. */
 object Purple {
-    val Background = Color(0xFF0E0A16)
-    val Surface = Color(0xFF1C1529)
-    val SurfaceRaised = Color(0xFF241B35)
-    val SurfaceSunken = Color(0xFF140F1C)
-    val ChannelColumn = Color(0xFF17111F)
-    val Focused = Color(0xFF3A2A5C)
-    val Outline = Color(0xFF6B5C86) // 3.26:1 on Background, meets WCAG 1.4.11
-    val Accent = Color(0xFFA78BFA)
-    val Primary = Color(0xFF7C3AED)
-    val CatchUp = Color(0xFFC4A6FF)
-    val TextPrimary = Color(0xFFF1EDF7)
-    val TextSecondary = Color(0xFFB3A9C4)
-    val TextBody = Color(0xFFD3CCE0)
-    val Live = Color(0xFFC0352A) // white text 5.55:1
-    val Stale = Color(0xFFE9A8F2) // orchid: the palette avoids yellow, green and cream
-    val FocusRing = Color(0xFFFFFFFF)
+    val Background get() = LotPalette.current.background
+    val Surface get() = LotPalette.current.surface
+    val SurfaceRaised get() = LotPalette.current.surfaceRaised
+    val SurfaceSunken get() = LotPalette.current.surfaceSunken
+    val ChannelColumn get() = LotPalette.current.channelColumn
+    val Focused get() = LotPalette.current.focused
+    val Outline get() = LotPalette.current.outline
+    val Accent get() = LotPalette.current.accent
+    val Primary get() = LotPalette.current.primary
+    val CatchUp get() = LotPalette.current.catchUp
+    val TextPrimary get() = LotPalette.current.textPrimary
+    val TextSecondary get() = LotPalette.current.textSecondary
+    val TextBody get() = LotPalette.current.textBody
+    val Live get() = LotPalette.current.live
+    val Stale get() = LotPalette.current.stale
+    val FocusRing get() = LotPalette.current.focusRing
 }
 
 /** Guide states that need their own colour, always paired with a text label. */
@@ -47,48 +87,54 @@ data class GuideColors(
 
 val LocalGuideColors = staticCompositionLocalOf { GuideColors() }
 
-private val PurpleScheme = darkColorScheme(
-    primary = Purple.Primary,
-    onPrimary = Color.White,
-    secondary = Purple.Accent,
-    onSecondary = Purple.Background,
-    background = Purple.Background,
-    onBackground = Purple.TextPrimary,
-    surface = Purple.Surface,
-    onSurface = Purple.TextPrimary,
-    surfaceVariant = Purple.SurfaceRaised,
-    onSurfaceVariant = Purple.TextSecondary,
-    error = Purple.Live,
+private fun schemeFor(p: Palette) = (if (p.isLight) androidx.tv.material3.lightColorScheme() else darkColorScheme()).copy(
+    primary = p.primary,
+    onPrimary = p.onPrimary,
+    secondary = p.accent,
+    onSecondary = p.background,
+    background = p.background,
+    onBackground = p.textPrimary,
+    surface = p.surface,
+    onSurface = p.textPrimary,
+    surfaceVariant = p.surfaceRaised,
+    onSurfaceVariant = p.textSecondary,
+    error = p.live,
     onError = Color.White,
 )
 
-/** Accent variants, all in the purple family: (accent, primary, focused cell). */
-private fun accentColors(name: String): Triple<Color, Color, Color> = when (name) {
-    "Violet" -> Triple(Color(0xFFC4A6FF), Color(0xFF8B5CF6), Color(0xFF45306E))
-    "Orchid" -> Triple(Color(0xFFE9A8F2), Color(0xFFA855C7), Color(0xFF4A2A5C))
-    "Indigo" -> Triple(Color(0xFF9DA8FF), Color(0xFF5B4BDB), Color(0xFF2E2D66))
-    else -> Triple(Purple.Accent, Purple.Primary, Purple.Focused)
-}
-
 /**
- * [accent] is an AccentColor name (Purple, Violet, Orchid, Indigo); unknown names use Purple.
+ * [theme] is a theme id from [Palettes] ("purple", "teal", "contrast", "blue", "light", "daylight",
+ * "custom"); [custom] holds the custom colours as "#RRGGBB,#RRGGBB" (background, accent).
+ * [accent] is the older purple-family accent choice, applied to the purple theme only.
  * [fontScale] multiplies the system font scale, so sp text grows with it.
  */
 @Composable
-fun LotEpgTheme(accent: String = "Purple", fontScale: Float = 1f, content: @Composable () -> Unit) {
-    val (accentColor, primary, focused) = accentColors(accent)
+fun LotEpgTheme(
+    accent: String = "Purple",
+    fontScale: Float = 1f,
+    theme: String = "purple",
+    custom: String = "",
+    content: @Composable () -> Unit,
+) {
+    val palette = androidx.compose.runtime.remember(theme, custom, accent) { Palettes.resolve(theme, custom, accent) }
+    LotPalette.current = palette
     val density = LocalDensity.current
     val scaled = Density(density.density, density.fontScale * fontScale.coerceIn(0.5f, 2f))
+    val scheme = schemeFor(palette)
     CompositionLocalProvider(
-        LocalGuideColors provides GuideColors(nowLine = accentColor, focusedCell = focused),
+        LocalGuideColors provides GuideColors(
+            live = palette.live, stale = palette.stale, catchUp = palette.catchUp, nowLine = palette.accent,
+            focusRing = palette.focusRing, channelColumn = palette.channelColumn, pastCell = palette.surfaceSunken,
+            cell = palette.surface, focusedCell = palette.focused, gapOutline = palette.outline,
+        ),
         LocalDensity provides scaled,
     ) {
-        MaterialTheme(colorScheme = PurpleScheme.copy(primary = primary, secondary = accentColor), typography = LotTypography) {
-            // Text outside a Surface would otherwise default to black on our dark background.
-            CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides PurpleScheme.onSurface, content = content)
+        MaterialTheme(colorScheme = scheme, typography = LotTypography) {
+            // Text outside a Surface would otherwise default to black on a dark background.
+            CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides palette.textPrimary, content = content)
         }
     }
 }
 
 @Composable
-fun LotEpgTheme(content: @Composable () -> Unit) = LotEpgTheme("Purple", 1f, content)
+fun LotEpgTheme(content: @Composable () -> Unit) = LotEpgTheme(accent = "Purple", content = content)

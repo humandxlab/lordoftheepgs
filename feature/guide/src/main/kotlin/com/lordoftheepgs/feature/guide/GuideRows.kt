@@ -43,10 +43,10 @@ internal fun ListRow(
         modifier = modifier.fillMaxWidth().height(64.dp).semantics { contentDescription = description },
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = if (dim) 0.03f else 0.06f),
+            containerColor = LotSurface.Ink.copy(alpha = if (dim) 0.03f else 0.06f),
             contentColor = if (dim) LotSurface.TextSecondary else LotSurface.TextPrimary,
             focusedContainerColor = LotSurface.Raised,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
@@ -69,9 +69,9 @@ internal fun Badge(text: String, accent: Boolean = false) {
     Text(
         text,
         style = LotType.Caption,
-        color = if (accent) Color.White else LotSurface.TextSecondary,
+        color = if (accent) LotSurface.TextPrimary else LotSurface.TextSecondary,
         modifier = Modifier
-            .background(if (accent) LotFocus.Border.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.10f), LotShape.Pill)
+            .background(if (accent) LotFocus.Border.copy(alpha = 0.35f) else LotSurface.Ink.copy(alpha = 0.10f), LotShape.Pill)
             .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }

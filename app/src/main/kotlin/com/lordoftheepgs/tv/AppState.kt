@@ -67,7 +67,7 @@ sealed interface Screen {
 
 /** Screen state and actions for the whole app. Browsing never tunes; only Select and channel keys do. */
 class AppState(
-    private val context: Context,
+    val context: Context,
     val graph: DataGraph,
     private val scope: CoroutineScope,
     private val prefs: SharedPreferences,
@@ -270,6 +270,20 @@ class AppState(
             }
             if (screen == Screen.PhoneSetup) screen = Screen.AddPlaylist else go(Screen.AddPlaylist)
         }
+    }
+
+    /**
+     * Adds the bundled free channels: streams their owners publish for free viewing, with listings
+     * from public guides. A copy of the list is kept in the app so later updates can refresh it.
+     */
+    fun addFreeChannels() {
+        val copy = runCatching {
+            val dir = java.io.File(context.filesDir, "playlists").also { it.mkdirs() }
+            java.io.File(dir, "free-channels.m3u").also { out ->
+                context.assets.open("free-channels.m3u").use { input -> out.outputStream().use { input.copyTo(it) } }
+            }
+        }.getOrNull() ?: return say("Couldn't open the free channels list")
+        addDraft(SourceDraft(SourceSetup.KIND_M3U, "Free channels", "file://" + copy.absolutePath))
     }
 
     fun addDraft(draft: SourceDraft, onProblem: () -> Unit = {}) {

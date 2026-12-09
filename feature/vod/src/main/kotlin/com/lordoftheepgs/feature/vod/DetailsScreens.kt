@@ -207,10 +207,10 @@ private fun EpisodeRow(ep: Episode, point: ResumePoint?, onPlayEpisode: (Episode
             modifier = Modifier.weight(1f).height(72.dp).semantics { contentDescription = label },
             shape = ClickableSurfaceDefaults.shape(LotShape.Card),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.White.copy(alpha = 0.06f),
+                containerColor = LotSurface.Ink.copy(alpha = 0.06f),
                 contentColor = LotSurface.TextPrimary,
                 focusedContainerColor = LotSurface.Raised,
-                focusedContentColor = Color.White,
+                focusedContentColor = LotSurface.OnFocused,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
             glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),

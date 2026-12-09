@@ -80,7 +80,10 @@ class AiringCollector(
 
     fun airings(): Map<ChannelId, List<Airing>> {
         val out = HashMap<ChannelId, MutableList<Airing>>()
-        for ((key, list) in pending) {
+        // Each channel's programmes are dropped as soon as its airings are built, so the two copies
+        // never sit in memory together for the whole guide.
+        for (key in pending.keys.toList()) {
+            val list = pending.remove(key) ?: continue
             val sorted = list.sortedBy { it.start }
             val built = mutableListOf<Airing>()
             sorted.forEachIndexed { i, p ->

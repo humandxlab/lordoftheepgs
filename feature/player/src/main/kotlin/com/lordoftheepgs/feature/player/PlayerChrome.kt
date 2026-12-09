@@ -46,12 +46,12 @@ fun LotRow(
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f),
+            containerColor = if (selected) LotSurface.Ink.copy(alpha = 0.12f) else LotSurface.Ink.copy(alpha = 0.04f),
             contentColor = LotSurface.TextPrimary,
             focusedContainerColor = Purple.Focused,
-            focusedContentColor = Color.White,
+            focusedContentColor = LotSurface.OnFocused,
             pressedContainerColor = Purple.Primary,
-            pressedContentColor = Color.White,
+            pressedContentColor = LotSurface.OnFocused,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
         border = ClickableSurfaceDefaults.border(
@@ -72,7 +72,7 @@ fun LotRow(
 @Composable
 internal fun LotProgress(fraction: Float, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 4.dp, scrubber: Boolean = false) {
     val f = fraction.coerceIn(0f, 1f)
-    val track = Color.White.copy(alpha = 0.2f)
+    val track = LotSurface.Ink.copy(alpha = 0.2f)
     if (!scrubber) {
         Box(modifier.fillMaxWidth().height(height).background(track, CircleShape)) {
             if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).background(Purple.Accent, CircleShape))
@@ -84,7 +84,7 @@ internal fun LotProgress(fraction: Float, modifier: Modifier = Modifier, height:
             Box(Modifier.fillMaxWidth(f).height(height).background(Purple.Accent, CircleShape))
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(f.coerceAtLeast(0.0001f)))
-                Box(Modifier.size(dot).background(Color.White, CircleShape))
+                Box(Modifier.size(dot).background(LotSurface.TextPrimary, CircleShape))
                 Spacer(Modifier.weight((1f - f).coerceAtLeast(0.0001f)))
             }
         }

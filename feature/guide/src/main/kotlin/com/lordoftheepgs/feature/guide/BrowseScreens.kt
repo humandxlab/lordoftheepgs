@@ -80,9 +80,9 @@ fun FilterChips(filters: List<ChannelFilter>, selected: ChannelFilter, onSelect:
                 shape = ClickableSurfaceDefaults.shape(LotShape.Pill),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (isSelected) Purple.Primary.copy(alpha = 0.4f) else Color.Transparent,
-                    contentColor = if (isSelected) Color.White else LotSurface.TextSecondary,
+                    contentColor = if (isSelected) LotSurface.TextPrimary else LotSurface.TextSecondary,
                     focusedContainerColor = colors.focusedCell,
-                    focusedContentColor = Color.White,
+                    focusedContentColor = LotSurface.OnFocused,
                 ),
                 border = ClickableSurfaceDefaults.border(
                     border = Border.None,
@@ -128,7 +128,7 @@ fun NowNextList(rows: List<NowNextRow>, zone: ZoneId, onSelect: (NowNextRow) -> 
                     containerColor = colors.cell,
                     focusedContainerColor = colors.focusedCell,
                     contentColor = LotSurface.TextPrimary,
-                    focusedContentColor = Color.White,
+                    focusedContentColor = LotSurface.OnFocused,
                 ),
                 border = ClickableSurfaceDefaults.border(
                     border = Border.None,
@@ -149,7 +149,7 @@ fun NowNextList(rows: List<NowNextRow>, zone: ZoneId, onSelect: (NowNextRow) -> 
                     }
                     Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
                         Text(current?.title ?: "Listings unavailable", style = LotType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.12f), LotShape.Pill)) {
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(LotSurface.Ink.copy(alpha = 0.12f), LotShape.Pill)) {
                             val p = (row.progress ?: 0f).coerceIn(0f, 1f)
                             if (current != null) Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(colors.nowLine, LotShape.Pill))
                         }

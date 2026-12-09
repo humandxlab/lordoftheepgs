@@ -114,7 +114,7 @@ fun TransportOverlay(
                     "Paused",
                     style = LotType.Label,
                     color = LotSurface.TextPrimary,
-                    modifier = Modifier.background(Color.White.copy(alpha = 0.12f), LotShape.Pill).padding(horizontal = LotSpace.m, vertical = LotSpace.xs),
+                    modifier = Modifier.background(LotSurface.Ink.copy(alpha = 0.12f), LotShape.Pill).padding(horizontal = LotSpace.m, vertical = LotSpace.xs),
                 )
             }
         }
