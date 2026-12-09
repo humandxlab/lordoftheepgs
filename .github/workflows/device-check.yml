@@ -64,6 +64,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk lordoftheepgs.apk
+          cp app/build/outputs/apk/debug/app-debug.apk sirentv.apk
           gh release delete test-build --yes --cleanup-tag || true
-          gh release create test-build lordoftheepgs.apk --title "Test build" --notes "Latest build from main (${GITHUB_SHA::7}). Install on a Google TV, Android TV or Fire TV box with a downloader app." --prerelease
+          gh release create test-build sirentv.apk --title "Test build" --notes "Latest build from main (${GITHUB_SHA::7}). Install on a Google TV, Android TV or Fire TV box with a downloader app." --prerelease

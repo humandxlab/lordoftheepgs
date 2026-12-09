@@ -1,6 +1,6 @@
 # Notices
 
-LordOfTheEPGs is free software under the GNU General Public License v3.0 (see `LICENSE`).
+SirenTV is free software under the GNU General Public License v3.0 (see `LICENSE`).
 
 ## Third-party code
 

@@ -48,7 +48,7 @@ fun FirstRunScreen(
             verticalArrangement = Arrangement.spacedBy(LotSpace.m, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("LordOfTheEPGs", style = LotType.Headline, color = LotFocus.Border)
+            Text("SirenTV", style = LotType.Headline, color = LotFocus.Border)
             Text("Welcome", style = LotType.Display, color = LotSurface.TextPrimary)
             Text(
                 "Add your playlist to get a TV Guide for your channels.",
