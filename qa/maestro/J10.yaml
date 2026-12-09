@@ -13,9 +13,9 @@ appId: com.lordoftheepgs.tv
     containsDescendants:
       - text: '.*· Live'
 - assertVisible: '.*1 CA \| Harbour News HD.*'
-- takeScreenshot: ${OUT}/J10-live
+- takeScreenshot: J10-live
 - pressKey: Remote Dpad Left
-- takeScreenshot: ${OUT}/J10-past
+- takeScreenshot: J10-past
 - assertNotVisible:
     focused: true
     containsDescendants:
@@ -35,4 +35,4 @@ appId: com.lordoftheepgs.tv
       - pressKey: Remote Dpad Center
 - waitForAnimationToEnd:
     timeout: 8000
-- takeScreenshot: ${OUT}/J10-catchup
+- takeScreenshot: J10-catchup

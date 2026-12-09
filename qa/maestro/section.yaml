@@ -6,5 +6,5 @@ appId: com.lordoftheepgs.tv
 - pressKey: Remote Dpad Center
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: ${OUT}/J18-${SEC}
+- takeScreenshot: J18-${SEC}
 - assertVisible: "Settings"

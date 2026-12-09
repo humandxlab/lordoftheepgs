@@ -6,7 +6,7 @@ appId: com.lordoftheepgs.tv
 - extendedWaitUntil:
     visible: "Welcome"
     timeout: 30000
-- takeScreenshot: ${OUT}/J01-welcome
+- takeScreenshot: J01-welcome
 - runFlow: {file: focus-up-down.yaml, env: {LABEL: "Add playlist"}}
 - runFlow: {file: focus-down-up.yaml, env: {LABEL: "Set up from your phone"}}
 - runFlow: {file: focus-down-up.yaml, env: {LABEL: ".*(free|sample) channels.*"}}

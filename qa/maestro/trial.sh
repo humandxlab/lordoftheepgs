@@ -18,7 +18,7 @@ echo -e "tool\trep\tjourney\tresult\tseconds\tdetail" > "$OUT/results.tsv"
 run() {  # run <journey> <flow> [-e K=V ...]
   local j="$1" flow="$2"; shift 2
   local t0=$(date +%s)
-  maestro test --no-ansi -e OUT="$OUT" -e TUNNEL="$TUNNEL" -e LOCAL="$LOCAL" "$@" "$flow" > "$OUT/$j.log" 2>&1 < /dev/null
+  maestro test --no-ansi --test-output-dir "$OUT/maestro" -e OUT="$OUT" -e TUNNEL="$TUNNEL" -e LOCAL="$LOCAL" "$@" "$flow" > "$OUT/$j.log" 2>&1 < /dev/null
   local rc=$? t1=$(date +%s)
   local detail=$(grep -E "FAILED|Assertion|not found|is false|Element" "$OUT/$j.log" | head -2 | tr '\t\n' '  ' | cut -c1-240)
   echo "$rc $((t1-t0)) $detail"

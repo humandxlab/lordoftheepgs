@@ -14,18 +14,18 @@ appId: com.lordoftheepgs.tv
     timeout: 10000
 - runFlow: {file: focus-up-left.yaml, env: {LABEL: "Xtream Codes"}}
 - pressKey: Remote Dpad Center
+# With the on-screen keyboard up, the remote's arrows move inside the keyboard, so a viewer
+# goes box to box with the keyboard's Next key (enter). Each value is checked in the right box.
 - pressKey: Remote Dpad Down
-- assertVisible: {focused: true, below: "Name", above: "Server URL", leftOf: "Username"}
 - inputText: ${NAME}
-- pressKey: Remote Dpad Down
-- assertVisible: {focused: true, below: "Server URL", leftOf: "Password"}
-- inputText: ${SERVER}
+- assertVisible: {text: "${NAME}", below: "Name", above: "Server URL", leftOf: "Username"}
 - pressKey: enter
-- assertVisible: {focused: true, below: "Username", above: "Password"}
+- inputText: ${SERVER}
+- assertVisible: {text: ".*${SERVER.split('//').pop().split('/')[0].split(':')[0]}.*", below: "Server URL", leftOf: "Password"}
+- pressKey: enter
 - inputText: ${USER}
-- pressKey: Remote Dpad Down
-- assertVisible: {focused: true, below: "Password", rightOf: "Server URL"}
+- assertVisible: {text: "${USER}", below: "Username", above: "Password"}
+- pressKey: enter
 - inputText: ${PASS}
-- assertVisible: "QA Xtream"
-- takeScreenshot: ${OUT}/form-filled
+- takeScreenshot: form-filled
 - pressKey: enter
