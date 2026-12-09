@@ -165,6 +165,9 @@ class TV:
             self.dump()
         rx = re.compile(pattern, re.I)
         hits = [n for n in self.nodes if (n.text and rx.search(n.text)) or (n.desc and rx.search(n.desc))]
+        where = getattr(self, "_where", None)
+        if where:
+            hits = [h for h in hits if where(h)]
         return hits
 
     def has(self, pattern):
@@ -202,20 +205,25 @@ class TV:
             return min(boxes, key=lambda x: (x.r - x.l) * (x.b - x.t))
         return target
 
-    def focus_on(self, pattern, max_moves=25):
-        """Moves focus with the arrow keys until the focused element shows the pattern."""
+    def focus_on(self, pattern, max_moves=25, where=None):
+        """Moves focus with the arrow keys until the focused element shows the pattern.
+        where(node) can limit which matches count, e.g. only the Settings side list."""
         rx = re.compile(pattern, re.I)
+        self._where = where
         stuck = 0
         last = None
         tried = set()
         for _ in range(max_moves):
             f = self.focused()
-            if f is not None and rx.search(f.all_text()):
-                return True
             hits = self.find(pattern, fresh=False)
             if f is not None and (f.r - f.l) < 1900 and any(f.contains(h) for h in hits):
+                self._where = None
+                return True
+            if f is not None and not where and rx.search(f.all_text()):
+                self._where = None
                 return True
             if not hits:
+                self._where = None
                 return False
             holders = [self.target_holder(h) for h in hits]
             usable = [h for h in holders if h.focusable or h.clickable] or holders
@@ -262,12 +270,13 @@ class TV:
             last, prev_key = pos, key
             self.press(key, wait=0.4)
         f = self.focused()
+        self._where = None
         if f is None:
             return False
         return bool(rx.search(f.all_text())) or ((f.r - f.l) < 1900 and any(f.contains(h) for h in self.find(pattern, fresh=False)))
 
-    def select(self, pattern, max_moves=25):
-        if not self.focus_on(pattern, max_moves):
+    def select(self, pattern, max_moves=25, where=None):
+        if not self.focus_on(pattern, max_moves, where):
             return False
         self.press("ok", wait=1.2)
         return True
@@ -281,9 +290,6 @@ class TV:
         self.dump()
         rx = re.compile(label, re.I)
         edits = self.fields()
-        for e in edits:
-            if rx.search(e.text) or rx.search(e.desc) or rx.search(e.all_text()):
-                return e
         labels = [n for n in self.nodes if n.text and rx.search(n.text) and "EditText" not in n.cls]
         best, score = None, 1e9
         for lab in labels:
@@ -292,6 +298,10 @@ class TV:
                     s = (e.t - lab.b) + abs(e.l - lab.l) * 0.5
                     if s < score:
                         best, score = e, s
+        if best is None:
+            for e in edits:
+                if rx.search(e.desc):
+                    return e
         return best
 
     def ime_shown(self):

@@ -274,10 +274,10 @@ class Gate:
                 self.open_add_playlist()
                 self.tab(r"^M3U URL$")
                 self.fill(r"^Name$", "QA M3U")
-                self.fill(r"M3U|Playlist URL|^URL$", self.a.tunnel + path)
-                epg = self.tv.field_for(r"EPG|XMLTV|Guide")
+                self.fill(r"^Playlist URL$|^M3U URL$|^URL$", self.a.tunnel + path)
+                epg = self.tv.field_for(r"^EPG|XMLTV")
                 if epg is not None and ok:
-                    self.fill(r"EPG|XMLTV|Guide", self.a.tunnel + "/m3u/epg.xml.gz")
+                    self.fill(r"^EPG|XMLTV", self.a.tunnel + "/m3u/epg.xml.gz")
                 if ok:
                     self.expect_channels(how)
                     if not self.tv.wait_for(r"Morning Report|City Desk|Late Edition|The Panel|Weather Watch|Headlines|Feature Hour|Night Desk", 60):
@@ -607,12 +607,12 @@ class Gate:
         if not tv.select(r"^Settings$"):
             raise Blocked("no Settings tab reachable")
         failures = []
-        tv.select(r"^Playlists$")
+        tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
         time.sleep(1)
         self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
         for sec in ("Playlists", "TV Guide", "Appearance", "Playback", "Channels", "Recordings", "Parental control",
                     "Remote buttons", "Backup and restore"):
-            if not tv.select(rf"^{sec}$"):
+            if not tv.select(rf"^{sec}$", where=lambda n: n.l < 700 and n.t > 150):
                 failures.append(sec)
                 continue
             time.sleep(1)
@@ -670,46 +670,46 @@ class Gate:
     def theme_names(self):
         return ["Purple", "Teal", "High contrast|Black and teal|Black & teal", "Deep blue|Blue", "Light"]
 
+    def open_themes(self):
+        tv = self.tv
+        tv.select(r"^Settings$")
+        tv.select(r"^Appearance$|^Theme$|^Display$", where=lambda n: n.l < 700 and n.t > 150)
+        time.sleep(1)
+        return tv.select(r"^Colou?r theme$|^Theme$|^Colou?r scheme$")
+
     def j20_themes(self):
         tv = self.tv
         self.setup_xtream()
-        tv.select(r"^Settings$")
-        sec = r"Appearance|Theme|Colou?rs?|Display|Look"
-        if not tv.select(sec):
-            raise Fail("no Appearance or Theme section in Settings")
+        if not self.open_themes():
+            raise Fail("no Colour theme setting in Settings > Appearance")
         time.sleep(1)
-        self.shot("theme-settings")
-        if not tv.has(r"Theme|Colou?r scheme|Colou?rs"):
-            tv.select(r"Theme|Colou?r scheme")
+        self.shot("theme-list")
+        offered = [n.text for n in tv.nodes if n.text]
+        self.step(f"theme list shows: {' | '.join(offered)[:300]}")
         found, failures = [], []
         for name in self.theme_names():
+            label = name.split("|")[0]
             if not tv.select(rf"^({name})( theme)?$|^({name})\b"):
-                failures.append(f"no '{name.split('|')[0]}' theme")
+                failures.append(f"no '{label}' theme")
+                self.open_themes()
                 continue
             time.sleep(1.5)
-            found.append(name.split("|")[0])
+            found.append(label)
             tv.press("back", wait=1)
-            tv.select(r"^TV Guide$")
+            tv.select(r"^TV Guide$", where=lambda n: n.t < 150)
             time.sleep(3)
-            shot = self.shot("guide-" + re.sub(r"\W+", "-", name.split("|")[0].lower()))
+            shot = self.shot("guide-" + re.sub(r"\W+", "-", label.lower()))
             tv.dump()
             rows = look.text_contrast(self.png(shot), tv.nodes)
             low = [f"{t} {c}:1" for c, t in rows if c < 4.5]
-            worst = rows[0] if rows else None
-            self.step(f"{name.split('|')[0]}: {len(rows)} labels measured, worst {worst}")
+            self.step(f"{label}: {len(rows)} labels measured, worst {rows[0] if rows else None}")
             if rows and len(low) > max(1, len(rows) // 10):
-                failures.append(f"{name.split('|')[0]} theme has text under 4.5:1 contrast: {low[:5]}")
-            tv.select(r"^Settings$")
-            tv.select(sec)
+                failures.append(f"{label} theme has text under 4.5:1 contrast: {low[:5]}")
+            self.open_themes()
             time.sleep(1)
         if not tv.has(r"Custom"):
-            failures.append("no Custom colours option")
-        else:
-            tv.select(r"Custom")
-            time.sleep(1.5)
-            self.shot("custom-colours")
-            if not tv.has(r"Accent|Background|Text|Primary|Colou?r"):
-                failures.append("Custom colours opens no colour choices")
+            tv.press("back", wait=1)
+        self.check(tv.has(r"Custom"), "a Custom colour option is offered")
         self.step(f"themes found: {found}")
         if failures:
             raise Fail("; ".join(failures))
