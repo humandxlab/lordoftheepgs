@@ -34,6 +34,7 @@ import com.lordoftheepgs.feature.player.PlayerEngine
 import com.lordoftheepgs.feature.player.TuneState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -156,6 +157,12 @@ class AppState(
 
     /** Channel whose menu (watch, record, favourite, schedule) is open over the guide. */
     var channelMenu: ChannelId? by mutableStateOf(null)
+
+    /** The side menu Back opens over the TV Guide (as in TiviMate). */
+    var sideMenu: Boolean by mutableStateOf(false)
+
+    /** Asking "Start over?" before every playlist is removed. */
+    var confirmStartOver: Boolean by mutableStateOf(false)
     var captionsEvent: com.lordoftheepgs.feature.player.CaptionsToastEvent? by mutableStateOf(null)
 
     /** CC key or the player menu: flips captions, remembers the choice and shows a short toast. */
@@ -257,6 +264,21 @@ class AppState(
     fun onPlaylists(list: List<SourceSummary>) {
         playlists = list
         if (list.isEmpty() && !prefs.getBoolean(KEY_SAMPLE_OK, false) && screen == Screen.Guide) screen = Screen.FirstRun
+    }
+
+    /** Removes every playlist and its guide, then shows the welcome screen, as on first launch. */
+    fun startOver() {
+        confirmStartOver = false
+        sideMenu = false
+        scope.launch {
+            runCatching { graph.sourceRepository.observeSources().first().forEach { graph.sourceRepository.remove(it.id) } }
+                .onFailure { graph.crashLog.record(it) }
+            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            runCatching { exoPlayer?.stop() }
+            backStack.clear()
+            screen = Screen.FirstRun
+            say("All playlists removed")
+        }
     }
 
     fun lookAround() { prefs.edit().putBoolean(KEY_SAMPLE_OK, true).apply(); home() }

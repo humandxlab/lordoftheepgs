@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -231,6 +232,18 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             }
         }
         app.channelMenu?.let { id -> app.channel(id)?.let { c -> ChannelMenuHost(app, c) } }
+        if (app.sideMenu && app.screen == Screen.Guide) SideMenu(app, actions)
+        if (app.confirmStartOver) {
+            com.lordoftheepgs.core.designsystem.GlassDialog(
+                title = "Start over?",
+                body = "This removes every playlist and its TV Guide from this TV, then shows the welcome screen. Favourites, recordings and settings stay.",
+            ) {
+                val no = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(Unit) { repeat(12) { if (runCatching { no.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+                com.lordoftheepgs.core.designsystem.LotButton("Keep my playlists", onClick = { app.confirmStartOver = false }, primary = true, modifier = Modifier.focusRequester(no))
+                com.lordoftheepgs.core.designsystem.LotButton("Remove all and start over", onClick = { app.startOver() })
+            }
+        }
         NumberEntryBadge(app.typedDigits, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
         val timer = app.sleepTimer
         if (timer != null) {
@@ -297,6 +310,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         Key.Nine, Key.NumPad9 -> '9'; else -> null
     }
     val typing = app.screen is Screen.Search || app.screen is Screen.AddPlaylist || app.screen is Screen.Pin || app.screen is Screen.Settings
+    if ((app.sideMenu || app.confirmStartOver) && key != Key.Back) return false
     val mapped = mappedAction(app, key)
     return when {
         digit != null && !typing -> { app.digit(digit, t); true }
@@ -314,9 +328,15 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
             true
         }
         key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
+        key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
+        // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
+        key == Key.Back && app.sideMenu -> {
+            app.sideMenu = false
+            if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true } else false
+        }
+        key == Key.Back && app.screen == Screen.Guide -> { app.sideMenu = true; true }
         key == Key.Back -> {
-            if (app.screen == Screen.Guide && app.playing != null && !app.sample) { app.go(Screen.Player); true }
-            else if (app.back()) true
+            if (app.back()) true
             else if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true }
             else false
         }
@@ -879,5 +899,65 @@ private fun UpdateNotice(update: com.lordoftheepgs.core.ingest.AppVersion, onDis
             "Your playlists and settings are kept.",
     ) {
         com.lordoftheepgs.core.designsystem.LotButton("OK", onClick = onDismiss, primary = true, modifier = Modifier.focusRequester(ok))
+    }
+}
+
+/**
+ * The menu Back opens over the TV Guide, as in TiviMate: the main sections, playlists and setup, restart and
+ * exit, with the guide still visible to the right. Right or Back closes it (Back then offers to exit).
+ */
+@Composable
+private fun SideMenu(app: AppState, actions: ActivityActions) {
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+    fun pick(action: () -> Unit) { app.sideMenu = false; action() }
+    Box(Modifier.fillMaxSize().background(LotSurface.Scrim.copy(alpha = 0.35f))) {
+        Column(
+            Modifier.fillMaxHeight().width(380.dp)
+                .background(LotSurface.Raised)
+                .onFocusChanged { if (it.hasFocus) entered = true else if (entered) app.sideMenu = false }
+                .padding(horizontal = LotSpace.xl, vertical = LotSpace.xxl),
+            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+        ) {
+            Text("MatriArch TV", style = LotType.Title, color = Purple.Accent, modifier = Modifier.padding(start = LotSpace.s, bottom = LotSpace.m))
+            val items = buildList<Pair<String, () -> Unit>> {
+                if (app.playing != null && !app.sample) add("Back to video" to { app.go(Screen.Player) })
+                add("TV Guide" to { app.home() })
+                add("Now & Next" to { app.go(Screen.NowNext) })
+                add("Movies & Series" to { app.openVod() })
+                add("Recordings" to { app.go(Screen.Recordings) })
+                add("Search" to { app.go(Screen.Search) })
+                add("Playlists" to { app.go(Screen.Settings) })
+                add("Add playlist" to { app.addPrefill = null; app.go(Screen.AddPlaylist) })
+                add("Settings" to { app.go(Screen.Settings) })
+                add("Start over" to { app.confirmStartOver = true })
+                add("Restart app" to { actions.restart() })
+                add("Exit" to { app.go(Screen.ExitConfirm) })
+            }
+            items.forEachIndexed { i, (label, action) ->
+                SideMenuItem(label, if (i == 0) Modifier.focusRequester(first) else Modifier) { pick(action) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideMenuItem(label: String, modifier: Modifier, onClick: () -> Unit) {
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(48.dp),
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = LotSurface.TextSecondary,
+            focusedContainerColor = Purple.Focused,
+            focusedContentColor = LotSurface.OnFocused,
+        ),
+        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Box(Modifier.fillMaxSize().padding(horizontal = LotSpace.l), contentAlignment = Alignment.CenterStart) {
+            Text(label, style = LotType.BodyStrong)
+        }
     }
 }

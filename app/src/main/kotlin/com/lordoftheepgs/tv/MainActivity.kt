@@ -243,6 +243,15 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     override fun exit() = finish()
 
+    /** Starts the app afresh: a new task with a new process, as if opened from the home screen. */
+    override fun restart() {
+        val launch = packageManager.getLeanbackLaunchIntentForPackage(packageName) ?: packageManager.getLaunchIntentForPackage(packageName) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(launch)
+        finishAffinity()
+        Runtime.getRuntime().exit(0)
+    }
+
     override fun storageRoots() = com.lordoftheepgs.feature.onboarding.StorageRoots.list(this)
 
     @Suppress("unused")
