@@ -28,7 +28,18 @@ jobs:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           MATRIARCH_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/matriarch.jks"; export MATRIARCH_KEYSTORE="$RUNNER_TEMP/matriarch.jks"; fi
+          # Use the stable key when it opens; tolerate a stray newline in the secrets; otherwise
+          # fall back to the default debug key rather than fail the build.
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/matriarch.jks" || true
+            PW_TRIM="$(printf '%s' "$MATRIARCH_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+            if keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/matriarch.jks" -storepass "$PW_TRIM" > /dev/null 2>&1; then
+              export MATRIARCH_KEYSTORE="$RUNNER_TEMP/matriarch.jks" MATRIARCH_KEYSTORE_PASSWORD="$PW_TRIM"
+              echo "Signing with the stable key"
+            else
+              echo "Stable key did not open; signing with the debug key"
+            fi
+          fi
           ./gradlew :app:assembleDebug --console=plain
       - name: Enable KVM
         if: steps.build.outcome == 'success'
