@@ -215,7 +215,9 @@ class Gate:
         cases = [("trailing slash", self.a.tunnel + "/"), ("no https:// typed", host),
                  ("plain http with a port", self.a.local), ("server answers with a 301 redirect", self.a.local + "/r"),
                  ("https server that answers slowly (6 s)", self.a.tunnel + "/slow"),
-                 ("URL pasted with player_api.php on the end", self.a.tunnel + "/player_api.php")]
+                 ("URL pasted with player_api.php on the end", self.a.tunnel + "/player_api.php"),
+                 ("https panel that answers 401 to bad logins (like the real provider)", self.a.tunnel + "/cf401"),
+                 ("http panel that answers 401 to bad logins", self.a.local + "/cf401")]
         failures = []
         for how, url in cases:
             self.step(f"-- {how}: {url}")
@@ -230,6 +232,10 @@ class Gate:
 
     def j04_xtream_errors(self):
         cases = [("wrong password", dict(pw="wrong"), r"password|login|username|sign", r"reach|connection"),
+                 ("wrong password on an https panel that answers HTTP 401 (like the real provider)",
+                  dict(pw="wrong", server=self.a.tunnel + "/cf401"), r"password|username", r"reach|connection"),
+                 ("wrong password on an http panel that answers HTTP 401",
+                  dict(pw="wrong", server=self.a.local + "/cf401"), r"password|username", r"reach|connection"),
                  ("expired account", dict(user="qa_expired"), r"expired|inactive|account", None),
                  ("account blocked (HTTP 403)", dict(user="qa_403"), r"denied|blocked|refused|login|403|account|password", None),
                  ("server that does not exist", dict(server="http://10.0.2.2:9"), r"reach|connect|server", None),

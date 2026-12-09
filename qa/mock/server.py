@@ -9,6 +9,7 @@ tunnel. Path prefixes change behaviour for any endpoint:
   /veryslow/...  answers after 45 s (a box should time out with a clear message, not hang)
   /r/...         301 redirect to the same path without /r
   /r302/...      302 redirect, same idea
+  /cf401/...     wrong or missing logins get HTTP 401 with a small JSON body (like DS's provider)
 Logins:
   qa_user / qa_pass      good account with live, VOD, series and catch-up
   qa_user / wrong        auth 0 (wrong password)
@@ -195,6 +196,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/slow/"):
             time.sleep(6)
             path = path[len("/slow"):]
+        elif path.startswith("/cf401/"):
+            # Like a panel behind Cloudflare: missing or wrong logins get HTTP 401 with a small JSON body.
+            path = path[len("/cf401"):]
+            self.strict401 = True
         elif path.startswith("/r302/"):
             return self.send(302, "", "text/plain", {"Location": self.base() + path[len("/r302"):]}, "redirect")
         elif path.startswith("/r/"):
@@ -266,7 +271,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send(403, "Forbidden", "text/html")
             return None
         if (user, pw) not in GOOD:
-            self.json({"user_info": {"auth": 0}})
+            if getattr(self, "strict401", False):
+                self.send(401, json.dumps({"user_info": {"auth": 0}, "error": "Unauthorized"}), "application/json",
+                          {"Server": "cloudflare", "CF-RAY": "8f00qa-YYZ"})
+            else:
+                self.json({"user_info": {"auth": 0}})
             return None
         return user
 
