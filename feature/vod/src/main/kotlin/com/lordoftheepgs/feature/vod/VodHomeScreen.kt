@@ -152,7 +152,7 @@ private fun buildHero(
     onSeries: (Series) -> Unit,
     onContinue: (ContinueItem) -> Unit,
 ): HeroModel? {
-    val first = cont.firstOrNull()
+    val first = cont.firstOrNull { (it is ContinueItem.MovieItem) == (tab == VodTab.Movies) }
     if (first != null) {
         val (title, art) = continueTitle(first)
         val left = (100 - percent(first)).coerceIn(0, 100)
@@ -197,10 +197,11 @@ private fun buildRails(
     onContinue: (ContinueItem) -> Unit,
 ): List<Rail> {
     val out = mutableListOf<Rail>()
-    if (query.isEmpty() && cont.isNotEmpty()) {
+    val contForTab = cont.filter { (it is ContinueItem.MovieItem) == (tab == VodTab.Movies) }
+    if (query.isEmpty() && contForTab.isNotEmpty()) {
         out += Rail(
             "continue", "Continue watching",
-            cont.map { c ->
+            contForTab.map { c ->
                 val (title, art) = continueTitle(c)
                 RailItem("c:" + continueKey(c), title, art, c.point.positionMs.toFloat() / c.point.durationMs.coerceAtLeast(1L)) { onContinue(c) }
             },
@@ -217,7 +218,9 @@ private fun buildRails(
                 val inCat = VodBrowser.moviesIn(shown, c.id)
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
-            if (cats.isEmpty() && shown.isNotEmpty()) out += Rail("all", "All movies", shown.map(::item))
+            val catIds = cats.mapTo(HashSet()) { it.id }
+            val rest = shown.filter { m -> m.categoryIds.none { it in catIds } }
+            if (rest.isNotEmpty()) out += Rail("all", if (cats.isEmpty()) "All movies" else "More movies", rest.map(::item))
         }
     } else {
         val shown = VodBrowser.sortSeries(VodBrowser.searchSeries(query, series), sort)
@@ -230,7 +233,9 @@ private fun buildRails(
                 val inCat = VodBrowser.seriesIn(shown, c.id)
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
-            if (cats.isEmpty() && shown.isNotEmpty()) out += Rail("all", "All series", shown.map(::item))
+            val catIds = cats.mapTo(HashSet()) { it.id }
+            val rest = shown.filter { s -> s.categoryIds.none { it in catIds } }
+            if (rest.isNotEmpty()) out += Rail("all", if (cats.isEmpty()) "All series" else "More series", rest.map(::item))
         }
     }
     return out
