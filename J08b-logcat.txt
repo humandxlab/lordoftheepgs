@@ -1,0 +1,754 @@
+--------- beginning of main
+12-09 20:23:11.741 W/AccessibilityNodeInfoDumper( 6419): Fetch time: 2ms
+--------- beginning of system
+12-09 20:23:11.742 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@f4de893
+12-09 20:23:11.744 D/AndroidRuntime( 6419): Shutting down VM
+12-09 20:23:12.245 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fcfd3000 0x3fd7bc000]
+12-09 20:23:12.317 I/hwservicemanager(  155): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-09 20:23:12.318 I/Gralloc4( 6439): mapper 4.x is not supported
+12-09 20:23:12.321 D/HostConnection( 6439): createUnique: call
+12-09 20:23:12.321 D/HostConnection( 6439): HostConnection::get() New Host Connection established 0xe8b401d0, tid 6439
+12-09 20:23:12.321 D/goldfish-address-space( 6439): allocate: Ask for block of size 0x100
+12-09 20:23:12.322 D/goldfish-address-space( 6439): allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-09 20:23:12.332 D/HostConnection( 6439): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:23:12.462 D/AndroidRuntime( 6443): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:12.463 E/libc    ( 6443): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:12.463 E/libc    ( 6443): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:12.463 I/AndroidRuntime( 6443): Using default boot image
+12-09 20:23:12.463 E/libc    ( 6443): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:12.463 I/AndroidRuntime( 6443): Leaving lock profiling enabled
+12-09 20:23:12.463 E/libc    ( 6443): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:12.460 W/app_process( 6443): type=1400 audit(0.0:499): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:12.460 I/chatty  ( 6443): uid=2000(shell) app_process identical 2 lines
+12-09 20:23:12.460 W/app_process( 6443): type=1400 audit(0.0:502): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:12.505 D/app_process( 6443): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:12.505 D/app_process( 6443): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:12.507 W/app_process( 6443): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:12.508 I/app_process( 6443): The ClassLoaderContext is a special shared library.
+12-09 20:23:12.508 I/app_process( 6443): The ClassLoaderContext is a special shared library.
+12-09 20:23:12.513 W/app_process( 6443): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:12.515 D/AndroidRuntime( 6443): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:23:13.533 W/AccessibilityNodeInfoDumper( 6443): Fetch time: 2ms
+12-09 20:23:13.534 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@6444885
+12-09 20:23:13.536 D/AndroidRuntime( 6443): Shutting down VM
+12-09 20:23:13.975 I/ActivityManager(  472): Force stopping com.lordoftheepgs.tv appid=10076 user=0: from pid 6466
+12-09 20:23:13.976 I/ActivityManager(  472): Killing 6105:com.lordoftheepgs.tv/u0a76 (adj 0): stop com.lordoftheepgs.tv due to from pid 6466
+12-09 20:23:13.976 W/ActivityTaskManager(  472): Force removing ActivityRecord{7e9d2d5 u0 com.lordoftheepgs.tv/.MainActivity t7 f}}: app died, no saved state
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.982 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:13.991 I/Zygote  (  267): Process 6105 exited due to signal 9 (Killed)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): Dead object in unregisterCallback.
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): android.os.DeadObjectException
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.os.BinderProxy.transactNative(Native Method)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.IMediaSession$Stub$Proxy.unregisterCallbackListener(IMediaSession.java:930)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.MediaControllerCompat$MediaControllerImplApi21.unregisterCallback(MediaControllerCompat.java:2069)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.MediaControllerCompat.unregisterCallback(MediaControllerCompat.java:605)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel.disposeControllerIfNeeded(BaseMediaControlChannel.java:277)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel.onSessionDied(BaseMediaControlChannel.java:266)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel.access$200(BaseMediaControlChannel.java:27)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel$MediaControllerCallback.onSessionDestroyed(BaseMediaControlChannel.java:308)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.MediaControllerCompat$Callback$MediaControllerCallbackApi21.onSessionDestroyed(MediaControllerCompat.java:868)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.media.session.MediaController$MessageHandler.handleMessage(MediaController.java:1222)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.os.Looper.loop(Looper.java:223)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at android.app.ActivityThread.main(ActivityThread.java:7656)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at java.lang.reflect.Method.invoke(Native Method)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)
+12-09 20:23:13.992 E/MediaControllerCompat( 2434): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)
+12-09 20:23:13.992 W/BasicMediaStatusFactory( 2434): Generating null status because MediaSession is not set
+12-09 20:23:13.993 W/chromium( 2434): [2434:2434:WARNING:media_trait_handler_impl.cc(679)] No media status
+12-09 20:23:13.993 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1658)] App stopping: AndroidNativeApp (MatriArch TV), session_id=6969e671-626f-4f27-a22e-d22e368e4b18
+12-09 20:23:13.993 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1663)] App stopped: AndroidNativeApp (MatriArch TV), session_id=6969e671-626f-4f27-a22e-d22e368e4b18
+12-09 20:23:13.993 E/chromium( 2434): [2434:2434:ERROR:cast_web_service.cc(203)] Failed to erase session: 6969e671-626f-4f27-a22e-d22e368e4b18
+12-09 20:23:13.993 I/chromium( 2434): [2434:2434:INFO:resource_manager_impl.cc(245)] All resources released for app AndroidNativeApp (MatriArch TV), session_id=6969e671-626f-4f27-a22e-d22e368e4b18
+12-09 20:23:13.993 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:13.994 E/chromium( 2434): [2434:2434:ERROR:cast_metrics_helper.cc(130)] No start time for app: app_id=E8C28D3C
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:auto_volume.cc(507)] No current app anymore
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1942)] Focusing foreground application: session=070671b1-5f81-45bd-ac89-6716c5bd203b
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:api_reboot_idle_checker.cc(104)] active_activities count=0
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(137)] app_id: E8C28D3C, is_spoken_word_app: 0
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(147)] app_id: E8C28D3C, is_movie_app: 0
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:cast_session_manager_impl.cc(850)] Sending 0 media sessions. (from:OnCurrentAppChanged@../../chromecast/internal/receiver/cast_session/cast_session_manager_impl.cc:782)
+12-09 20:23:13.994 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:13.994 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:13.994 I/chromium( 2434): [2434:2512:INFO:mdns_cast_service.cc(758)] Device discovery state is idle
+12-09 20:23:13.994 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(854)] Cast V2 IPC closed: app_id=AndroidNativeApp
+12-09 20:23:13.994 D/cr_CastToNative( 2434): [NativeApplication.java:358] onDestroyed
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.24): CastV2.Connection.Connect.In
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.25): CastV2.Connection.Connect.In
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.26): CastV2.Connection.Connect.In
+12-09 20:23:13.995 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 6969e671-626f-4f27-a22e-d22e368e4b18:local-client.20:mediacontrol-0
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.20): CastV2.Connection.Close.Out
+12-09 20:23:13.995 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 6969e671-626f-4f27-a22e-d22e368e4b18:local-client.21:mediacontrol-0
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.21): CastV2.Connection.Close.Out
+12-09 20:23:13.995 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 6969e671-626f-4f27-a22e-d22e368e4b18:local-client.22:mediacontrol-0
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.22): CastV2.Connection.Close.Out
+12-09 20:23:13.995 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 6969e671-626f-4f27-a22e-d22e368e4b18:local-client.23:mediacontrol-0
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.23): CastV2.Connection.Close.Out
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(478)] Removed Cast V2 endpoint: id=6969e671-626f-4f27-a22e-d22e368e4b18
+12-09 20:23:13.995 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(1256)] Heartbeat for V2TransportImpl stopping
+12-09 20:23:14.001 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:14.006 W/ActivityManager(  472): setHasOverlayUi called on unknown pid: 6105
+12-09 20:23:14.006 D/NowPlayingListener( 1241): onActiveSessionsChanged() called with: controllers = [[]], lastActiveMediaController = null, lastUpdatedAppPackageName = com.lordoftheepgs.tv
+12-09 20:23:14.007 V/AvrcpMediaPlayerList(  665): onActiveSessionsChanged: number of controllers: 0
+12-09 20:23:14.007 D/NowPlayingManager( 1241): onClientChanged() called
+12-09 20:23:14.007 D/NowPlayingManager( 1241): A notification for Now Playing Card has been canceled
+12-09 20:23:14.010 E/ActivityThread( 1364): Failed to find provider info for tvlauncher.mic
+12-09 20:23:14.012 D/WargMsAppMgr( 2434): A new media session detected: null
+12-09 20:23:14.013 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:14.017 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fef77000 0x3ff760000]
+12-09 20:23:14.018 W/HomeController( 1364): onResume: List view global layout completed.
+12-09 20:23:14.018 I/libprocessgroup(  472): Successfully killed process cgroup uid 10076 pid 6105 in 42ms
+12-09 20:23:14.024 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3ff760000 0x3fff49000]
+12-09 20:23:14.030 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:14.042 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fcfd3000 0x3fd7bc000]
+12-09 20:23:14.050 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:14.062 I/katniss_search_KatnissIpcConnection( 1941): Will disconnect service connection. .KatnissInteractorProcessService
+12-09 20:23:14.074 I/ActivityManager(  472): Force stopping com.lordoftheepgs.tv appid=10076 user=0: clear data
+12-09 20:23:14.101 I/ActivityManager(  472): Force stopping com.lordoftheepgs.tv appid=10076 user=-1: clearApplicationUserData
+12-09 20:23:14.117 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onFinishInputView():2417 
+12-09 20:23:14.119 I/keystore(  377): clear_uid 10076
+12-09 20:23:14.123 W/TelecomManager(  472): Telecom Service not found.
+12-09 20:23:14.159 I/system_server(  472): Background young concurrent copying GC freed 159685(7164KB) AllocSpace objects, 83(2228KB) LOS objects, 42% free, 11MB/20MB, paused 32us total 144.154ms
+12-09 20:23:14.164 E/TaskPersister(  472): File error accessing recents directory (directory doesn't exist?).
+12-09 20:23:14.173 I/KeyboardWrapper( 1012): KeyboardWrapper.consumeEvent():284 Skip consuming an event as current keyboard is deactivated (state=0, keyboard existence=true)
+12-09 20:23:14.173 I/VoiceInputManagerWrapper( 1012): VoiceInputManagerWrapper.shutdown():76 shutdown()
+12-09 20:23:14.173 I/AndroidIME( 1012): AbstractIme.onDeactivate():207 LatinTVIme.onDeactivate()
+12-09 20:23:14.176 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onFinishInput():3466 
+12-09 20:23:14.176 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onStartInput():2045 
+12-09 20:23:14.176 I/DeviceUnlockedTag( 1012): DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-09 20:23:14.185 I/cmd     ( 6471): oneway function results will be dropped but finished with status OK and parcel size 4
+12-09 20:23:14.186 V/AvrcpMediaPlayerList(  665): mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_DATA_CLEARED
+12-09 20:23:14.186 D/AvrcpMediaPlayerList(  665): Removing media player com.lordoftheepgs.tv
+12-09 20:23:14.186 D/AvrcpMediaPlayerList(  665): com.lordoftheepgs.tv doesn't have a browse service. Recycle player ID.
+12-09 20:23:14.217 I/DlamWrapper( 1012): DlamWrapper$1.onSuccess():148 close(): Successfully wrote DLAM properties file.
+12-09 20:23:14.218 W/System  (  472): A resource failed to call release. 
+12-09 20:23:14.222 W/ServiceManager(  330): Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10067 pid=681
+12-09 20:23:14.222 D/PermissionCache(  330): checking android.permission.ACCESS_SURFACE_FLINGER for uid=10067 => denied (32777 us)
+12-09 20:23:14.349 I/Finsky:background( 4518): [324] RECEIVER_ENGAGE_PACKAGE_CHANGED#logWorkEndAndFinishGoAsync: SUCCESS
+12-09 20:23:14.436 I/PackageIntentOperation( 3495): Feature flags not enabled, skipping. [CONTEXT service_id=258 ]
+12-09 20:23:14.444 I/Icing   ( 3495): doRemovePackageData com.lordoftheepgs.tv
+12-09 20:23:14.528 I/MediaProvider( 1162): Begin Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package:com.lordoftheepgs.tv flg=0x1000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-09 20:23:14.534 I/MediaProvider( 1162): End Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package:com.lordoftheepgs.tv flg=0x1000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-09 20:23:15.441 D/AndroidRuntime( 6487): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:15.486 E/libc    ( 6487): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:15.486 E/libc    ( 6487): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:15.486 I/AndroidRuntime( 6487): Using default boot image
+12-09 20:23:15.486 E/libc    ( 6487): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:15.486 I/AndroidRuntime( 6487): Leaving lock profiling enabled
+12-09 20:23:15.486 E/libc    ( 6487): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:15.436 W/app_process( 6487): type=1400 audit(0.0:503): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:15.480 I/chatty  ( 6487): uid=2000(shell) app_process identical 1 line
+12-09 20:23:15.480 W/app_process( 6487): type=1400 audit(0.0:505): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:15.610 D/app_process( 6487): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:15.610 D/app_process( 6487): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:15.612 W/app_process( 6487): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:15.613 I/app_process( 6487): The ClassLoaderContext is a special shared library.
+12-09 20:23:15.623 W/app_process( 6487): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:15.480 W/app_process( 6487): type=1400 audit(0.0:506): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:15.627 D/AndroidRuntime( 6487): Calling main entry com.android.commands.monkey.Monkey
+12-09 20:23:15.628 W/Monkey  ( 6487): args: [-p, com.lordoftheepgs.tv, -c, android.intent.category.LEANBACK_LAUNCHER, 1]
+12-09 20:23:15.629 W/Monkey  ( 6487):  arg: "-p"
+12-09 20:23:15.629 W/Monkey  ( 6487):  arg: "com.lordoftheepgs.tv"
+12-09 20:23:15.629 W/Monkey  ( 6487):  arg: "-c"
+12-09 20:23:15.629 W/Monkey  ( 6487):  arg: "android.intent.category.LEANBACK_LAUNCHER"
+12-09 20:23:15.629 W/Monkey  ( 6487):  arg: "1"
+12-09 20:23:15.629 W/Monkey  ( 6487): data="com.lordoftheepgs.tv"
+12-09 20:23:15.629 W/Monkey  ( 6487): data="android.intent.category.LEANBACK_LAUNCHER"
+12-09 20:23:15.650 W/BroadcastQueue(  472): Skipping deliver [background] BroadcastRecord{1dd00fa u-1 android.net.conn.CONNECTIVITY_CHANGE} to ReceiverList{cc1c6ab 6487 (unknown name)/2000/u-1 remote:390ef1c}: process gone or crashing
+12-09 20:23:15.656 I/ActivityTaskManager(  472): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.lordoftheepgs.tv/.MainActivity} from uid 2000
+12-09 20:23:15.681 D/CompatibilityChangeReporter(  472): Compat change id reported: 135634846; UID 10076; state: DISABLED
+12-09 20:23:15.681 D/CompatibilityChangeReporter(  472): Compat change id reported: 143937733; UID 10076; state: ENABLED
+12-09 20:23:15.682 I/Monkey  ( 6487): Events injected: 1
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.693 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.724 I/Monkey  ( 6487): ## Network stats: elapsed time=68ms (0ms mobile, 0ms wifi, 68ms not connected)
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.726 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.727 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fc7ea000 0x3fcfd3000]
+12-09 20:23:15.762 I/app_process( 6487): System.exit called, status: 0
+12-09 20:23:15.762 I/AndroidRuntime( 6487): VM exiting with result code 0.
+12-09 20:23:15.818 D/Zygote  (  267): Forked child process 6501
+12-09 20:23:15.825 W/ActivityManager(  472): Slow operation: 144ms so far, now at startProcess: returned from zygote!
+12-09 20:23:15.825 W/ActivityManager(  472): Slow operation: 144ms so far, now at startProcess: done updating battery stats
+12-09 20:23:15.825 W/ActivityManager(  472): Slow operation: 144ms so far, now at startProcess: building log message
+12-09 20:23:15.825 I/ActivityManager(  472): Start proc 6501:com.lordoftheepgs.tv/u0a76 for pre-top-activity {com.lordoftheepgs.tv/com.lordoftheepgs.tv.MainActivity}
+12-09 20:23:15.825 W/ActivityManager(  472): Slow operation: 144ms so far, now at startProcess: starting to update pids map
+12-09 20:23:15.825 W/ActivityManager(  472): Slow operation: 144ms so far, now at startProcess: done updating pids map
+12-09 20:23:15.849 I/ordoftheepgs.t( 6501): Late-enabling -Xcheck:jni
+12-09 20:23:15.865 I/ordoftheepgs.t( 6501): Unquickening 12 vdex files!
+12-09 20:23:15.865 W/ordoftheepgs.t( 6501): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.893 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:15.901 I/adbd    ( 1517): jdwp connection from 6501
+12-09 20:23:15.924 D/NetworkSecurityConfig( 6501): No Network Security Config specified, using platform default
+12-09 20:23:15.924 D/NetworkSecurityConfig( 6501): No Network Security Config specified, using platform default
+12-09 20:23:15.942 D/WM-WrkMgrInitializer( 6501): Initializing WorkManager with default configuration.
+12-09 20:23:15.999 I/TetheringManager( 6501): registerTetheringEventCallback:com.lordoftheepgs.tv
+12-09 20:23:16.004 D/WM-PackageManagerHelper( 6501): Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-09 20:23:16.004 D/WM-Schedulers( 6501): Created SystemJobScheduler and enabled SystemJobService
+12-09 20:23:16.013 D/WM-ForceStopRunnable( 6501): The default process name was not specified.
+12-09 20:23:16.013 D/WM-ForceStopRunnable( 6501): Performing cleanup operations.
+12-09 20:23:16.029 I/chromium( 2434): [2434:2512:INFO:mdns_app_filter.cc(1760)] MdnsAppFilter: Done announcing.
+12-09 20:23:16.115 I/ExoPlayerImpl( 6501): Init 1b0d45c [AndroidXMedia3/1.7.1] [generic_x86, AOSP TV on x86, Google, 30]
+12-09 20:23:16.122 D/libEGL  ( 6501): loaded /vendor/lib/egl/libEGL_emulation.so
+12-09 20:23:16.125 D/libEGL  ( 6501): loaded /vendor/lib/egl/libGLESv1_CM_emulation.so
+12-09 20:23:16.126 D/libEGL  ( 6501): loaded /vendor/lib/egl/libGLESv2_emulation.so
+12-09 20:23:16.150 W/ordoftheepgs.t( 6501): Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (greylist, reflection, allowed)
+12-09 20:23:16.161 D/WM-ForceStopRunnable( 6501): Application was force-stopped, rescheduling.
+12-09 20:23:16.168 D/WM-SystemJobScheduler( 6501): Scheduling work ID 521bb24a-aad0-4b48-99ba-0ee115250805Job ID 0
+12-09 20:23:16.170 D/WM-GreedyScheduler( 6501): Starting tracking for 521bb24a-aad0-4b48-99ba-0ee115250805
+12-09 20:23:16.179 D/WM-ConstraintTracker( 6501): NetworkStateTracker24: initial state = NetworkState(isConnected=true, isValidated=true, isMetered=false, isNotRoaming=true)
+12-09 20:23:16.179 D/WM-NetworkStateTracker( 6501): Registering network callback
+12-09 20:23:16.180 D/ConnectivityService(  472): requestNetwork for uid/pid:10076/6501 NetworkRequest [ TRACK_DEFAULT id=35, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10076 AdministratorUids: [] RequestorUid: 10076 RequestorPackageName: com.lordoftheepgs.tv] ]
+12-09 20:23:16.180 D/ConnectivityService(  472): NetReassign [35 : null → 100]
+12-09 20:23:16.180 D/WifiNetworkFactory(  472): got request NetworkRequest [ TRACK_DEFAULT id=35, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10076 AdministratorUids: [] RequestorUid: 10076 RequestorPackageName: com.lordoftheepgs.tv] ] with score 60 and providerId 2
+12-09 20:23:16.180 D/UntrustedWifiNetworkFactory(  472): got request NetworkRequest [ TRACK_DEFAULT id=35, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10076 AdministratorUids: [] RequestorUid: 10076 RequestorPackageName: com.lordoftheepgs.tv] ] with score 60 and providerId 2
+12-09 20:23:16.180 D/Ethernet(  472): got request NetworkRequest [ TRACK_DEFAULT id=35, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10076 AdministratorUids: [] RequestorUid: 10076 RequestorPackageName: com.lordoftheepgs.tv] ] with score 60 and providerId 2
+12-09 20:23:16.181 D/WM-PackageManagerHelper( 6501): Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-09 20:23:16.183 D/WM-GreedyScheduler( 6501): Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0)
+12-09 20:23:16.192 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fd7bc000 0x3fdfa5000]
+12-09 20:23:16.234 D/WM-Processor( 6501): Processor: processing WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0)
+12-09 20:23:16.242 D/WM-NetworkStateTracker( 6501): Network capabilities changed: [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=141000Kbps LinkDnBandwidth>=141000Kbps SignalStrength: -30 AdministratorUids: [] RequestorUid: -1 RequestorPackageName: null]
+12-09 20:23:16.250 I/MediaSessionImpl( 6501): Init 48573ea [AndroidXMedia3/1.7.1] [generic_x86, AOSP TV on x86, Google, 30]
+12-09 20:23:16.262 I/system_server(  472): oneway function results will be dropped but finished with status OK and parcel size 4
+12-09 20:23:16.267 I/chatty  (  472): uid=1000(system) Binder:472_E identical 2 lines
+12-09 20:23:16.267 I/system_server(  472): oneway function results will be dropped but finished with status OK and parcel size 4
+12-09 20:23:16.268 D/WargMsAppMgr( 2434): A new media session detected: null
+12-09 20:23:16.268 D/NowPlayingListener( 1241): onActiveSessionsChanged() called with: controllers = [[]], lastActiveMediaController = null, lastUpdatedAppPackageName = null
+12-09 20:23:16.268 D/NowPlayingManager( 1241): onClientChanged() called
+12-09 20:23:16.268 V/AvrcpMediaPlayerList(  665): onActiveSessionsChanged: number of controllers: 0
+12-09 20:23:16.269 D/NowPlayingManager( 1241): A notification for Now Playing Card has been canceled
+12-09 20:23:16.270 W/PendingIntentHolder(  472): Unresolvable implicit intent is set, pi=PendingIntent{edf8444: PendingIntentRecord{10392d com.lordoftheepgs.tv broadcastIntent}}
+12-09 20:23:16.285 V/AvrcpMediaPlayerList(  665): onActiveSessionsChanged: number of controllers: 1
+12-09 20:23:16.285 D/WargMsAppMgr( 2434): A new media session detected: com.lordoftheepgs.tv
+12-09 20:23:16.285 D/WargMsAppMgr( 2434): Creating media session app info for package name: com.lordoftheepgs.tv
+12-09 20:23:16.286 D/WargServiceStub( 2434): Notifying observer for the new app
+12-09 20:23:16.286 D/cr_CastToNative( 2434): [NativeApplicationObserver.java:141] onAppLaunched(name=MatriArch TV, sessionId=58759f70-b877-421c-bfa5-b40cc01c5691)
+12-09 20:23:16.286 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(676)] Starting app: app_id=AndroidNativeApp, session_id=58759f70-b877-421c-bfa5-b40cc01c5691, launch_from=FROM_LOCAL, , virtual_device_id=[REDACTED], session_owner=, group_session_id=, headless=1, silent_launch_enabled=0, action_script_id=, supported_app_types={ANDROID_TV,}, take_resources=1
+12-09 20:23:16.287 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(462)] Added Cast V2 endpoint: id=58759f70-b877-421c-bfa5-b40cc01c5691, socket_factory_id=[REDACTED]
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:resource_manager_impl.cc(118)] Resources requested for app AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691, mandatory=1, optional=0, tokens=[], external=0, only_if_available=0
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1838)] Resources granted to app: app=AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691, resources=1, token_resources=[]
+12-09 20:23:16.287 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:auto_volume.cc(494)] Current app changed to AndroidNativeApp
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:auto_volume.cc(537)] Real current app is AndroidNativeApp
+12-09 20:23:16.287 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:remote_control_application_manager.cc(464)] Local media app AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691 does not require a remote control app
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:api_reboot_idle_checker.cc(104)] active_activities count=1
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:cast_session_manager_impl.cc(850)] Sending 0 media sessions. (from:OnCurrentAppChanged@../../chromecast/internal/receiver/cast_session/cast_session_manager_impl.cc:782)
+12-09 20:23:16.287 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:16.287 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:16.287 I/chromium( 2434): [2434:2512:INFO:mdns_cast_service.cc(758)] Device discovery state is non-idle
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1622)] App starting: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:cast_web_service.cc(162)] Added session: 58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:application_identification_settings.cc(422)] new ApplicationIdentificationSettings session_id: 58759f70-b877-421c-bfa5-b40cc01c5691 app_id: AndroidNativeApp universal_app_id: AndroidNativeApp flags: 0 headers: 0
+12-09 20:23:16.287 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1636)] App pending: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.291 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1641)] App started: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.291 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(691)] Cast V2 IPC connected: app_id=AndroidNativeApp
+12-09 20:23:16.291 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(872)] Received READY message from app
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chatty  ( 2434): uid=10046(com.google.android.apps.mediashell) identical 4 lines
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(1701)] Application doesn't support playback device status
+12-09 20:23:16.292 W/chromium( 2434): [2434:2434:WARNING:application_config_manager_impl.cc(601)] Using fallback remote control app, app_id: 1374D8AA
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1942)] Focusing foreground application: session=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:media_trait_handler_impl.cc(880)] Sent untracked GET_STATUS to app: session_id=58759f70-b877-421c-bfa5-b40cc01c5691, request_id=1288073986
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(137)] app_id: AndroidNativeApp, is_spoken_word_app: 0
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(147)] app_id: AndroidNativeApp, is_movie_app: 0
+12-09 20:23:16.292 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1646)] App running: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.27): CastV2.Connection.Connect.In
+12-09 20:23:16.292 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.28): CastV2.Connection.Connect.In
+12-09 20:23:16.292 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.29): CastV2.Connection.Connect.In
+12-09 20:23:16.292 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.30): CastV2.Connection.Connect.In
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.31): CastV2.Connection.Connect.In
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:metrics_recorder.cc(188)] cast event: CastV2.Ipc.Sender.Connected
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(537)] Invisible connection connected: conn=58759f70-b877-421c-bfa5-b40cc01c5691:local-client.27:mediacontrol-0, app=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:metrics_recorder.cc(188)] cast event: CastV2.Ipc.Sender.Connected
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(537)] Invisible connection connected: conn=58759f70-b877-421c-bfa5-b40cc01c5691:local-client.28:mediacontrol-0, app=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:metrics_recorder.cc(188)] cast event: CastV2.Ipc.Sender.Connected
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(537)] Invisible connection connected: conn=58759f70-b877-421c-bfa5-b40cc01c5691:local-client.29:mediacontrol-0, app=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:metrics_recorder.cc(188)] cast event: CastV2.Ipc.Sender.Connected
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(537)] Invisible connection connected: conn=58759f70-b877-421c-bfa5-b40cc01c5691:local-client.30:mediacontrol-0, app=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.292 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:metrics_recorder.cc(188)] cast event: CastV2.Ipc.Sender.Connected
+12-09 20:23:16.292 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(537)] Invisible connection connected: conn=58759f70-b877-421c-bfa5-b40cc01c5691:local-client.31:mediacontrol-0, app=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:16.293 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:16.293 W/WargReceiverApp( 2434): Received a message of unsupported namespace: urn:x-cast:com.google.cast.system
+12-09 20:23:16.293 I/chatty  ( 2434): uid=10046(com.google.android.apps.mediashell) identical 4 lines
+12-09 20:23:16.293 W/WargReceiverApp( 2434): Received a message of unsupported namespace: urn:x-cast:com.google.cast.system
+12-09 20:23:16.293 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(1246)] Heartbeat for V2TransportImpl started: max_inactivity=10000000, heartbeat_interval_=5000000
+12-09 20:23:16.293 W/BasicMediaStatusFactory( 2434): com.lordoftheepgs.tv's media session has no metadata
+12-09 20:23:16.293 D/BasicMediaStatusFactory( 2434): Supported media session actions: 7339653
+12-09 20:23:16.293 W/chromium( 2434): [2434:2434:WARNING:media_trait_handler_impl.cc(679)] No media status
+12-09 20:23:16.294 D/AvrcpMediaPlayerList(  665): onActiveSessionsChanged: controller: com.lordoftheepgs.tv
+12-09 20:23:16.300 I/AvrcpMediaPlayerList(  665): Adding wrapped media player: com.lordoftheepgs.tv at key: 1
+12-09 20:23:16.301 D/NowPlayingListener( 1241): onActiveSessionsChanged() called with: controllers = [[android.media.session.MediaController@1424afc]], lastActiveMediaController = null, lastUpdatedAppPackageName = null
+12-09 20:23:16.302 D/NowPlayingListener( 1241): MediaController {packageName = com.lordoftheepgs.tv, state = 0}
+12-09 20:23:16.303 D/NowPlayingManager( 1241): onClientChanged() called
+12-09 20:23:16.303 D/NowPlayingManager( 1241): A notification for Now Playing Card has been canceled
+12-09 20:23:16.306 D/WM-WorkerWrapper( 6501): Starting work for com.lordoftheepgs.core.data.SyncWorker
+12-09 20:23:16.629 D/HostConnection( 6501): HostConnection::get() New Host Connection established 0xee565e70, tid 6523
+12-09 20:23:16.639 D/HostConnection( 6501): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:23:16.640 I/hwservicemanager(  155): getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device manifest.
+12-09 20:23:16.641 D/EGL_emulation( 6501): eglCreateContext: 0xee565930: maj 3 min 0 rcv 3
+12-09 20:23:16.644 D/EGL_emulation( 6501): eglMakeCurrent: 0xee565930: ver 3 0 (tinfo 0xbd0c1630) (first time)
+12-09 20:23:16.658 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fcfd3000 0x3fd7bc000]
+12-09 20:23:16.668 I/hwservicemanager(  155): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-09 20:23:16.668 I/Gralloc4( 6501): mapper 4.x is not supported
+12-09 20:23:16.668 D/HostConnection( 6501): createUnique: call
+12-09 20:23:16.669 D/HostConnection( 6501): HostConnection::get() New Host Connection established 0xee564dd0, tid 6523
+12-09 20:23:16.669 D/goldfish-address-space( 6501): allocate: Ask for block of size 0x100
+12-09 20:23:16.669 D/goldfish-address-space( 6501): allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-09 20:23:16.685 D/HostConnection( 6501): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:23:16.686 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fdfa5000 0x3fe78e000]
+12-09 20:23:16.687 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fe78e000 0x3fef77000]
+12-09 20:23:17.190 I/OpenGLRenderer( 6501): Davey! duration=877ms; Flags=1, IntendedVsync=228555691016, Vsync=228555691016, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=228556267425, AnimationStart=228556269769, PerformTraversalsStart=228556270951, DrawStart=228963630425, SyncQueued=228983654726, SyncStart=228984173254, IssueDrawCommandsStart=228984631627, SwapBuffers=229379106924, FrameCompleted=229433328706, DequeueBufferDuration=23185, QueueBufferDuration=373958, GpuCompleted=72904454231491230, 
+12-09 20:23:17.192 D/WM-SystemJobService( 6501): onStartJob for WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0)
+12-09 20:23:17.199 D/WM-Processor( 6501): Work WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0) is already enqueued for processing
+12-09 20:23:17.239 D/ArtManagerInternalImpl(  472): /data/misc/iorapd/com.lordoftheepgs.tv/1/com.lordoftheepgs.tv.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-09 20:23:17.239 I/ActivityTaskManager(  472): Displayed com.lordoftheepgs.tv/.MainActivity: +1s535ms
+12-09 20:23:17.294 I/Choreographer( 6501): Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-09 20:23:17.313 E/Clearcut-EventLogger( 1364): Unexpected log parameter tray_notification_count
+12-09 20:23:17.338 I/WM-WorkerWrapper( 6501): Worker result SUCCESS for Work [ id=521bb24a-aad0-4b48-99ba-0ee115250805, tags={ com.lordoftheepgs.core.data.SyncWorker } ]
+12-09 20:23:17.347 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onFinishInput():3466 
+12-09 20:23:17.347 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onStartInput():2045 
+12-09 20:23:17.348 I/DeviceUnlockedTag( 1012): DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-09 20:23:17.442 I/FontLog (  986): Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-09 20:23:17.442 I/FontLog (  986): Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-09 20:23:17.447 I/FontLog (  986): Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-09 20:23:17.450 I/FontLog (  986): Pulling font file for id = 7, cache size = 6 [CONTEXT service_id=132 ]
+12-09 20:23:17.454 I/FontLog (  986): Pulling font file for id = 7, cache size = 6 [CONTEXT service_id=132 ]
+12-09 20:23:18.291 I/chromium( 2434): [2434:2512:INFO:mdns_app_filter.cc(1760)] MdnsAppFilter: Done announcing.
+12-09 20:23:18.456 I/OpenGLRenderer( 6501): Davey! duration=2127ms; Flags=0, IntendedVsync=228572366481, Vsync=229522366443, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=229537528038, AnimationStart=229537530792, PerformTraversalsStart=229566996965, DrawStart=229567108952, SyncQueued=229580060530, SyncStart=229580232010, IssueDrawCommandsStart=229580432859, SwapBuffers=230694683415, FrameCompleted=230699963727, DequeueBufferDuration=231054, QueueBufferDuration=732802, GpuCompleted=43984843964424, 
+12-09 20:23:18.464 D/WM-Processor( 6501): Processor 521bb24a-aad0-4b48-99ba-0ee115250805 executed; reschedule = false
+12-09 20:23:18.464 D/WM-GreedyScheduler( 6501): Stopping tracking for WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0)
+12-09 20:23:18.464 D/WM-SystemJobService( 6501): 521bb24a-aad0-4b48-99ba-0ee115250805 executed on JobScheduler
+12-09 20:23:18.468 D/WM-GreedyScheduler( 6501): Cancelling work ID 521bb24a-aad0-4b48-99ba-0ee115250805
+12-09 20:23:18.492 I/Choreographer( 6501): Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-09 20:23:18.505 D/WM-SystemJobScheduler( 6501): Scheduling work ID 521bb24a-aad0-4b48-99ba-0ee115250805Job ID 1
+12-09 20:23:18.506 D/WM-NetworkStateTracker( 6501): Unregistering network callback
+12-09 20:23:18.506 D/ConnectivityService(  472): releasing NetworkRequest [ TRACK_DEFAULT id=35, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10076 AdministratorUids: [] RequestorUid: 10076 RequestorPackageName: com.lordoftheepgs.tv] ] (release request)
+12-09 20:23:18.624 D/WM-SystemJobService( 6501): onStopJob for WorkGenerationalId(workSpecId=521bb24a-aad0-4b48-99ba-0ee115250805, generation=0)
+12-09 20:23:18.665 I/OpenGLRenderer( 6501): Davey! duration=1191ms; Flags=0, IntendedVsync=229605789575, Vsync=230722456197, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=230735274822, AnimationStart=230735280641, PerformTraversalsStart=230741043982, DrawStart=230741138634, SyncQueued=230741956282, SyncStart=230852907931, IssueDrawCommandsStart=230853055571, SwapBuffers=230889394354, FrameCompleted=230908730690, DequeueBufferDuration=21632, QueueBufferDuration=118797, GpuCompleted=72339451266727936, 
+12-09 20:23:18.719 E/TaskPersister(  472): File error accessing recents directory (directory doesn't exist?).
+12-09 20:23:19.148 W/SP      ( 1012): File ref is being finalized but wasn't closed, file: main_en_us_2021091900_1[8]
+12-09 20:23:19.148 W/SP      ( 1012): File ref is being finalized but wasn't closed, file: main_en_us_2021091900_1[8]
+12-09 20:23:19.271 I/system_server(  472): oneway function results will be dropped but finished with status OK and parcel size 4
+12-09 20:23:19.271 I/system_server(  472): oneway function results will be dropped but finished with status OK and parcel size 4
+12-09 20:23:19.523 D/RetryBindingHandler( 1191): Handle WHAT_RETRY_GET_LOCAL_CLOUDCAST_SERVICE_INFO message
+12-09 20:23:19.524 E/cr_LocalGrpcAuthService( 2434): Calling package not allowed.
+12-09 20:23:19.527 E/LocalGrpcAuthClientImpl( 1191): invalid message
+12-09 20:23:19.527 D/RetryBindingHandler( 1191): retry get auth info
+12-09 20:23:19.527 D/RetryBindingHandler( 1191): send message in 128000 ms
+12-09 20:23:19.527 E/cr_AssistantManagerInternal$AssistantLocalGrpcAuthCallback( 1191): the port or token cannot be retrieved from local grpc client
+12-09 20:23:19.572 I/OpenGLRenderer( 6501): Davey! duration=1054ms; Flags=0, IntendedVsync=230739144164, Vsync=230855810826, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=230867787423, AnimationStart=230867789356, PerformTraversalsStart=230876270629, DrawStart=230876359402, SyncQueued=230887957161, SyncStart=230909017407, IssueDrawCommandsStart=230909689650, SwapBuffers=231770855509, FrameCompleted=231815100939, DequeueBufferDuration=230013, QueueBufferDuration=619273, GpuCompleted=0, 
+12-09 20:23:20.910 D/AndroidRuntime( 6543): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:20.911 E/libc    ( 6543): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:20.911 E/libc    ( 6543): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:20.911 I/AndroidRuntime( 6543): Using default boot image
+12-09 20:23:20.911 E/libc    ( 6543): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:20.911 I/AndroidRuntime( 6543): Leaving lock profiling enabled
+12-09 20:23:20.911 E/libc    ( 6543): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:20.908 W/app_process( 6543): type=1400 audit(0.0:507): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:20.908 I/chatty  ( 6543): uid=2000(shell) app_process identical 2 lines
+12-09 20:23:20.908 W/app_process( 6543): type=1400 audit(0.0:510): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:20.952 D/app_process( 6543): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:20.952 D/app_process( 6543): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:20.954 W/app_process( 6543): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:20.954 I/app_process( 6543): The ClassLoaderContext is a special shared library.
+12-09 20:23:20.955 I/app_process( 6543): The ClassLoaderContext is a special shared library.
+12-09 20:23:20.959 W/app_process( 6543): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:20.961 D/AndroidRuntime( 6543): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:23:21.302 D/ProfileInstaller( 6501): Installing profile for com.lordoftheepgs.tv
+12-09 20:23:21.329 D/BindingManager( 1191): with
+12-09 20:23:21.330 W/cr_GrpcIpcUidPolicy( 2434): Signaure hash T3FWTW4FrfZGfnxVLvvYYYrf02Ws4NZTsvI808lwDxA= not in whitelisted signatures
+12-09 20:23:21.330 E/cr_GrpcIpcUidPolicy( 2434): Unauthorized access attempt from com.google.android.katniss
+12-09 20:23:21.330 E/cr_GrpcIpcSocketService( 2434): Calling package not allowed.
+12-09 20:23:21.330 E/GrpcIpcSocketClientImpl( 1191): invalid message
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330467    4927 grpc_ipc_socket_client.cc:77] Error for usonia-ipc-socket
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330541    4927 android_grpc_builder.cc:149] Could not get a socket for binder:com.google.android.apps.mediashell:usonia-ipc-socket
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330554    4927 grpc_manager_impl.cc:634] GRPC[uri=]: Grpc cannot connect to host {UNDEFINED}
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330564    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330569    4927 grpc_auth_manager_with_grpc_ipc.cc:65] IPC for Auth.AuthReadyStreaming closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330576    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330582    4927 distributed_service_discovery_with_grpc_ipc.cc:150] IPC for DistributedServiceDiscovery.AddService closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330588    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330592    4927 distributed_service_discovery_with_grpc_ipc.cc:64] IPC for DistributedServiceDiscovery.UpdateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330598    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330603    4927 distributed_service_discovery_with_grpc_ipc.cc:251] IPC for DistributedServiceDiscovery.GetIamMode closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330609    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330613    4927 metrics_recorder_with_grpc_ipc.cc:164] IPC for MetricsRecorder.RecordMetrics closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330618    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330622    4927 synchronous_sound_player_with_grpc_ipc.cc:173] IPC for SynchronousSoundPlayer.UpdateSound closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330643    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330647    4927 ipc_common.h:486] Error in fetching local device info: [error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330652    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330656    4927 directory_service_with_grpc_ipc.cc:123] IPC for DirectoryService.ObserveCommonTime closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330675    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330680    4927 directory_service_with_grpc_ipc.cc:277] IPC for DirectoryService.UpdateStateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330686    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330690    4927 directory_service_with_grpc_ipc.cc:378] IPC for DirectoryService.UpdateMessageObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 E/native  ( 1191): E0000 00:00:1796847801.330696    4927 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:21.330 W/native  ( 1191): W0000 00:00:1796847801.330701    4927 state_manager_with_grpc_ipc.cc:74] IPC for StateManager.ReceiveStateUpdates closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-09 20:23:22.010 W/AccessibilityNodeInfoDumper( 6543): Fetch time: 4ms
+12-09 20:23:22.010 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@687d828
+12-09 20:23:22.023 D/AndroidRuntime( 6543): Shutting down VM
+12-09 20:23:22.478 D/AndroidRuntime( 6561): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:22.480 E/libc    ( 6561): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:22.480 E/libc    ( 6561): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:22.480 I/AndroidRuntime( 6561): Using default boot image
+12-09 20:23:22.480 E/libc    ( 6561): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:22.480 I/AndroidRuntime( 6561): Leaving lock profiling enabled
+12-09 20:23:22.480 E/libc    ( 6561): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:22.481 W/app_process( 6561): Could not reserve sentinel fault page
+12-09 20:23:22.476 W/app_process( 6561): type=1400 audit(0.0:511): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:22.476 W/app_process( 6561): type=1400 audit(0.0:512): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:22.516 D/app_process( 6561): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:22.516 D/app_process( 6561): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:22.518 W/app_process( 6561): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:22.519 I/app_process( 6561): The ClassLoaderContext is a special shared library.
+12-09 20:23:22.519 I/app_process( 6561): The ClassLoaderContext is a special shared library.
+12-09 20:23:22.476 W/app_process( 6561): type=1400 audit(0.0:513): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:22.526 W/app_process( 6561): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:22.528 D/AndroidRuntime( 6561): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:23:22.476 W/app_process( 6561): type=1400 audit(0.0:514): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:23.544 W/AccessibilityNodeInfoDumper( 6561): Fetch time: 1ms
+12-09 20:23:23.544 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@8faff79
+12-09 20:23:23.547 D/AndroidRuntime( 6561): Shutting down VM
+12-09 20:23:23.988 D/AndroidRuntime( 6576): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:23.989 E/libc    ( 6576): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:23.989 E/libc    ( 6576): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:23.989 I/AndroidRuntime( 6576): Using default boot image
+12-09 20:23:23.989 E/libc    ( 6576): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:23.989 I/AndroidRuntime( 6576): Leaving lock profiling enabled
+12-09 20:23:23.989 E/libc    ( 6576): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:23.984 W/app_process( 6576): type=1400 audit(0.0:515): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:23.990 W/app_process( 6576): Could not reserve sentinel fault page
+12-09 20:23:23.984 W/app_process( 6576): type=1400 audit(0.0:516): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:23.984 I/chatty  ( 6576): uid=2000(shell) app_process identical 1 line
+12-09 20:23:23.984 W/app_process( 6576): type=1400 audit(0.0:518): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:24.027 D/app_process( 6576): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:24.027 D/app_process( 6576): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:24.029 W/app_process( 6576): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:24.029 I/app_process( 6576): The ClassLoaderContext is a special shared library.
+12-09 20:23:24.034 W/app_process( 6576): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:24.036 D/AndroidRuntime( 6576): Calling main entry com.android.commands.input.Input
+12-09 20:23:24.043 D/AndroidRuntime( 6576): Shutting down VM
+12-09 20:23:24.884 D/AndroidRuntime( 6591): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:24.884 E/libc    ( 6591): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:24.884 E/libc    ( 6591): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:24.884 I/AndroidRuntime( 6591): Using default boot image
+12-09 20:23:24.884 E/libc    ( 6591): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:24.884 I/AndroidRuntime( 6591): Leaving lock profiling enabled
+12-09 20:23:24.885 E/libc    ( 6591): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:24.880 W/app_process( 6591): type=1400 audit(0.0:519): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:24.880 I/chatty  ( 6591): uid=2000(shell) app_process identical 2 lines
+12-09 20:23:24.880 W/app_process( 6591): type=1400 audit(0.0:522): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:24.922 D/app_process( 6591): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:24.922 D/app_process( 6591): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:24.924 W/app_process( 6591): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:24.924 I/app_process( 6591): The ClassLoaderContext is a special shared library.
+12-09 20:23:24.924 I/app_process( 6591): The ClassLoaderContext is a special shared library.
+12-09 20:23:24.929 W/app_process( 6591): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:24.931 D/AndroidRuntime( 6591): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:23:25.946 W/AccessibilityNodeInfoDumper( 6591): Fetch time: 1ms
+12-09 20:23:25.946 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@c7824b1
+12-09 20:23:25.949 D/AndroidRuntime( 6591): Shutting down VM
+12-09 20:23:26.390 D/AndroidRuntime( 6605): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:26.391 E/libc    ( 6605): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:26.391 E/libc    ( 6605): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:26.391 I/AndroidRuntime( 6605): Using default boot image
+12-09 20:23:26.391 E/libc    ( 6605): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:26.391 I/AndroidRuntime( 6605): Leaving lock profiling enabled
+12-09 20:23:26.391 E/libc    ( 6605): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:26.388 W/app_process( 6605): type=1400 audit(0.0:523): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:26.388 W/app_process( 6605): type=1400 audit(0.0:524): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:26.425 D/app_process( 6605): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:26.425 D/app_process( 6605): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:26.427 W/app_process( 6605): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:26.428 I/app_process( 6605): The ClassLoaderContext is a special shared library.
+12-09 20:23:26.434 W/app_process( 6605): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:26.436 D/AndroidRuntime( 6605): Calling main entry com.android.commands.input.Input
+12-09 20:23:26.388 W/app_process( 6605): type=1400 audit(0.0:525): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:26.443 D/AndroidRuntime( 6605): Shutting down VM
+12-09 20:23:26.388 W/app_process( 6605): type=1400 audit(0.0:526): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:31.079 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fc7ea000 0x3fcfd3000]
+12-09 20:23:31.087 I/hwservicemanager(  155): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-09 20:23:31.088 I/Gralloc4( 6621): mapper 4.x is not supported
+12-09 20:23:31.092 D/HostConnection( 6621): createUnique: call
+12-09 20:23:31.092 D/HostConnection( 6621): HostConnection::get() New Host Connection established 0xed281350, tid 6621
+12-09 20:23:31.092 D/goldfish-address-space( 6621): allocate: Ask for block of size 0x100
+12-09 20:23:31.092 D/goldfish-address-space( 6621): allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-09 20:23:31.110 D/HostConnection( 6621): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:23:31.380 D/AndroidRuntime( 6625): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:23:31.381 E/libc    ( 6625): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:23:31.381 E/libc    ( 6625): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:23:31.381 I/AndroidRuntime( 6625): Using default boot image
+12-09 20:23:31.381 E/libc    ( 6625): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:23:31.381 I/AndroidRuntime( 6625): Leaving lock profiling enabled
+12-09 20:23:31.381 E/libc    ( 6625): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:23:31.376 W/app_process( 6625): type=1400 audit(0.0:527): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:31.376 I/chatty  ( 6625): uid=2000(shell) app_process identical 2 lines
+12-09 20:23:31.376 W/app_process( 6625): type=1400 audit(0.0:530): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:23:31.424 D/app_process( 6625): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:23:31.424 D/app_process( 6625): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:23:31.426 W/app_process( 6625): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:23:31.427 I/app_process( 6625): The ClassLoaderContext is a special shared library.
+12-09 20:23:31.427 I/app_process( 6625): The ClassLoaderContext is a special shared library.
+12-09 20:23:31.432 W/app_process( 6625): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:23:31.434 D/AndroidRuntime( 6625): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:23:32.448 W/AccessibilityNodeInfoDumper( 6625): Fetch time: 1ms
+12-09 20:23:32.448 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@28ef3b3
+12-09 20:23:32.451 D/AndroidRuntime( 6625): Shutting down VM
+12-09 20:23:34.212 I/VoiceInputManagerWrapper( 1012): VoiceInputManagerWrapper.shutdownVoiceInternal():94 shutdownVoiceInternal()
+--------- beginning of crash
+12-09 20:23:35.123 E/AndroidRuntime( 6501): FATAL EXCEPTION: pairing
+12-09 20:23:35.123 E/AndroidRuntime( 6501): Process: com.lordoftheepgs.tv, PID: 6501
+12-09 20:23:35.123 E/AndroidRuntime( 6501): java.lang.NoSuchMethodError: No static method decode(Ljava/lang/String;Ljava/nio/charset/Charset;)Ljava/lang/String; in class Ljava/net/URLDecoder; or its super classes (declaration of 'java.net.URLDecoder' appears in /apex/com.android.art/javalib/core-oj.jar)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer.parseForm(PairingServer.kt:189)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer.serve(PairingServer.kt:127)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer.handle(PairingServer.kt:87)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer.acceptLoop$lambda$7(PairingServer.kt:75)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer.$r8$lambda$z0GX5vBE-7R7B4jUz2K8E1cpdjU(Unknown Source:0)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at com.lordoftheepgs.core.pairing.PairingServer$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-09 20:23:35.123 E/AndroidRuntime( 6501): 	at java.lang.Thread.run(Thread.java:923)
+12-09 20:23:35.132 I/DropBoxManagerService(  472): add tag=data_app_crash isTagEnabled=true flags=0x2
+12-09 20:23:35.136 W/ActivityTaskManager(  472):   Force finishing activity com.lordoftheepgs.tv/.MainActivity
+12-09 20:23:35.145 D/PermissionCache(  330): checking android.permission.READ_FRAME_BUFFER for uid=1000 => granted (614 us)
+12-09 20:23:35.146 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fc7ea000 0x3fcfd3000]
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.253 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_8 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_9 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_5 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_6 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_3 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.254 W/InputReader(  472): Device virtio_input_multi_touch_2 is associated with display ADISPLAY_ID_NONE.
+12-09 20:23:35.255 D/HostConnection(  472): HostConnection::get() New Host Connection established 0xee572c10, tid 6643
+12-09 20:23:35.257 W/Looper  (  472): Slow dispatch took 120ms android.fg h=com.android.server.DropBoxManagerService$DropBoxManagerBroadcastHandler c=null m=1
+12-09 20:23:35.257 W/BroadcastQueue(  472): Background execution not allowed: receiving Intent { act=android.intent.action.DROPBOX_ENTRY_ADDED flg=0x10 (has extras) } to com.google.android.gms/.stats.service.DropBoxEntryAddedReceiver
+12-09 20:23:35.257 W/BroadcastQueue(  472): Background execution not allowed: receiving Intent { act=android.intent.action.DROPBOX_ENTRY_ADDED flg=0x10 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-09 20:23:35.258 D/HostConnection(  472): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:23:35.260 I/Process ( 6501): Sending signal. PID: 6501 SIG: 9
+12-09 20:23:35.261 D/EGL_emulation(  472): eglCreateContext: 0xee56aef0: maj 3 min 0 rcv 3
+12-09 20:23:35.262 D/EGL_emulation(  472): eglMakeCurrent: 0xee56aef0: ver 3 0 (tinfo 0xb9958bf0) (first time)
+12-09 20:23:35.294 E/ActivityThread( 1364): Failed to find provider info for tvlauncher.mic
+12-09 20:23:35.305 D/WargMsAppMgr( 2434): A new media session detected: null
+12-09 20:23:35.305 I/ActivityManager(  472): Process com.lordoftheepgs.tv (pid 6501) has died: prcp CRE 
+12-09 20:23:35.306 I/WindowManager(  472): WIN DEATH: Window{f01044f u0 com.lordoftheepgs.tv/com.lordoftheepgs.tv.MainActivity}
+12-09 20:23:35.306 W/InputDispatcher(  472): Attempted to unregister already unregistered input channel 'f01044f com.lordoftheepgs.tv/com.lordoftheepgs.tv.MainActivity (server)'
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): Dead object in unregisterCallback.
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): android.os.DeadObjectException
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.os.BinderProxy.transactNative(Native Method)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.IMediaSession$Stub$Proxy.unregisterCallbackListener(IMediaSession.java:930)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.MediaControllerCompat$MediaControllerImplApi21.unregisterCallback(MediaControllerCompat.java:2069)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.support.v4.media.session.MediaControllerCompat.unregisterCallback(MediaControllerCompat.java:605)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel.disposeControllerIfNeeded(BaseMediaControlChannel.java:277)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.tvlibrary.media.BaseMediaControlChannel.setSessionCompatToken(BaseMediaControlChannel.java:65)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager.lambda$createMediaSessionApp$0$ControllableMediaSessionAppManager(ControllableMediaSessionAppManager.java:204)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager$$ExternalSyntheticLambda3.onTvAppDisconnected(Unknown Source:2)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.AbstractReceiverApp.onTvAppDisconnected(AbstractReceiverApp.java:364)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager.onActiveMediaSessionChanged(ControllableMediaSessionAppManager.java:163)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager.onActiveMediaSessionsChanged(ControllableMediaSessionAppManager.java:144)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager.$r8$lambda$BVRhKWX6BnbYrw2IvUDdz5K0LYI(Unknown Source:0)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.google.android.libraries.cast.tv.warg.service.internal.ControllableMediaSessionAppManager$$ExternalSyntheticLambda0.onActiveSessionsChanged(Unknown Source:2)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.media.session.MediaSessionManager$SessionsChangedWrapper$1$1.run(MediaSessionManager.java:1146)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.os.Handler.handleCallback(Handler.java:938)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.os.Looper.loop(Looper.java:223)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at android.app.ActivityThread.main(ActivityThread.java:7656)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at java.lang.reflect.Method.invoke(Native Method)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)
+12-09 20:23:35.309 E/MediaControllerCompat( 2434): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)
+12-09 20:23:35.312 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1658)] App stopping: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1663)] App stopped: AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:35.315 E/chromium( 2434): [2434:2434:ERROR:cast_web_service.cc(203)] Failed to erase session: 58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:resource_manager_impl.cc(245)] All resources released for app AndroidNativeApp (MatriArch TV), session_id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:35.315 E/chromium( 2434): [2434:2434:ERROR:hash_util.cc(106)] Unknown app_id AndroidNativeApp
+12-09 20:23:35.315 E/chromium( 2434): [2434:2434:ERROR:cast_metrics_helper.cc(130)] No start time for app: app_id=E8C28D3C
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:auto_volume.cc(507)] No current app anymore
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:application_manager_impl.cc(1942)] Focusing foreground application: session=070671b1-5f81-45bd-ac89-6716c5bd203b
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:api_reboot_idle_checker.cc(104)] active_activities count=0
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(137)] app_id: E8C28D3C, is_spoken_word_app: 0
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:media_classifier_manager.cc(147)] app_id: E8C28D3C, is_movie_app: 0
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:cast_session_manager_impl.cc(850)] Sending 0 media sessions. (from:OnCurrentAppChanged@../../chromecast/internal/receiver/cast_session/cast_session_manager_impl.cc:782)
+12-09 20:23:35.315 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:35.315 W/chromium( 2434): [2434:2434:WARNING:media_control_handler.cc(56)] Unknown player state: 
+12-09 20:23:35.315 I/chromium( 2434): [2434:2434:INFO:application_message_handler.cc(854)] Cast V2 IPC closed: app_id=AndroidNativeApp
+12-09 20:23:35.315 D/cr_CastToNative( 2434): [NativeApplication.java:358] onDestroyed
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.32): CastV2.Connection.Connect.In
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.33): CastV2.Connection.Connect.In
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.34): CastV2.Connection.Connect.In
+12-09 20:23:35.316 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 58759f70-b877-421c-bfa5-b40cc01c5691:local-client.28:mediacontrol-0
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.28): CastV2.Connection.Close.Out
+12-09 20:23:35.316 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 58759f70-b877-421c-bfa5-b40cc01c5691:local-client.29:mediacontrol-0
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.29): CastV2.Connection.Close.Out
+12-09 20:23:35.316 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 58759f70-b877-421c-bfa5-b40cc01c5691:local-client.30:mediacontrol-0
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.30): CastV2.Connection.Close.Out
+12-09 20:23:35.316 E/chromium( 2434): [2434:2513:ERROR:v2_transport.cc(1062)] Invalid connection: 58759f70-b877-421c-bfa5-b40cc01c5691:local-client.31:mediacontrol-0
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:metrics_recorder.cc(188)] Cast v2 action(socket_id=local-client.31): CastV2.Connection.Close.Out
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(478)] Removed Cast V2 endpoint: id=58759f70-b877-421c-bfa5-b40cc01c5691
+12-09 20:23:35.316 I/chromium( 2434): [2434:2513:INFO:v2_transport.cc(1256)] Heartbeat for V2TransportImpl stopping
+12-09 20:23:35.316 I/chromium( 2434): [2434:2512:INFO:mdns_cast_service.cc(758)] Device discovery state is idle
+12-09 20:23:35.319 I/Zygote  (  267): Process 6501 exited due to signal 9 (Killed)
+12-09 20:23:35.325 D/NowPlayingListener( 1241): onActiveSessionsChanged() called with: controllers = [[]], lastActiveMediaController = null, lastUpdatedAppPackageName = null
+12-09 20:23:35.327 V/AvrcpMediaPlayerList(  665): onActiveSessionsChanged: number of controllers: 0
+12-09 20:23:35.331 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:35.336 W/ActivityManager(  472): setHasOverlayUi called on unknown pid: 6501
+12-09 20:23:35.336 D/NowPlayingManager( 1241): onClientChanged() called
+12-09 20:23:35.336 D/NowPlayingManager( 1241): A notification for Now Playing Card has been canceled
+12-09 20:23:35.339 W/HomeController( 1364): onResume: List view global layout completed.
+12-09 20:23:35.340 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fcfd3000 0x3fd7bc000]
+12-09 20:23:35.341 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fd7bc000 0x3fdfa5000]
+12-09 20:23:35.342 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fdfa5000 0x3fe78e000]
+12-09 20:23:35.349 W/EmuHWC2 (  284): No layers, exit, buffer 0x0
+12-09 20:23:35.352 I/libprocessgroup(  472): Successfully killed process cgroup uid 10076 pid 6501 in 45ms
+12-09 20:23:35.472 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onFinishInput():3466 
+12-09 20:23:35.473 I/GoogleInputMethodService( 1012): GoogleInputMethodService.onStartInput():2045 
+12-09 20:23:35.476 I/DeviceUnlockedTag( 1012): DeviceUnlockedTag.notifyDeviceLockStatusChanged():38 Notify device unlocked.
+12-09 20:23:37.345 I/chromium( 2434): [2434:2512:INFO:mdns_app_filter.cc(1760)] MdnsAppFilter: Done announcing.
+12-09 20:23:38.375 E/TaskPersister(  472): File error accessing recents directory (directory doesn't exist?).
+12-09 20:23:38.679 E/Clearcut-EventLogger( 1364): Unexpected log parameter tray_notification_count
+12-09 20:23:39.644 E/netmgr  (  439): qemu_pipe_open_ns:62: Could not connect to the 'pipe:qemud:network' service: Invalid argument
+12-09 20:23:39.644 E/netmgr  (  439): Failed to open QEMU pipe 'qemud:network': Invalid argument
+12-09 20:23:39.673 E/wifi_forwarder(  444): qemu_pipe_open_ns:62: Could not connect to the 'pipe:qemud:wififorward' service: Invalid argument
+12-09 20:23:39.673 E/wifi_forwarder(  444): RemoteConnection failed to initialize: RemoteConnection failed to open pipe
+12-09 20:24:03.105 I/chromium( 2434): [2434:2434:INFO:metrics_stat_logger.cc(55)] Metrics stat for the past 60 secs : total=12
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] AppReady=1
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] AppStarted=1
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] AppStopped=2
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Connection.Close.Out=8
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Connection.Connect.In=11
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Ipc.Sender.Connected=5
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Ipc.System.In.Internal=6
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Ipc.System.Out.Internal=2
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Receiver.DeviceStatus.Out=8
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Receiver.DeviceStatus.Out.Broadcast=4
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Transport.Accept=11
+12-09 20:24:03.105 I/chromium( 2434): [metrics_stat_logger] CastV2.Transport.Close=13
+12-09 20:24:03.134 I/chromium( 2434): [2434:2496:INFO:wifi_proximity.cc(177)] Request scan.
+12-09 20:24:04.411 I/WVCdm   (  281): [cdm_engine.cpp(114):OpenSession] Opening session
+12-09 20:24:04.411 D/WVCdm   (  281): [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-09 20:24:04.413 I/WVCdm   (  281): [cdm_engine.cpp(148):OpenSession] New session ID: sid6
+12-09 20:24:04.413 I/WVCdm   (  281): [cdm_engine.cpp(871):QueryOemCryptoSessionId] Querying OEMCrypto Session ID: session_id = sid6
+12-09 20:24:04.413 I/WVCdm   (  281): [cdm_engine.cpp(194):CloseSession] Closing session: session_id = sid6
+12-09 20:24:04.413 I/cr_ClientAuthCredsWidevine( 2434): ensureProvisioned: already provisioned, nothing more to do.
+12-09 20:24:04.413 I/WVCdm   (  281): [cdm_engine.cpp(911):GetProvisioningRequest] Getting provisioning request
+12-09 20:24:04.413 D/WVCdm   (  281): [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-09 20:24:04.430 D/cr_ClientAuthCredsWidevine( 2434): [ClientAuthCredsWidevine.java:276] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CugYEgRWXJjrGhMIARIPY2FzdC5nb29nbGUuY29tKqgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-aca8BWjuXWntRMuUPhsAVFVi5k9D1L-LMRqgGHff4aehps2cOhFePGsqq8itFs1NOJ0C9NsFmvdx8YzNsACGtLx-TDZUEhrhcT829SeU_RtMOO03hONRJ0GXS3t_pOykSZm_iV282Vu_QesdXvl2DeXeAcbOJn39dvLl5UL7amAARwMHja4nuTxJswceuX_IGk3T7pGp_3dm100P1AaKkDhVu195vcC8ESXFfDxOkcRN4C46aQkjeuFskzTW2HTF9hM8qn6QlQq_jAXMnNKp2VZqiDKmyhOjrdJXbLdUn-tMu6GhpAsNBpr549FTdlDazGLqKf3pZxSlxbakFbRkwz12J4tVY0OAFhjufOwJpvYIGJiLo_fvaNuyL_ij5bQhPaUAWUAwcXt3H9BT0grt4bjN2pZRyHcNvP_VyfYpjPuRr2eXMY5mo2Sb5g2KhUgQQ1OHcD8cLa7LCw4Uq-6oxlMwXoPtfGXricrWRwQOBfnQta4dKYS2WKVTGab5YDwfOoRn6d2cmApx8g216kNlVjit3JaBD2DpnwZ1YAdDu5DRpQxabPsYBdw6cvkpSl-L-qyMoS-VUDBSAazaf4kau1sfk3Q5LtQZAKYDmojL1ysY-r_qu1kh1i3Zcy49bE4y2Ldah2_RchfdIQ48vImteYc0WBsrvBpFtw6o1n66kwA1P9tSDI7pKh0F-0pK3ipCGjWNd5E4LkdqHlTt2Z7fpiDV55kjCimjid89pMC0goRImVYonJ2sxoiOW8OQktt6pPSNBYp-9vC7lVo5agE4b4ItdzaKojn_fl4VRFOwlcWs9obFGBOCtRcQ4VBRX-NhVoVAJpeR8VHaHbOp87aA3PkpfSs2jFZ9VCNDndugpU30dvREThZ3kuJjAjhIRYj_Y_V8V_7hX1LCoWpBI8EI5yKklftcbYeYgEdb-IvvRROZprT7EoWo3WmfEbzQW7cV3Nu0qwFOe3nfsy5sTJBDBi4rdPCAD_eEIlEk8GaXSx33I7vIxBa8UvnL96heBblHw61NZwKO3M5-ftbImFh-GflisLkDjLrUodbfuqc3e8-eh8cNTWi4SVRq2RPcKHsJ2hT89TR0TvYiT4SGkIsCtnQlKpOTYZGq5jlZFnwXiUoJNjARd6utZIEmVMDPea54Y7sJzBAKAO3EO35tmzAq5LcKdgeGaKf5Z0ytRU6jC83ALbPX-Gjz-cetAF2SG4h0krGUfrWAFb2kCZB61WsqJDUk--1W6rMZszYLIyivpEPZPOItgE0k1BKdVhEAXFpQH32Xa1F7eiz7F6fIF-TEkvsp5xm-cxqPQkS4NjIHH8eBdUZtmQX3jvDcojTvsz2vYBvYJS86wt-9TLRAoGcaUgh8CHzpJcm4Z_FJ_AIK3RzQnVLVKaDM3K2sCP08sxHGSI8ZNKDeHpakoNQxz5twND-6UCM5oaRnW4-dF_BsqdHUo34qCaAPDdUQCsShVHSw2dOFAo-Fgy7l6nJhycmnPAMHqUHty2kdGp43OUzHYZCIUAi2zCXVzlWGOyUyXacGS9ZlCSiHdv3_4Pk9tS3Ch6VD_Ajy-zBWM4cZyUAY5IAowYFtt-0cauERnSQ3DMe9dq7f_wiNdSTaRQhPPfqidOhNWjQoOH3eZAvFzSYmnUj6LqrqneSuDdHJf0GdVJItojkxW4Z46pQPBOR-TbR2iaJoYZgzHpn83ISMR_EDgZMIAfnUV7Oic4SeVwExPqfej3uMLoHWotZi2I1oH8Q8ovybxpSwo_PYOY4a7YMj1bnRurR1GmnjEbAb3n7PXlgVmNr-4p6mgPKHT7nLwD4i6EAjmV4QE2JOAYKgN8xG66naCZMxkUj4cJyE_LkNSyTX7evS54u6aOvzsvyNi_0sBIJ62f2JbY6pVjh2sZjcepoIBTfqNLtnHOuYiY2u9G2smzhN3XVKZJa4plz2m6wclXUIsWtkAqZbd5NOHItm1r5zQhF8TAzOLfOCDOEQioiGcw2R9P73PponeUXDtkxa1_wL6RGg45y8_Vbh-ikVXjj8Bhgk8QERkrXaPbFQiAQw0g9pwojGvVy3MLr5p_I5JbyXyWSrcuRwgtyek70hO3WvChysDjDXAa0qbN_uFeyqmtzsT9Ddli67KvvutIRGMwcG1NmLKS21gsv-ppL7SLLN96l-OAARWWOJJpaok9bcRlTtlsylbOnego7u9aAYvFXSwH1eymS6-ciRXGL7QakfKOSGrM6aWvqRkSOH0zMptvnKrCkzQerHE5bbv9zJbmgF-_0iTJpeZ-APA7qf_LWMTMQQFZgp6Q5p0MTpAXd9zikjBMBOpyMnh8sdlQOdKfpXJhibjWMbEP3lbYJ36uYscsnAWItJZimDCCdAS5203h2N8eQfF-viQem4rGzSwVbCxHa9dSdHLcx51IUgFgqWcqcSRw7IMF69udjcoTeM48BJoHBvyzVLCxvmmL3PWtf1Cv1Rs4pa_QqqU3EkiEgwlTXsB-m_IB2W_i_DQ-RwfhdW_ktjsseMrC7807oZHS3tUvYEJrolqbF9BLSMBZs5-SshUgXTAitojG4S4mOTP15aOmODDTvdvMQpu_MY6UIPRDSktgj4CJYpBZt7XtTqurrxINYqIUnU9jXj0LzzA5MXG2mCKh0EqNKI7EaC0AYaXcWk06di82V2qOe43DPkZ9h_FFRSPSZEms7USQAeN-b7HXcrz-X70k8eL858k_yHbCnUj4FD69k3RfkzSS1odIe6fVVE9jGwIxAH2svfX6S1KACzPqr8glxYEXRmve9TYyKUgjMC47hM2dW7JGOXUwe0yN6Qv9AQJbwRRxXhiQqewqH9E7oMyO-lKsutpniznPRagIM1VndbE003EBpqaaeouPtls6uuDaaeVaL5BNNj-YqGwfaIUCCe2meZ99Z93Z3015FYdU0uyFbbUlH-ECoiTQ2CBAHPGbUTBNNSV-PprHC4IYDG8aC-jmB8aVWigXJD4YJz3C-WQhPhhCDwJe-p59Fr7__R13wRKyDWmQj0aKNkju33lX-ogLNiKlbQgy2WLEXasu_Zwdi_atlQutv3ddrCR2sFU0Fy6n9ZQFLtzcjm0zp6sIIES6KddCraW90zr-MhpJt6UT341DDLttH3eMrKzqwLwVcMChL_LabpBCjtX_CoDmf5_A0I3jZuaMrKvRmV0vB2nFuqH1nR5BeHV2upYmG7_w3DO-dmJ7gwIeXvhCxEmo8_mIlE6f8cS_CCc2DHVRg300V1sULjx384RcMBHE4VdHST3Ncph-dLGbd-KbWqSd_sH_Ax6ipYd8_gWE9teLS_OBzy9epduYO-JhqlRq4mhs2J9VNm8P8-fUPWOIrXzqHLQQiPz9Itm5KFdAQwO4LwOrBZMq5qGnNiDNDZyMRLnemZb04WxGEXDi1bn7nOz0rrXuN-I5QivtepsuFq57N2qPk3KfPPJomTQ-zsNnID4oEqouGiZQb_3F3QQbIU24uIpVBzkU9I-bGRhNvZrPun9kfyvKAfXPlSQOtjsKKKAJ8YlumFBgpMknXOpTLrsz2NJxsFxS2tKGwQE6y3clHQDwB8fNhZKiAqWlRNQSJRudSN16deGUKefMEcHODABshU-_B51BNhxADOofFUXG3UJEMRidaStT3r37qAFGLKbucM18DXIPqLkr5KQUxVBtNfB1mrRTM0it_RfJtzZkXxVIgEHY8F4W4MbU6Ae62PPn-Fj3-CM6gZyq_YLHkwAVpOGXg97PtpW81IhB3gWGtLWm8zp89YpoA4MFoKoACef
+12-09 20:24:04.491 E/cr_ClientAuthCredsWidevine( 2434): Server returned HTTP error code 401
+12-09 20:24:04.491 E/cr_ClientAuthCredsWidevine( 2434): attemptCredsProvisioning. Received null response.
+12-09 20:24:04.492 I/cr_ClientAuthCredsProvisioning( 2434): ClientAuthCredsProvisioning. Next attempt(secs): 60
+12-09 20:24:10.460 D/goldfish-address-space(  283): claimShared: Ask to claim region [0x3fe78e000 0x3fef77000]
+12-09 20:24:10.470 I/hwservicemanager(  155): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-09 20:24:10.470 I/Gralloc4( 6659): mapper 4.x is not supported
+12-09 20:24:10.475 D/HostConnection( 6659): createUnique: call
+12-09 20:24:10.478 D/HostConnection( 6659): HostConnection::get() New Host Connection established 0xf3ec1200, tid 6659
+12-09 20:24:10.479 D/goldfish-address-space( 6659): allocate: Ask for block of size 0x100
+12-09 20:24:10.479 D/goldfish-address-space( 6659): allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-09 20:24:10.489 D/HostConnection( 6659): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-09 20:24:10.730 D/AndroidRuntime( 6663): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 20:24:10.731 E/libc    ( 6663): Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-09 20:24:10.731 E/libc    ( 6663): Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-09 20:24:10.731 I/AndroidRuntime( 6663): Using default boot image
+12-09 20:24:10.731 E/libc    ( 6663): Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-09 20:24:10.731 I/AndroidRuntime( 6663): Leaving lock profiling enabled
+12-09 20:24:10.731 E/libc    ( 6663): Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-09 20:24:10.728 W/app_process( 6663): type=1400 audit(0.0:531): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:24:10.728 I/chatty  ( 6663): uid=2000(shell) app_process identical 2 lines
+12-09 20:24:10.728 W/app_process( 6663): type=1400 audit(0.0:534): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=194 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-09 20:24:10.774 D/app_process( 6663): Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 20:24:10.774 D/app_process( 6663): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-09 20:24:10.776 W/app_process( 6663): Unexpected CPU variant for X86 using defaults: x86
+12-09 20:24:10.777 I/app_process( 6663): The ClassLoaderContext is a special shared library.
+12-09 20:24:10.777 I/app_process( 6663): The ClassLoaderContext is a special shared library.
+12-09 20:24:10.782 W/app_process( 6663): JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-09 20:24:10.783 D/AndroidRuntime( 6663): Calling main entry com.android.commands.uiautomator.Launcher
+12-09 20:24:10.797 E/Clearcut-EventLogger( 1364): Unexpected log parameter tray_notification_count
+12-09 20:24:11.811 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1655e; boundsInParent: Rect(0, 0 - 1920, 0); boundsInScreen: Rect(0, 0 - 1920, 0); packageName: com.google.android.tvlauncher; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/system_bar_background; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.817 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@4361e; boundsInParent: Rect(0, 0 - 57, 22); boundsInScreen: Rect(1963, 651 - 1920, 673); packageName: com.google.android.tvlauncher; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.818 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@5f896; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(808, 976 - 808, 976); packageName: com.google.android.tvlauncher; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.819 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@5572b; boundsInParent: Rect(0, 0 - 120, 120); boundsInScreen: Rect(160, 1142 - 280, 1080); packageName: com.google.android.tvlauncher; className: android.widget.ImageView; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: YouTube; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/channel_logo; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.819 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@634a6; boundsInParent: Rect(0, 0 - 544, 306); boundsInScreen: Rect(440, 1080 - 984, 1080); packageName: com.google.android.tvlauncher; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/program_root; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: true; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_LONG_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.819 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@69dc2; boundsInParent: Rect(0, 0 - 544, 306); boundsInScreen: Rect(1000, 1080 - 1544, 1080); packageName: com.google.android.tvlauncher; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/program_root; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: true; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_LONG_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.819 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@706de; boundsInParent: Rect(0, 0 - 544, 306); boundsInScreen: Rect(1560, 1080 - 1920, 1080); packageName: com.google.android.tvlauncher; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/program_root; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: true; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_LONG_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.819 I/AccessibilityNodeInfoDumper( 6663): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@57172; boundsInParent: Rect(0, 0 - 260, 35); boundsInScreen: Rect(90, 1274 - 350, 1080); packageName: com.google.android.tvlauncher; className: android.widget.TextView; text: YouTube; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: com.google.android.tvlauncher:id/logo_title; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-09 20:24:11.820 W/AccessibilityNodeInfoDumper( 6663): Fetch time: 10ms
+12-09 20:24:11.821 W/WindowManager(  472): removeWindowToken: Attempted to remove non-existing token: android.os.Binder@42965c4
+12-09 20:24:11.824 D/AndroidRuntime( 6663): Shutting down VM
+12-09 20:24:11.830 E/Clearcut-EventLogger( 1364): Unexpected log parameter tray_notification_count

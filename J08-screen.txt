@@ -1,0 +1,40 @@
+<FrameLayout 'Add playlist Your login never leaves thi' [0,0][1920,1080]>
+<LinearLayout 'Add playlist Your login never leaves thi' [0,0][1920,1080]>
+<FrameLayout 'Add playlist Your login never leaves thi' [0,0][1920,1080]>
+<ComposeView 'Add playlist Your login never leaves thi' [0,0][1920,1080]>
+<View 'Add playlist Your login never leaves thi' [0,0][1920,1080]>
+<TextView 'Add playlist' [96,54][390,120]>
+<TextView 'Your login never leaves this device.' [96,128][595,166]>
+<View 'Xtream Codes' [96,191][369,287]>
+<TextView 'Xtream Codes' [144,222][321,255]>
+<Button '' [96,198][369,279]>
+<View 'M3U URL' [393,191][605,287]>
+<TextView 'M3U URL' [441,222][557,255]>
+<Button '' [393,198][605,279]>
+<View 'Stalker portal' [629,191][894,287]>
+<TextView 'Stalker portal' [677,222][846,255]>
+<Button '' [629,198][894,279]>
+<View 'Local file' [918,191][1127,287]>
+<TextView 'Local file' [966,222][1079,255]>
+<Button '' [918,198][1127,279]>
+<ScrollView 'Name Living room Server URL http://examp' [96,311][1824,625]>
+<TextView 'Name' [96,311][170,344]>
+<EditText 'Living room' [128,356][904,452] F>
+<TextView 'Living room' [128,376][904,432]>
+<View '' [128,376][904,432]>
+<TextView 'Server URL' [96,480][235,513]>
+<EditText 'http://example.com:8080' [128,525][904,621]>
+<TextView 'http://example.com:8080' [128,545][904,601]>
+<TextView 'Username' [984,311][1111,344]>
+<EditText '' [1016,356][1792,452]>
+<TextView 'Password' [984,480][1108,513]>
+<EditText '' [1016,525][1792,621]>
+<View 'Add playlist' [96,650][536,746]>
+<TextView 'Add playlist' [144,681][291,714]>
+<Button '' [96,657][536,738]>
+<View 'Set up from your phone' [560,650][1160,746]>
+<TextView 'Set up from your phone' [608,681][904,714]>
+<Button '' [560,657][1160,738]>
+<View 'Cancel' [1184,650][1464,746]>
+<TextView 'Cancel' [1232,681][1318,714]>
+<Button '' [1184,657][1464,738]>

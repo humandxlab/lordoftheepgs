@@ -1,0 +1,34 @@
+== J01 First run: Welcome screen and remote focus
+    ok: remote reaches 'Add playlist' on Welcome
+    ok: remote reaches 'Set up from your phone' on Welcome
+    ok: remote reaches 'sample channels' on Welcome
+   PASS 
+== J02 Xtream login with an https server URL (the case from the real box)
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+   BLOCKED could not move focus to 'Server URL'
+== J08 Phone QR setup from Add playlist
+    Add playlist form open
+    chose ^Xtream Codes$
+   BLOCKED no Set up from your phone on the form
+== J08b Phone QR setup from the Welcome screen
+    QR code opens http://10.0.2.16:38765/s/utpwyfub
+    phone on the same Wi-Fi reaches the box at 10.0.2.16:38765
+    phone filled: ['selected Xtream login', 'password -> password password   password  Password', 'username -> username username     Username', 'server -> server server http://example.com:8080  url  Server']
+    phone page problems: ["no field for name; fields: ['server server http://example.com:8080  url  Server', 'username username     Username', 'password password   password  Password', 'epg epg http://example.com/guide.xml  url  EPG URL (optional)', ' rulesFile   file  ', 'rules rules Paste the rules file from the EPG tool    Cleanup rules (optional)']", 'click failed: Locator.inner_text: Timeout 30000ms exceeded.\nCall log:\n  - waiting for get_by_role("button", name=re.compile(r"send|add|save|submit|connect|continue|done|tv", re.IGNORECASE)).first\n']
+    phone page after sending: 
+   FAIL the TV app closed after the phone sent the login (the box falls back to the previous app)
+App crashed:
+
+12-09 20:23:35.123  6501  6640 E AndroidRuntime: FATAL EXCEPTION: pairing
+12-09 20:23:35.123  6501  6640 E AndroidRuntime: Process: com.lordoftheepgs.tv, PID: 6501
+12-09 20:23:35.123  6501  6640 E
+== J03 Xtream server URL as people type it
+    -- trailing slash: https://reggae-want-return-wars.trycloudflare.com/
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    -- no https:// typed: reggae-want-return-wars.trycloudflare.com
+    Add playlist form open
+    chose ^Xtream Codes$
