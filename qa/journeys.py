@@ -154,7 +154,10 @@ class Gate:
         if re.search(CHANNEL, txt) or not re.search(r"Server URL|Username|Portal|M3U|Playlist URL|MAC|Local file", txt):
             self.step("the keyboard's Done on the last box sent the form")
         elif not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
-            raise Blocked("could not move to the Add playlist button")
+            time.sleep(2)
+            if tv.has(r"Server URL|Username|Portal|Playlist URL|MAC") and not tv.has(CHANNEL):
+                raise Blocked("could not move to the Add playlist button")
+            self.step("the keyboard's Done on the last box sent the form")
         else:
             self.step("pressed Add playlist")
         end = time.time() + wait
