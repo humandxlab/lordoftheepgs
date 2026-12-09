@@ -28,26 +28,35 @@ object RuleCodec {
         put("v", VERSION)
         when (rule) {
             is Rule.Rename -> { put("type", "rename"); put("selector", selector(rule.selector)); put("name", rule.name) }
-            is Rule.CleanNames -> { put("type", "clean_names"); put("stripPrefixes", rule.stripPrefixes); put("stripQualityTags", rule.stripQualityTags) }
+            is Rule.CleanNames -> { put("type", "clean_names"); put("stripPrefixes", rule.stripPrefixes); put("stripQualityTags", rule.stripQualityTags)
+                if (rule.prefixes.isNotEmpty()) put("prefixes", strings(rule.prefixes))
+                if (rule.suffixes.isNotEmpty()) put("suffixes", strings(rule.suffixes))
+            }
             is Rule.MoveToGroup -> { put("type", "move_to_group"); put("selector", selector(rule.selector)); put("group", rule.group) }
             is Rule.CrossList -> { put("type", "cross_list"); put("selector", selector(rule.selector)); put("group", rule.group) }
             is Rule.RenameGroup -> { put("type", "rename_group"); put("from", rule.from); put("to", rule.to) }
             is Rule.Hide -> { put("type", "hide"); put("selector", selector(rule.selector)); put("reason", rule.reason) }
             is Rule.ContentFilter -> { put("type", "content_filter"); put("keywords", strings(rule.keywords)); put("reason", rule.reason) }
             is Rule.GroupOrder -> { put("type", "group_order"); put("groups", strings(rule.groups)) }
+            is Rule.ChannelOrder -> { put("type", "channel_order"); put("ids", strings(rule.ids.map { it.value })) }
         }
     }
 
     internal fun ruleFrom(o: JsonObject): Rule? {
         return when (o.str("type")) {
             "rename" -> Rule.Rename(selectorFrom(o.obj("selector")) ?: return null, o.str("name") ?: return null)
-            "clean_names" -> Rule.CleanNames(o.bool("stripPrefixes") ?: true, o.bool("stripQualityTags") ?: true)
+            "clean_names" -> Rule.CleanNames(o.bool("stripPrefixes") ?: true, o.bool("stripQualityTags") ?: true, o.strings("prefixes").orEmpty(), o.strings("suffixes").orEmpty())
             "move_to_group" -> Rule.MoveToGroup(selectorFrom(o.obj("selector")) ?: return null, o.str("group") ?: return null)
             "cross_list" -> Rule.CrossList(selectorFrom(o.obj("selector")) ?: return null, o.str("group") ?: return null)
             "rename_group" -> Rule.RenameGroup(o.str("from") ?: return null, o.str("to") ?: return null)
             "hide" -> Rule.Hide(selectorFrom(o.obj("selector")) ?: return null, o.str("reason") ?: return null)
             "content_filter" -> Rule.ContentFilter(o.strings("keywords") ?: return null, o.str("reason") ?: return null)
             "group_order" -> Rule.GroupOrder(o.strings("groups") ?: return null)
+            "channel_order" -> try {
+                Rule.ChannelOrder((o.strings("ids") ?: return null).map(::ChannelId))
+            } catch (e: IllegalArgumentException) {
+                null
+            }
             else -> null
         }
     }
@@ -55,6 +64,7 @@ object RuleCodec {
     private fun selector(s: Selector): JsonObject = buildJsonObject {
         when (s) {
             is Selector.Id -> { put("type", "id"); put("id", s.id.value) }
+            is Selector.AnyOf -> { put("type", "ids"); put("ids", strings(s.ids.map { it.value })) }
             is Selector.InGroup -> { put("type", "in_group"); put("group", s.group) }
             is Selector.NameMatches -> { put("type", "name_matches"); put("pattern", s.pattern) }
             is Selector.GroupMatches -> { put("type", "group_matches"); put("pattern", s.pattern) }
@@ -66,6 +76,7 @@ object RuleCodec {
         return try {
             when (o.str("type")) {
                 "id" -> Selector.Id(ChannelId(o.str("id") ?: return null))
+                "ids" -> Selector.AnyOf((o.strings("ids") ?: return null).map(::ChannelId).toSet())
                 "in_group" -> Selector.InGroup(o.str("group") ?: return null)
                 "name_matches" -> Selector.NameMatches(o.str("pattern") ?: return null)
                 "group_matches" -> Selector.GroupMatches(o.str("pattern") ?: return null)

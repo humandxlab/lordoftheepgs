@@ -1,5 +1,6 @@
 package com.lordoftheepgs.core.data
 
+import com.lordoftheepgs.core.ingest.CatchupOptions
 import com.lordoftheepgs.core.ingest.CatchupResolver
 import com.lordoftheepgs.core.ingest.CatchupResult
 import com.lordoftheepgs.core.ingest.CatchupSupport
@@ -50,6 +51,7 @@ class PlayUrlResolver(
         val source = db.sources().get(entity.sourceId) ?: return@withContext CatchupResult.Unsupported("Source not found")
         val zone = CatchupSupport.zoneOrUtc(source.serverTimezone)
         val days = channel.catchup?.windowDays ?: 0
+        val options = source.options()
         val builder = when (source.kind) {
             SourceSetup.KIND_XTREAM -> {
                 val password = vault.get(source.id)
@@ -64,16 +66,20 @@ class PlayUrlResolver(
                 } catch (e: IllegalArgumentException) {
                     return@withContext CatchupResult.Unsupported("Invalid account details")
                 }
-                CatchupResolver.xtream(XtreamUrls(account), streamId, days, zone)
+                val byUrl = CatchupOptions.forLiveUrl(days, options.catchupType)
+                if (byUrl != null) CatchupResolver.m3u(entity.streamUrl, byUrl, zone)
+                else CatchupResolver.xtream(XtreamUrls(account), streamId, days, zone)
             }
             SourceSetup.KIND_M3U -> {
-                val catchup = CatchupSupport.m3uCatchup(entity.catchupMode, entity.catchupSource, entity.catchupDays)
-                    ?: return@withContext CatchupResult.Unsupported("Channel has no catch-up")
+                val catchup = CatchupOptions.override(
+                    CatchupSupport.m3uCatchup(entity.catchupMode, entity.catchupSource, entity.catchupDays),
+                    options.catchupType,
+                ) ?: return@withContext CatchupResult.Unsupported("Channel has no catch-up")
                 CatchupResolver.m3u(entity.streamUrl, catchup, zone)
             }
             SourceSetup.KIND_STALKER -> return@withContext CatchupResult.Unsupported("Catch-up isn't available for this portal yet")
             else -> return@withContext CatchupResult.Unsupported("Catch-up isn't available for this source")
         }
-        CatchupResolver.resolve(channel, airing, now, builder)
+        CatchupResolver.resolve(channel, airing, now, CatchupOptions.withOffset(builder, options.catchupOffsetHours))
     }
 }

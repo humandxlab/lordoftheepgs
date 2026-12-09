@@ -58,6 +58,9 @@ interface SourceDao {
     @Query("DELETE FROM rules WHERE sourceId = :sourceId")
     suspend fun deleteRulesOf(sourceId: String)
 
+    @Query("DELETE FROM xmltv_channels WHERE sourceId = :sourceId")
+    suspend fun deleteXmltvChannelsOf(sourceId: String)
+
     /** Removes a source and everything that hangs off it, atomically. Global rules stay. */
     @Transaction
     suspend fun purge(sourceId: String) {
@@ -69,6 +72,7 @@ interface SourceDao {
         deleteGroupsOf(sourceId)
         deleteChannelsOf(sourceId)
         deleteRulesOf(sourceId)
+        deleteXmltvChannelsOf(sourceId)
         delete(sourceId)
     }
 }
@@ -88,6 +92,43 @@ interface ChannelDao {
 
     @Query("SELECT * FROM channel_groups")
     fun observeGroups(): Flow<List<ChannelGroupEntity>>
+
+    /** Every channel, hidden ones included, for the channel manager. */
+    @Query("SELECT * FROM channels ORDER BY position")
+    fun observeAll(): Flow<List<ChannelEntity>>
+
+    @Query("SELECT * FROM channel_groups")
+    suspend fun allGroups(): List<ChannelGroupEntity>
+
+    @Query("UPDATE channels SET hiddenReason = :reason WHERE id IN (:ids)")
+    suspend fun setHiddenReason(ids: List<String>, reason: String?)
+
+    @Query("UPDATE channels SET hiddenReason = NULL WHERE hiddenReason = :reason AND id IN (SELECT channelId FROM channel_groups WHERE groupName = :group COLLATE NOCASE)")
+    suspend fun unhideGroup(group: String, reason: String)
+
+    @Query("UPDATE channels SET name = :name WHERE id = :id")
+    suspend fun setName(id: String, name: String)
+
+    @Query("UPDATE channels SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: String, position: Int)
+
+    @Query("UPDATE channels SET epgChannelId = :epgChannelId WHERE id = :id")
+    suspend fun setEpgChannelId(id: String, epgChannelId: String?)
+
+    @Query("DELETE FROM channel_groups WHERE channelId = :channelId")
+    suspend fun deleteGroupsOfChannel(channelId: String)
+
+    @Query("UPDATE OR IGNORE channel_groups SET groupName = :newName WHERE groupName = :oldName COLLATE NOCASE")
+    suspend fun renameGroupRows(oldName: String, newName: String)
+
+    @Query("DELETE FROM channel_groups WHERE groupName = :oldName COLLATE NOCASE")
+    suspend fun deleteGroupRows(oldName: String)
+
+    @Transaction
+    suspend fun renameGroup(oldName: String, newName: String) {
+        renameGroupRows(oldName, newName)
+        deleteGroupRows(oldName)
+    }
 
     @Query("DELETE FROM channels WHERE sourceId = :sourceId")
     suspend fun deleteForSource(sourceId: String)
@@ -192,9 +233,37 @@ interface ViewerDao {
     @Query("DELETE FROM rules WHERE id = :id")
     suspend fun deleteRule(id: Long)
 
+    @Query("SELECT * FROM rules ORDER BY position")
+    suspend fun allRules(): List<RuleEntity>
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM rules")
+    suspend fun nextRulePosition(): Int
+
     @Query("SELECT * FROM epg_overrides")
     suspend fun epgOverrides(): List<EpgOverrideEntity>
 
+    @Query("DELETE FROM epg_overrides WHERE channelId = :channelId")
+    suspend fun deleteEpgOverride(channelId: String)
+
     @Upsert
     suspend fun putEpgOverride(override: EpgOverrideEntity)
+}
+
+@Dao
+interface XmltvChannelDao {
+    @Query("SELECT * FROM xmltv_channels WHERE sourceId = :sourceId ORDER BY name COLLATE NOCASE")
+    suspend fun forSource(sourceId: String): List<XmltvChannelEntity>
+
+    @Query("DELETE FROM xmltv_channels WHERE sourceId = :sourceId")
+    suspend fun deleteForSource(sourceId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(channels: List<XmltvChannelEntity>)
+
+    /** Replaces one source's list in a single transaction. */
+    @Transaction
+    suspend fun replace(sourceId: String, channels: List<XmltvChannelEntity>) {
+        deleteForSource(sourceId)
+        channels.chunked(1000).forEach { insert(it) }
+    }
 }

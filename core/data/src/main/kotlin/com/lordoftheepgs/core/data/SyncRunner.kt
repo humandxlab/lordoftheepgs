@@ -92,7 +92,7 @@ class SyncRunner(
             }.toMap()
 
             val outcome = withContext(Dispatchers.IO) {
-                SourceSync(fetcher, headerFetcher, now).sync(input, rules, overrides, previous = null)
+                SourceSync(fetcher, headerFetcher, now).sync(input, rules, overrides, previous = null, options = source.options())
             }
             // An empty answer over an existing lineup is a provider outage, not an empty lineup.
             if (outcome.channels.isEmpty() && db.sources().channelCount(source.id) > 0) {

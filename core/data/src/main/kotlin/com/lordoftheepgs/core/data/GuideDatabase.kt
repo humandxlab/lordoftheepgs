@@ -13,9 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CoverageEntity::class, FavoriteEntity::class, RecentEntity::class, RuleEntity::class,
         EpgOverrideEntity::class, ViewerStateEntity::class,
         RecordingRuleEntity::class, RecordingEntity::class, ReminderEntity::class,
-        VodProgressEntity::class, VodFavoriteEntity::class,
+        VodProgressEntity::class, VodFavoriteEntity::class, XmltvChannelEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class GuideDatabase : RoomDatabase() {
@@ -28,12 +28,13 @@ abstract class GuideDatabase : RoomDatabase() {
     abstract fun reminders(): ReminderDao
     abstract fun dvrGuide(): DvrGuideDao
     abstract fun vod(): VodDao
+    abstract fun xmltvChannels(): XmltvChannelDao
 
     companion object {
         fun create(context: Context): GuideDatabase =
             Room.databaseBuilder(context.applicationContext, GuideDatabase::class.java, "guide.db")
                 // Schema changes ship with tested migrations; never wipe a user's favourites silently.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
 
         /** Adds per-source sync bookkeeping; every existing row keeps its data. */
@@ -86,6 +87,19 @@ abstract class GuideDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `channels` ADD COLUMN `catchupMode` TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE `channels` ADD COLUMN `catchupSource` TEXT DEFAULT NULL")
+            }
+        }
+
+        /** Per-playlist time shift and catch-up options, and the guide's channel list for manual EPG mapping. Nothing is dropped. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `sources` ADD COLUMN `timeShiftHours` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `sources` ADD COLUMN `catchupOffsetHours` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `sources` ADD COLUMN `catchupType` TEXT NOT NULL DEFAULT 'auto'")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `xmltv_channels` (`sourceId` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`sourceId`, `id`))",
+                )
             }
         }
     }

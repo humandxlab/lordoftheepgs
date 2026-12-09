@@ -51,6 +51,8 @@ data class SyncOutcome(
     /** Null when no guide could be read: the previous generation stays as the last good one. */
     val publish: PublishReport?,
     val account: XtreamAccountInfo?,
+    /** Channels the guide files declared, for the manual EPG mapping list. Empty when no guide was read. */
+    val xmltvChannels: List<XmltvChannel> = emptyList(),
 )
 
 /**
@@ -70,6 +72,7 @@ class SourceSync(
         epgOverrides: Map<ChannelId, String>,
         previous: Generation?,
         freshness: Duration = Duration.ofHours(36),
+        options: SourceOptions = SourceOptions(),
     ): SyncOutcome {
         val (raw, streamUrls, providerGuides, account, m3uCatchups) = when (input) {
             is SourceInput.Xtream -> lineupFromXtream(input)
@@ -97,7 +100,7 @@ class SourceSync(
             val at = now()
             GenerationPublisher.publish(
                 previous = previous,
-                update = collector.airings(),
+                update = GuideShift.shift(collector.airings(), options.timeShiftHours),
                 lineup = channels.map { it.id }.toSet(),
                 newId = "${input.id}-${at.epochSecond}",
                 fetchedAt = at,
@@ -116,6 +119,7 @@ class SourceSync(
             guides = guides,
             publish = publish,
             account = account,
+            xmltvChannels = if (guides.any { it.stats != null }) collector.xmltvChannels.distinctBy { it.id } else emptyList(),
         )
     }
 

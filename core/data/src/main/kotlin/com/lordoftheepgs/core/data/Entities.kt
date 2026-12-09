@@ -26,6 +26,12 @@ data class SourceEntity(
     /** A [com.lordoftheepgs.core.ingest.SyncFailure] code, never a message or URL. Null after a good sync. */
     val lastError: String? = null,
     @ColumnInfo(defaultValue = "0") val consecutiveFailures: Int = 0,
+    /** Guide time shift in hours, -12..12, applied to this source's airings during sync. */
+    @ColumnInfo(defaultValue = "0") val timeShiftHours: Int = 0,
+    /** Catch-up archive offset in hours, -12..12. */
+    @ColumnInfo(defaultValue = "0") val catchupOffsetHours: Int = 0,
+    /** A [com.lordoftheepgs.core.ingest.CatchupType] code. */
+    @ColumnInfo(defaultValue = "'auto'") val catchupType: String = "auto",
 )
 
 @Entity(
@@ -96,3 +102,7 @@ data class EpgOverrideEntity(@PrimaryKey val channelId: String, val epgChannelId
 /** Small viewer settings: last channel, chosen filter, etc. */
 @Entity(tableName = "viewer_state")
 data class ViewerStateEntity(@PrimaryKey val key: String, val value: String)
+
+/** Channel ids the guide files declared, kept so the user can pick one for a channel by hand. */
+@Entity(tableName = "xmltv_channels", primaryKeys = ["sourceId", "id"])
+data class XmltvChannelEntity(val sourceId: String, val id: String, val name: String)

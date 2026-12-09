@@ -27,6 +27,12 @@ class GuideRepository(private val db: GuideDatabase) {
             s.channel.groups.mapIndexed { i, g -> ChannelGroupEntity(s.channel.id.value, g, i) }
         }
         db.channels().replaceLineup(outcome.sourceId, channels, groups)
+        if (outcome.xmltvChannels.isNotEmpty()) {
+            db.xmltvChannels().replace(
+                outcome.sourceId,
+                outcome.xmltvChannels.map { XmltvChannelEntity(outcome.sourceId, it.id, it.displayNames.firstOrNull()?.takeIf { n -> n.isNotBlank() } ?: it.id) },
+            )
+        }
 
         val report = outcome.publish ?: return // guide unreadable: keep the last good listings
         val generationId = report.generation.acceptedAt.epochSecond

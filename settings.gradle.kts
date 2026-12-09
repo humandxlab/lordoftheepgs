@@ -36,5 +36,6 @@ if (!jvmOnly) {
     include(":feature:vod")
     include(":feature:settings")
     include(":feature:dvr")
+    include(":feature:channels")
     include(":app")
 }

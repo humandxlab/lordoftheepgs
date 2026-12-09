@@ -16,13 +16,18 @@ object BackupRemap {
     }
 
     private fun selector(s: Selector, idMap: Map<String, String>): Selector =
-        if (s is Selector.Id) Selector.Id(ChannelId(channelId(s.id.value, idMap))) else s
+        when (s) {
+            is Selector.Id -> Selector.Id(ChannelId(channelId(s.id.value, idMap)))
+            is Selector.AnyOf -> Selector.AnyOf(s.ids.map { ChannelId(channelId(it.value, idMap)) }.toSet())
+            else -> s
+        }
 
     fun rule(rule: Rule, idMap: Map<String, String>): Rule = when (rule) {
         is Rule.Rename -> rule.copy(selector = selector(rule.selector, idMap))
         is Rule.MoveToGroup -> rule.copy(selector = selector(rule.selector, idMap))
         is Rule.CrossList -> rule.copy(selector = selector(rule.selector, idMap))
         is Rule.Hide -> rule.copy(selector = selector(rule.selector, idMap))
+        is Rule.ChannelOrder -> Rule.ChannelOrder(rule.ids.map { ChannelId(channelId(it.value, idMap)) })
         else -> rule
     }
 }

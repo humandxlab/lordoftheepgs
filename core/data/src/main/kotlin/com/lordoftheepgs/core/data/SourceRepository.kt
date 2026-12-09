@@ -4,7 +4,9 @@ import androidx.room.withTransaction
 import com.lordoftheepgs.core.ingest.HeaderHttpFetcher
 import com.lordoftheepgs.core.ingest.HttpFetcher
 import com.lordoftheepgs.core.ingest.LoginRejected
+import com.lordoftheepgs.core.ingest.CatchupType
 import com.lordoftheepgs.core.ingest.SourceHealth
+import com.lordoftheepgs.core.ingest.SourceOptions
 import com.lordoftheepgs.core.ingest.SourceSetup
 import com.lordoftheepgs.core.ingest.SourceStatus
 import com.lordoftheepgs.core.ingest.StalkerAccount
@@ -30,6 +32,23 @@ data class SourceDraft(
     val secret: String? = null,
     val epgUrls: List<String> = emptyList(),
     val serverTimezone: String? = null,
+    /** Guide time shift in hours; null keeps the stored value on update, 0 on add. */
+    val timeShiftHours: Int? = null,
+    /** Catch-up archive offset in hours; null keeps the stored value. */
+    val catchupOffsetHours: Int? = null,
+    /** A [CatchupType] code; null keeps the stored value. */
+    val catchupType: String? = null,
+)
+
+/** What the edit screen shows for a saved playlist. The password is never included. */
+data class SourceDetails(
+    val id: String,
+    val kind: String,
+    val name: String,
+    val serverUrl: String,
+    val username: String?,
+    val epgUrls: List<String>,
+    val options: SourceOptions,
 )
 
 /** One row of the sources list. Holds no secrets, and [host] has no path or query. */
@@ -91,6 +110,9 @@ class SourceRepository(
                     serverTimezone = draft.serverTimezone,
                     position = db.sources().nextPosition(),
                     lastSyncEpochSec = null,
+                    timeShiftHours = SourceOptions.clampHours(draft.timeShiftHours ?: 0),
+                    catchupOffsetHours = SourceOptions.clampHours(draft.catchupOffsetHours ?: 0),
+                    catchupType = CatchupType.fromCode(draft.catchupType).code,
                 ),
             )
         } catch (e: Exception) {
@@ -122,8 +144,16 @@ class SourceRepository(
                 epgUrls = SourceSetup.encodeEpgUrls(draft.epgUrls),
                 serverTimezone = draft.serverTimezone ?: existing.serverTimezone,
                 lastError = if (health.lastError == "login_rejected") null else existing.lastError,
+                timeShiftHours = draft.timeShiftHours?.let { SourceOptions.clampHours(it) } ?: existing.timeShiftHours,
+                catchupOffsetHours = draft.catchupOffsetHours?.let { SourceOptions.clampHours(it) } ?: existing.catchupOffsetHours,
+                catchupType = draft.catchupType?.let { CatchupType.fromCode(it).code } ?: existing.catchupType,
             ),
         )
+    }
+
+    /** The saved fields of one playlist for the edit screen, or null if it is gone. */
+    suspend fun details(id: String): SourceDetails? = db.sources().get(id)?.let { s ->
+        SourceDetails(s.id, s.kind, s.name, s.serverUrl, s.username, SourceSetup.decodeEpgUrls(s.epgUrls), s.options())
     }
 
     /** Deletes the source, its lineup, guide data, rules and credentials. */
@@ -193,4 +223,10 @@ internal fun SourceEntity.withHealth(h: SourceHealth) = copy(
     lastGuideOkEpochSec = h.lastGuideOkEpochSec,
     lastError = h.lastError,
     consecutiveFailures = h.consecutiveFailures,
+)
+
+internal fun SourceEntity.options() = SourceOptions(
+    timeShiftHours = SourceOptions.clampHours(timeShiftHours),
+    catchupOffsetHours = SourceOptions.clampHours(catchupOffsetHours),
+    catchupType = CatchupType.fromCode(catchupType),
 )

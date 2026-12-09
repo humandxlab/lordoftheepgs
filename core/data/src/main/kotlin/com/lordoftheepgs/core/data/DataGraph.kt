@@ -17,6 +17,7 @@ class DataGraph private constructor(context: Context) {
     val playUrlResolver: PlayUrlResolver by lazy { PlayUrlResolver(database, vault) }
     val vodRepository: VodRepository by lazy { VodRepository(database, vault, fetcher, appContext.cacheDir) }
     val syncRunner: SyncRunner by lazy { SyncRunner(database, vault, guideRepository, fetcher) }
+    val channelEditor: ChannelEditor by lazy { ChannelEditor(database, syncRunner) }
     val wizardController: WizardController by lazy { WizardController(database, syncRunner) }
     val backupManager: BackupManager by lazy { BackupManager(database, vault, sourceRepository) }
     val updateChecker: UpdateChecker by lazy { UpdateChecker(database, fetcher) }
