@@ -102,13 +102,10 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     }
     LaunchedEffect(app.toast) { if (app.toast != null) { delay(3_500); app.toast = null } }
 
-    val rootFocus = remember { FocusRequester() }
     Box(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .focusRequester(rootFocus)
-            .focusable()
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val longOk = (e.key == Key.DirectionCenter || e.key == Key.Enter) && e.nativeKeyEvent.repeatCount > 0
@@ -212,8 +209,6 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             )
         }
     }
-    LaunchedEffect(app.screen) { runCatching { if (app.screen == Screen.Player) rootFocus.requestFocus() } }
-    LaunchedEffect(Unit) { runCatching { rootFocus.requestFocus() } }
 }
 
 private suspend fun finishWizard(app: AppState) {

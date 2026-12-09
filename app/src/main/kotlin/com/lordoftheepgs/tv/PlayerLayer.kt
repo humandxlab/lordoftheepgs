@@ -2,6 +2,8 @@ package com.lordoftheepgs.tv
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,12 @@ fun PlayerLayer(app: AppState, actions: ActivityActions, chrome: Boolean = true)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (!app.sample || app.vodNowPlaying != null) app.exoPlayer?.let { VideoSurface(it, resizeMode = app.settings.resizeMode) }
         if (!chrome) return@Box
+        // Holds focus while nothing else on the player screen can, so remote keys keep arriving.
+        val holder = remember { androidx.compose.ui.focus.FocusRequester() }
+        Box(Modifier.focusRequester(holder).focusable())
+        androidx.compose.runtime.LaunchedEffect(app.menuOpen, app.miniGuide, app.catchupPlaying) {
+            if (!app.menuOpen && !app.miniGuide && !app.catchupPlaying) runCatching { holder.requestFocus() }
+        }
         val t = SystemClock.uptimeMillis()
         val player = app.exoPlayer
         if (app.catchupPlaying && player != null) {
