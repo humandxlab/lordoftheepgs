@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +90,13 @@ data class BannerInfo(
 
 /** The banner shown on every channel change and on OK: logo, number, name, Now and Next. */
 @Composable
-fun ChannelBanner(info: BannerInfo, modifier: Modifier = Modifier, streamInfo: String? = null) {
+fun ChannelBanner(
+    info: BannerInfo,
+    modifier: Modifier = Modifier,
+    streamInfo: String? = null,
+    /** True when [PlayerEngine.hasDescribedAudio]; shows the AD badge. */
+    describedAudio: Boolean = false,
+) {
     Box(
         modifier
             .fillMaxWidth()
@@ -119,6 +127,17 @@ fun ChannelBanner(info: BannerInfo, modifier: Modifier = Modifier, streamInfo: S
                     )
                     LiveBadge()
                     if (info.catchup) Text("Catch-up", style = LotType.Label, color = LocalGuideColors.current.catchUp)
+                    if (describedAudio) {
+                        Text(
+                            "AD",
+                            Modifier
+                                .background(LotSurface.Raised, LotShape.Cell)
+                                .padding(horizontal = LotSpace.s, vertical = LotSpace.xs)
+                                .semantics { contentDescription = "Audio description available" },
+                            style = LotType.Caption,
+                            color = LotSurface.TextPrimary,
+                        )
+                    }
                     if (streamInfo != null) {
                         Text(
                             streamInfo,

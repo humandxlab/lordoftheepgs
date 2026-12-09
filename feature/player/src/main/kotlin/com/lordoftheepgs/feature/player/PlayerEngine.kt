@@ -268,8 +268,51 @@ class PlayerEngine(
         } else base
         player.trackSelectionParameters = withTunnel.buildUpon()
             .setPreferredAudioLanguage(settings.preferredAudioLanguage)
-            .setPreferredTextLanguage(settings.preferredSubtitleLanguage)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesOn)
+            .setPreferredTextLanguage(settings.captionLanguage ?: settings.preferredSubtitleLanguage)
+            .setSelectUndeterminedTextLanguage(true)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !(settings.subtitlesOn || settings.captionsOn))
+            .setPreferredAudioRoleFlags(if (settings.preferDescribedAudio) C.ROLE_FLAG_DESCRIBES_VIDEO else 0)
+            .build()
+    }
+
+    /** True when the player has text tracks (captions or subtitles) to show. */
+    val hasCaptionTracks: Boolean
+        get() = player.currentTracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.length > 0 }
+
+    /** True while text tracks are enabled in the track selection. */
+    val captionsEnabled: Boolean
+        get() = !player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+
+    /**
+     * Turns captions on or off and optionally picks the preferred caption [language] (ISO code; null
+     * keeps the current preference). Tracks without a language tag are accepted too, which is what
+     * most broadcast CEA-608/708 captions look like. Returns the new state.
+     */
+    fun setCaptions(on: Boolean, language: String? = null): Boolean {
+        val b = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !on)
+            .setSelectUndeterminedTextLanguage(true)
+            .setIgnoredTextSelectionFlags(0)
+        if (language != null) b.setPreferredTextLanguage(language)
+        player.trackSelectionParameters = b.build()
+        return on
+    }
+
+    /** Flips captions and returns the new state. Persist it as [AppSettings.captionsOn]. */
+    fun toggleCaptions(language: String? = null): Boolean = setCaptions(!captionsEnabled, language)
+
+    /** True when the current stream has an audio track that describes the video. */
+    val hasDescribedAudio: Boolean
+        get() = player.currentTracks.groups.any { g ->
+            g.type == C.TRACK_TYPE_AUDIO && (0 until g.length).any { i ->
+                g.getTrackFormat(i).roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0
+            }
+        }
+
+    /** Prefer (or stop preferring) described audio on the running player. */
+    fun setPreferDescribedAudio(on: Boolean) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setPreferredAudioRoleFlags(if (on) C.ROLE_FLAG_DESCRIBES_VIDEO else 0)
             .build()
     }
 

@@ -95,6 +95,12 @@ data class AppSettings(
     /** Fold SD/HD/FHD/4K duplicates of a channel into one guide row. */
     val collapseQualityVariants: Boolean = true,
     val guideDensity: GuideDensity = GuideDensity.Regular,
+    /** Quick captions toggle state (Down twice, or the CC key). Wins over [subtitlesOn] when set. */
+    val captionsOn: Boolean = false,
+    /** ISO language for captions, e.g. "en"; null falls back to [preferredSubtitleLanguage]. */
+    val captionLanguage: String? = null,
+    /** Prefer audio tracks that describe the video (audio description). */
+    val preferDescribedAudio: Boolean = false,
 ) {
     companion object {
         val REFRESH_CHOICES = listOf(6, 12, 24, 48)

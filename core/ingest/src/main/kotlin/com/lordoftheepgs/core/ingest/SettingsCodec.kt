@@ -62,6 +62,9 @@ object SettingsCodec {
         put("defaultView", s.defaultView.name)
         put("collapseQualityVariants", s.collapseQualityVariants)
         put("guideDensity", s.guideDensity.name)
+        put("captionsOn", s.captionsOn)
+        s.captionLanguage?.let { put("captionLanguage", it) }
+        put("preferDescribedAudio", s.preferDescribedAudio)
     }.toString()
 
     /** Returns null only when [json] is not a JSON object. */
@@ -115,6 +118,9 @@ object SettingsCodec {
             defaultView = o.str("defaultView")?.let { enumOrNull<DefaultGuideView>(it) } ?: d.defaultView,
             collapseQualityVariants = o.bool("collapseQualityVariants") ?: d.collapseQualityVariants,
             guideDensity = o.str("guideDensity")?.let { enumOrNull<GuideDensity>(it) } ?: d.guideDensity,
+            captionsOn = o.bool("captionsOn") ?: d.captionsOn,
+            captionLanguage = o.str("captionLanguage")?.takeIf { it.isNotBlank() },
+            preferDescribedAudio = o.bool("preferDescribedAudio") ?: d.preferDescribedAudio,
         )
     }
 

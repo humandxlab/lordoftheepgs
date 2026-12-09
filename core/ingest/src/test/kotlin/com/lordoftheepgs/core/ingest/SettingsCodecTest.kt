@@ -11,6 +11,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SettingsCodecTest {
+    @Test fun captionAndDescribedFieldsRoundTripAndDefault() {
+        val s = AppSettings(captionsOn = true, captionLanguage = "fr", preferDescribedAudio = true)
+        assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
+        val old = SettingsCodec.decode("{\"v\":1}")!!
+        assertEquals(false, old.captionsOn)
+        assertNull(old.captionLanguage)
+        assertEquals(false, old.preferDescribedAudio)
+    }
+
     @Test fun roundTrip() {
         val s = AppSettings(
             refreshIntervalHours = 6,
