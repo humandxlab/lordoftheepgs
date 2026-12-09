@@ -223,7 +223,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             }
         }
         val failed = app.tune as? TuneState.Failed
-        if (failed != null) {
+        if (failed != null && (app.screen == Screen.Player || app.screen == Screen.Guide)) {
             Box(Modifier.align(Alignment.BottomEnd).padding(48.dp, 27.dp)) {
                 if (app.sample) TuneFailedPanel(app.channel(failed.channelId)?.name ?: "this channel", failed.stillPlaying?.let { app.channel(it)?.name })
                 else com.lordoftheepgs.feature.player.TuneFailedActions(

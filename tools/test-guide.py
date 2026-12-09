@@ -10,10 +10,10 @@ out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 # Public test streams published for player testing.
 channels = [
-    ("t1", "101", "Test Live", "News", "https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8"),
-    ("t2", "102", "Big Buck Bunny", "Movies", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"),
-    ("t3", "103", "Bipbop", "Sports", "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"),
-    ("t4", "104", "Tears of Steel", "Movies", "https://test-streams.mux.dev/tos_ismc/main.m3u8"),
+    ("t1", "101", "Big Buck Bunny", "Movies", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"),
+    ("t2", "102", "Bipbop", "Sports", "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"),
+    ("t3", "103", "Tears of Steel", "Movies", "https://test-streams.mux.dev/tos_ismc/main.m3u8"),
+    ("t4", "104", "Live Demo", "News", "https://demo.unified-streaming.com/k8s/live/stable/univision.isml/.m3u8"),
 ]
 titles = ["Morning Report", "City Desk", "Late Edition", "The Panel", "Weather Watch", "Headlines", "Feature Hour", "Night Desk"]
 with open(os.path.join(out, "test.m3u"), "w") as f:

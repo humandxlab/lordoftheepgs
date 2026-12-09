@@ -265,7 +265,7 @@ fun GuideHero(channel: Channel?, airing: Airing?, zone: ZoneId, now: Instant, mo
         Text(meta.filter { it.isNotEmpty() }.joinToString(" · "), style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
         val description = airing?.description
         if (!description.isNullOrBlank()) {
-            Text(description, Modifier.padding(top = LotSpace.s), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(description, Modifier.padding(top = LotSpace.xs), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
