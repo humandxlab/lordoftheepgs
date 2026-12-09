@@ -1,0 +1,126 @@
+package com.lordoftheepgs.core.designsystem
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.Glow
+import androidx.tv.material3.Text
+
+/**
+ * The one button style. Primary is a violet fill; secondary is a quiet translucent fill. Neither has an
+ * outline at rest: focus does the work (lift, light border, glow).
+ */
+@Composable
+fun LotButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+) {
+    LotButtonBase(onClick, modifier, primary, enabled) { Text(text, style = LotType.Label) }
+}
+
+@Composable
+fun LotButtonBase(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        scale = ButtonDefaults.scale(focusedScale = LotFocus.ButtonScale),
+        glow = ButtonDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
+        shape = ButtonDefaults.shape(shape = LotShape.Pill),
+        colors = ButtonDefaults.colors(
+            containerColor = if (primary) Purple.Primary else Color.White.copy(alpha = 0.08f),
+            contentColor = Purple.TextPrimary,
+            focusedContainerColor = if (primary) Color(0xFF8B5CF6) else Purple.Focused,
+            focusedContentColor = Color.White,
+            pressedContainerColor = Purple.Primary,
+            pressedContentColor = Color.White,
+        ),
+        border = ButtonDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Pill),
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+        content = content,
+    )
+}
+
+/** Frosted panel for overlays over video or content. */
+@Composable
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    padding: Dp = 24.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier.background(LotSurface.Glass, LotShape.Panel).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.m),
+        content = content,
+    )
+}
+
+/** A centred dialog over a dim scrim: headline, optional body, then the caller's buttons. */
+@Composable
+fun GlassDialog(
+    title: String,
+    modifier: Modifier = Modifier,
+    body: String? = null,
+    width: Dp = 520.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(LotSurface.Scrim), contentAlignment = Alignment.Center) {
+        GlassPanel(modifier.width(width), padding = 32.dp) {
+            Text(title, style = LotType.Headline, color = LotSurface.TextPrimary)
+            if (body != null) Text(body, style = LotType.Body, color = LotSurface.TextSecondary)
+            Column(Modifier.padding(top = LotSpace.s), verticalArrangement = Arrangement.spacedBy(LotSpace.m), content = content)
+        }
+    }
+}
+
+/** Empty, loading or error state: a headline, one line of help and at most one action. */
+@Composable
+fun EmptyState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier.fillMaxSize().padding(LotSpace.Safe),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.m, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, style = LotType.Headline, color = LotSurface.TextPrimary, textAlign = TextAlign.Center)
+        Text(body, style = LotType.Body, color = LotSurface.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.width(560.dp))
+        if (actionLabel != null && onAction != null) {
+            LotButton(actionLabel, onAction, Modifier.padding(top = LotSpace.l), primary = true)
+        }
+    }
+}

@@ -83,7 +83,7 @@ fun LotEpgTheme(accent: String = "Purple", fontScale: Float = 1f, content: @Comp
         LocalGuideColors provides GuideColors(nowLine = accentColor, focusedCell = focused),
         LocalDensity provides scaled,
     ) {
-        MaterialTheme(colorScheme = PurpleScheme.copy(primary = primary, secondary = accentColor)) {
+        MaterialTheme(colorScheme = PurpleScheme.copy(primary = primary, secondary = accentColor), typography = LotTypography) {
             // Text outside a Surface would otherwise default to black on our dark background.
             CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides PurpleScheme.onSurface, content = content)
         }
