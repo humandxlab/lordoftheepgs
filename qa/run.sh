@@ -4,6 +4,9 @@
 set -u
 APK="$1"; OUT="$2"; TUNNEL="$3"; BUILD="$4"
 mkdir -p "$OUT"
+# qa/shards.txt, when present, limits a re-check to some shards (e.g. "e").
+SHARD="${LIVE_BRANCH##*-}"
+if [ -s qa/shards.txt ] && ! grep -qw "$SHARD" qa/shards.txt; then echo "shard $SHARD skipped"; exit 0; fi
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
 sleep 20
