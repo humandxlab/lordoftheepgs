@@ -14,8 +14,24 @@ android {
         applicationId = "com.lordoftheepgs.tv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // Each published build counts up, so a box always sees it as an update.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 1
+        versionName = "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // One stable key for every published build, so installed apps update in place. CI writes the
+    // keystore from repository secrets; without them (local builds) the usual debug key is used.
+    val stableKeystore = System.getenv("MATRIARCH_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (stableKeystore != null) {
+            create("stable") {
+                storeFile = stableKeystore
+                storeType = "pkcs12"
+                storePassword = System.getenv("MATRIARCH_KEYSTORE_PASSWORD")
+                keyAlias = "matriarch"
+                keyPassword = System.getenv("MATRIARCH_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildFeatures {
@@ -25,6 +41,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (stableKeystore != null) signingConfig = signingConfigs.getByName("stable")
+        }
+        debug {
+            if (stableKeystore != null) signingConfig = signingConfigs.getByName("stable")
         }
     }
 

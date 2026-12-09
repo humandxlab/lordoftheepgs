@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -78,6 +81,16 @@ internal fun LabelledField(
             textStyle = LotType.Headline.copy(color = LotSurface.TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
             cursorBrush = SolidColor(colors.nowLine),
             modifier = Modifier
+                // Single-line fields: D-pad Up and Down always move to the next control, keyboard open
+                // or closed, so a remote never gets stuck in a box.
+                .onPreviewKeyEvent { e ->
+                    if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        androidx.compose.ui.input.key.Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                        androidx.compose.ui.input.key.Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                        else -> false
+                    }
+                }
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), shape)

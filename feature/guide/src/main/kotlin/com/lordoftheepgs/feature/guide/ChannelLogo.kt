@@ -49,7 +49,7 @@ val LocalLogoPrefs = staticCompositionLocalOf { LogoPrefs() }
 internal fun ChannelLogoTile(channel: Channel) {
     val prefs = LocalLogoPrefs.current
     val light = LotPalette.current.isLight
-    val initials = channel.name.split(' ').filter { it.isNotBlank() }.take(3).joinToString("") { it.first().uppercase() }
+    val initials = remember(channel.name) { initialsOf(channel.name) }
     val plate = prefs.style == LogoStyle.LightPlate
     var loaded by remember(channel.logoUrl) { mutableStateOf(false) }
     Box(
@@ -130,4 +130,18 @@ class LogoContrast(private val darkTile: Boolean, private val always: Boolean) :
         if (coverage > 0.92 || s > 0.35) return false
         return if (darkTile) l < 0.28 else l > 0.78
     }
+}
+
+/**
+ * Up to three letters for a channel, from its words, after dropping the provider's prefixes such
+ * as "CA |", "US:" or "[UK]" and quality tags: "CA | CBC News HD" gives "CN".
+ */
+internal fun initialsOf(name: String): String {
+    var n = name.trim()
+    n = n.replace(Regex("^\\s*[\\[(]?[A-Za-z]{2,3}[\\])]?\\s*[|:\\-]+\\s*"), "")
+    n = n.replace(Regex("^\\s*\\[[^\\]]*\\]\\s*"), "")
+    val words = n.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+        .filterNot { it.uppercase() in setOf("HD", "FHD", "UHD", "SD", "4K", "HEVC", "H265") }
+    val letters = words.take(3).joinToString("") { it.first().uppercase() }
+    return letters.ifEmpty { name.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "TV" }
 }

@@ -24,7 +24,12 @@ jobs:
       - name: Build debug APK
         id: build
         continue-on-error: true
-        run: ./gradlew :app:assembleDebug --console=plain
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          MATRIARCH_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/matriarch.jks"; export MATRIARCH_KEYSTORE="$RUNNER_TEMP/matriarch.jks"; fi
+          ./gradlew :app:assembleDebug --console=plain
       - name: Enable KVM
         if: steps.build.outcome == 'success'
         run: |
