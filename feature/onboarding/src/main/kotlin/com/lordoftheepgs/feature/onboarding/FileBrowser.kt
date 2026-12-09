@@ -34,11 +34,7 @@ private sealed interface Entry {
     data class Item(val file: File) : Entry { override val label get() = file.name }
 }
 
-private fun rootLabel(f: File): String = when {
-    f.path.startsWith("/storage/") || f.path.startsWith("/mnt/media_rw/") -> "Drive: ${f.name}"
-    f.path.contains("/Android/data/") -> "This app's folder (${f.parentFile?.parentFile?.parentFile?.name ?: f.name})"
-    else -> f.path
-}
+private fun rootLabel(f: File): String = StorageRoots.labels[f.path] ?: f.name.ifEmpty { f.path }
 
 /**
  * Browses folders with the D-pad and picks one file whose extension is in [extensions] (lower case, no dot).

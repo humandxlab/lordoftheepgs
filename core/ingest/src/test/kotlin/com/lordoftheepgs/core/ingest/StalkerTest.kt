@@ -112,4 +112,13 @@ class StalkerTest {
         val f = Fake(fixtures + ("handshake" to """{"js":{}}"""))
         assertFailsWith<IOException> { client(f).handshake() }
     }
+
+    @Test fun unknownMacProfileIsNotRegistered() {
+        kotlin.test.assertTrue(StalkerJson.profile("""{"js":{"name":"Demo","status":1}}""").registered)
+        kotlin.test.assertTrue(StalkerJson.profile("""{"js":{"id":"42","name":"Demo"}}""").registered)
+        kotlin.test.assertFalse(StalkerJson.profile("""{"js":{}}""").registered)
+        kotlin.test.assertFalse(StalkerJson.profile("""{"js":[]}""").registered)
+        kotlin.test.assertFalse(StalkerJson.profile("""{"js":{"id":null,"name":null}}""").registered)
+        kotlin.test.assertFalse(StalkerJson.profile("""{"js":{"id":"0"}}""").registered)
+    }
 }

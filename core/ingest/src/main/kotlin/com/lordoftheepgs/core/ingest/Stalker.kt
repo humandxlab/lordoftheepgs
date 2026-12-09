@@ -76,7 +76,11 @@ data class StalkerChannel(
 
 data class StalkerEpgEntry(val title: String, val description: String?, val start: Instant, val end: Instant)
 
-data class StalkerProfile(val name: String?, val status: String?, val expires: String?, val raw: Map<String, String>)
+/**
+ * [registered] is false when the portal answered with an empty profile or a null/zero account id: that is how
+ * portals answer an unknown MAC, even though the handshake still hands out a token.
+ */
+data class StalkerProfile(val name: String?, val status: String?, val expires: String?, val raw: Map<String, String>, val registered: Boolean = true)
 
 /** Lenient readers for Stalker JSON: everything is wrapped in {"js": ...}, and numbers often arrive as strings. */
 object StalkerJson {
@@ -91,9 +95,10 @@ object StalkerJson {
         ((js(text) as? JsonObject)?.str("token"))?.takeIf { it.isNotBlank() } ?: throw LoginRejected("Portal did not return a token")
 
     fun profile(text: String): StalkerProfile {
-        val o = js(text) as? JsonObject ?: return StalkerProfile(null, null, null, emptyMap())
+        val o = js(text) as? JsonObject ?: return StalkerProfile(null, null, null, emptyMap(), registered = false)
         val raw = o.entries.mapNotNull { (k, v) -> v.prim()?.let { k to it } }.toMap()
-        return StalkerProfile(o.str("name") ?: o.str("login"), o.str("status"), o.str("end_date") ?: o.str("expire_billing_date"), raw)
+        val badId = o.containsKey("id") && raw["id"]?.trim().let { it.isNullOrEmpty() || it == "0" }
+        return StalkerProfile(o.str("name") ?: o.str("login"), o.str("status"), o.str("end_date") ?: o.str("expire_billing_date"), raw, registered = o.isNotEmpty() && !badId)
     }
 
     fun genres(text: String): List<StalkerGenre> = list(js(text)).mapNotNull { e ->

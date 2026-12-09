@@ -189,8 +189,7 @@ class SourceRepository(
             } else if (draft.kind == SourceSetup.KIND_STALKER) {
                 val client = StalkerClient(StalkerAccount(draft.serverUrl, draft.secret.orEmpty()), headerFetcher)
                 client.handshake()
-                client.getProfile()
-                VerifyResult.Ok
+                if (client.getProfile().registered) VerifyResult.Ok else VerifyResult.LoginRejected
             } else {
                 val head = fetcher.open(draft.serverUrl.trim()).use { s ->
                     val buf = ByteArray(4096)

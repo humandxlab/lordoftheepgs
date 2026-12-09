@@ -90,7 +90,7 @@ class AiringCollector(
                 val end = p.stop ?: sorted.getOrNull(i + 1)?.start ?: return@forEachIndexed
                 val last = built.lastOrNull()
                 if (!end.isAfter(p.start) || (last != null && p.start.isBefore(last.end))) return@forEachIndexed
-                built += Airing("${p.channelId}@${p.start.epochSecond}", ChannelId("xmltv:${p.channelId}"), p.title, p.start, end, p.description)
+                built += Airing("${p.channelId}@${p.start.epochSecond}", ChannelId("xmltv:${p.channelId}"), cleanTitle(p.title), p.start, end, p.description)
             }
             for (channelId in byEpgId.getValue(key)) {
                 out.getOrPut(channelId) { mutableListOf() } += built.map { it.copy(id = "${channelId.value}@${it.start.epochSecond}", channelId = channelId) }
@@ -103,3 +103,6 @@ class AiringCollector(
         const val MAX_DESCRIPTION = 600
     }
 }
+
+/** Some free guides mark uncertain listings with a trailing "(?)"; viewers only see noise. */
+internal fun cleanTitle(title: String): String = title.replace(Regex("""\s*\(\?\)\s*$"""), "").ifEmpty { title }

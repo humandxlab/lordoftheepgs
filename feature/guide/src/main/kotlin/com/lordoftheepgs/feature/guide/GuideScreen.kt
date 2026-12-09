@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -228,6 +229,17 @@ fun GuideScreen(
             runCatching { initialFocus.requestFocus() }
         }
     }
+    // Listings often arrive after the guide opens (free channels, a fresh sync). When the playing channel's
+    // listings first appear, move focus from the placeholder (or an ended airing it landed on) to the live airing,
+    // unless the viewer has already moved elsewhere.
+    val targetHasListings = targetId != null && schedules[targetId].orEmpty().isNotEmpty()
+    LaunchedEffect(targetHasListings) {
+        if (!targetHasListings) return@LaunchedEffect
+        kotlinx.coroutines.delay(50)
+        val f = focused.value
+        val stale = f == null || (f.channel.id == targetId && (f.cell !is GuideCell.Programme || !f.cell.end.isAfter(now)))
+        if (stale) runCatching { initialFocus.requestFocus() }
+    }
 }
 
 @Composable
@@ -365,9 +377,12 @@ private fun GuideRow(
       }
         Spacer(Modifier.width(8.dp))
         val focusTarget = cells.firstOrNull { !it.start.isAfter(now) && it.end.isAfter(now) }
+        // Left goes to the previous airing even when it is scrolled out of view; spatial search would otherwise
+        // pick the channel column, which is closer on screen. Only the first cell's Left reaches the column.
+        val cellFocus = remember(cells) { List(cells.size) { FocusRequester() } }
         Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (spec.rowSlot - spec.rowHeight) / 2)) {
             var startX = 0.dp
-            cells.forEach { cell ->
+            cells.forEachIndexed { index, cell ->
                 val width = DpPerMinute * Duration.between(cell.start, cell.end).toMinutes().toFloat()
                 val cellStart = startX
                 startX += width
@@ -381,7 +396,10 @@ private fun GuideRow(
                     zone = zone,
                     spec = spec,
                     hasCatchup = channel.catchup != null,
-                    modifier = if (cell == focusTarget && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
+                    modifier = (if (cell == focusTarget && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                        .focusRequester(cellFocus[index])
+                        .then(if (index > 0) Modifier.focusProperties { left = cellFocus[index - 1] } else Modifier)
+                        .then(if (index < cells.lastIndex) Modifier.focusProperties { right = cellFocus[index + 1] } else Modifier),
                     onFocused = { onFocused(cell) },
                     onClick = { onSelect(cell) },
                 )
