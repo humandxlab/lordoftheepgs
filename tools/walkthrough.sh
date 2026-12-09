@@ -5,6 +5,11 @@ set -u
 APK="$1"; OUT="$2"; PKG=com.lordoftheepgs.tv
 mkdir -p "$OUT"
 adb wait-for-device
+# Wait for a full boot and a settled launcher before touching anything.
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 30
+adb shell wm size
+adb shell input keyevent KEYCODE_WAKEUP
 adb shell settings put global window_animation_scale 0
 adb install -r "$APK" || exit 1
 adb logcat -c
@@ -12,8 +17,10 @@ shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot 
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.6; done; }
 crashed() { adb logcat -d -b crash | grep -q "$PKG"; }
 
-adb shell am start -n $PKG/.MainActivity
-shot 01-first-run 8
+adb shell am start -W -n $PKG/.MainActivity | tee "$OUT/start.txt"
+sleep 8
+adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | tee "$OUT/focus.txt"
+shot 01-first-run 2
 # "Look around with sample channels" is the second button.
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 02-guide 3
