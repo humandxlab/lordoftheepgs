@@ -119,7 +119,7 @@ fun MovieDetailsScreen(
                 } else {
                     LotButton("Play", { onPlay(0L) }, Modifier.focusRequester(focus), primary = true)
                 }
-                LotButton(if (isFavorite) "Remove from favourites" else "Add to favourites", onFavorite)
+                LotButton(if (isFavorite) "Remove from Favorites" else "Add to Favorites", onFavorite)
             }
         }
     }

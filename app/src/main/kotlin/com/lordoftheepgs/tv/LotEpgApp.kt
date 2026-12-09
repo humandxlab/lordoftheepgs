@@ -478,7 +478,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names, onBrowseGuide = { app.home() })
         }
         else -> {
-            val p = app.exoPlayer?.takeIf { !app.sample && app.playing != null && !app.catchupPlaying }
+            val p = app.exoPlayer?.takeIf { app.settings.guidePreview && !app.sample && app.playing != null && !app.catchupPlaying }
             GuideScreen(
                 hero = { airing, channel ->
                     Row(Modifier.fillMaxSize().padding(bottom = LotSpace.s), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
@@ -499,8 +499,15 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 onSelect = { channelId, cell ->
                     val channel = app.channel(channelId) ?: return@GuideScreen
                     val airing = (cell as? GuideCell.Programme)?.airing
-                    if (airing == null || airing.covers(app.clock)) app.watch(channel, SystemClock.uptimeMillis())
-                    else app.go(Screen.Details(Browse.details(channel, airing, app.clock, channel.id in app.favorites)))
+                    val live = airing == null || airing.covers(app.clock)
+                    val t = SystemClock.uptimeMillis()
+                    when {
+                        // TiviMate-style: the first OK plays the channel in the preview, the second goes full screen.
+                        live && p != null && app.settings.guideOkPreviewsFirst && app.playing != channel.id ->
+                            app.guarded(channel) { app.tune(channel, t) }
+                        live -> app.watch(channel, t)
+                        else -> app.go(Screen.Details(Browse.details(channel, airing!!, app.clock, channel.id in app.favorites)))
+                    }
                 },
             )
         }

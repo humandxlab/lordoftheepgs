@@ -61,6 +61,8 @@ object SettingsCodec {
         put("longPressOkAction", s.longPressOkAction.name)
         put("defaultView", s.defaultView.name)
         put("collapseQualityVariants", s.collapseQualityVariants)
+        put("guidePreview", s.guidePreview)
+        put("guideOkPreviewsFirst", s.guideOkPreviewsFirst)
         put("guideDensity", s.guideDensity.name)
         put("captionsOn", s.captionsOn)
         s.captionLanguage?.let { put("captionLanguage", it) }
@@ -117,6 +119,8 @@ object SettingsCodec {
             longPressOkAction = o.str("longPressOkAction")?.let { enumOrNull<RemoteAction>(it) } ?: d.longPressOkAction,
             defaultView = o.str("defaultView")?.let { enumOrNull<DefaultGuideView>(it) } ?: d.defaultView,
             collapseQualityVariants = o.bool("collapseQualityVariants") ?: d.collapseQualityVariants,
+            guidePreview = o.bool("guidePreview") ?: d.guidePreview,
+            guideOkPreviewsFirst = o.bool("guideOkPreviewsFirst") ?: d.guideOkPreviewsFirst,
             guideDensity = o.str("guideDensity")?.let { enumOrNull<GuideDensity>(it) } ?: d.guideDensity,
             captionsOn = o.bool("captionsOn") ?: d.captionsOn,
             captionLanguage = o.str("captionLanguage")?.takeIf { it.isNotBlank() },

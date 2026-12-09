@@ -361,6 +361,10 @@ private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit, onSports:
         item(key = "density") {
             ChoiceRow("Row size", s.guideDensity, com.lordoftheepgs.core.model.GuideDensity.entries, { when (it) { com.lordoftheepgs.core.model.GuideDensity.Compact -> "Compact (more channels)"; com.lordoftheepgs.core.model.GuideDensity.Regular -> "Regular"; com.lordoftheepgs.core.model.GuideDensity.Large -> "Large (easier to read)" } }) { onChange(s.copy(guideDensity = it)) }
         }
+        item(key = "preview") { ToggleRow("Preview in TV Guide", s.guidePreview, summary = "A small live picture above the guide") { onChange(s.copy(guidePreview = it)) } }
+        item(key = "okPreview") {
+            ToggleRow("OK plays in the preview first", s.guideOkPreviewsFirst, summary = "Press OK again for full screen") { onChange(s.copy(guideOkPreviewsFirst = it)) }
+        }
         item(key = "collapse") { ToggleRow("Combine SD, HD and 4K", s.collapseQualityVariants, summary = "One row per channel, best quality first") { onChange(s.copy(collapseQualityVariants = it)) } }
         item(key = "sports") { SettingRow("Sports", null, summary = "Live and upcoming games, your teams first", onClick = onSports) }
         item(key = "openOn") { ChoiceRow("Open on", s.openOn, OpenOn.entries, { if (it == OpenOn.TvGuide) "TV Guide" else "Last channel" }) { onChange(s.copy(openOn = it)) } }

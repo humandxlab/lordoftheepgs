@@ -68,7 +68,7 @@ fun SportsScreen(
                 val ch = channelLabel(e.channel.displayNumber, e.channel.name)
                 ListRow(
                     onClick = { onSelect(e) },
-                    description = listOfNotNull(a.title, ch, time, e.favourite?.let { "favourite team $it" }).joinToString(". "),
+                    description = listOfNotNull(a.title, ch, time, e.favourite?.let { "favorite team $it" }).joinToString(". "),
                     modifier = if (e === events.first()) Modifier.focusRequester(first) else Modifier,
                 ) {
                     Text(time, style = LotType.Label, color = LotSurface.TextSecondary, modifier = Modifier.width(96.dp), maxLines = 1)
@@ -76,11 +76,11 @@ fun SportsScreen(
                         Text(a.title, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(ch, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (e.favourite != null) Badge("Favourite")
+                    if (e.favourite != null) Badge("Favorite")
                     if (e.live) Badge("LIVE", accent = true)
                 }
             }
         }
-        onManageTeams?.let { com.lordoftheepgs.core.designsystem.LotButton("Favourite teams", it) }
+        onManageTeams?.let { com.lordoftheepgs.core.designsystem.LotButton("Favorite teams", it) }
     }
 }

@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
         scope.launch {
             val file = BackupManager.defaultFile(this@MainActivity)
             val r = runCatching { graph.backupManager.export(file, SettingsCodec.encode(app.settings), includeSecrets = false) }.getOrNull()
-            app.say(r?.let { "Backup saved: ${it.sources} playlist(s), ${it.rules} rule(s), ${it.favorites} favourite(s)" } ?: "Couldn't save the backup")
+            app.say(r?.let { "Backup saved: ${it.sources} playlist(s), ${it.rules} rule(s), ${it.favorites} favorite(s)" } ?: "Couldn't save the backup")
         }
     }
 
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
             if (!file.exists()) return@launch app.say("No backup found on this device")
             val r = runCatching { graph.backupManager.import(file) }.getOrNull() ?: return@launch app.say("Couldn't read the backup")
             r.settingsJson?.let(SettingsCodec::decode)?.let { app.updateSettings(it) }
-            app.say("Restored ${r.sourcesAdded} playlist(s), ${r.rulesAdded} rule(s), ${r.favoritesAdded} favourite(s)")
+            app.say("Restored ${r.sourcesAdded} playlist(s), ${r.rulesAdded} rule(s), ${r.favoritesAdded} favorite(s)")
             if (r.sourcesAdded > 0) app.updateEpg(null)
         }
     }

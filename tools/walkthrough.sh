@@ -57,8 +57,9 @@ sleep 25
 shot 31-live-guide 1
 key KEYCODE_DPAD_CENTER
 shot 32-player 10
-key KEYCODE_INFO
-shot 33-banner 1
+# OK shows the banner; it hides after a few seconds, so the shot is taken straight away.
+key KEYCODE_DPAD_CENTER
+shot 33-banner 0
 key KEYCODE_DPAD_LEFT
 shot 34-mini-guide 1
 key KEYCODE_BACK
@@ -67,20 +68,25 @@ shot 35-player-menu 1
 key KEYCODE_BACK
 key KEYCODE_BACK
 shot 36-guide-preview 4
-key KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
-shot 37-guide-preview-moved 2
-key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
+# First OK on another live programme plays it in the preview; the guide stays put.
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+shot 37-guide-preview-switched 6
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
+shot 37b-guide-scrolled 2
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
 shot 42-channel-menu 2
-key KEYCODE_BACK
-key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
+key KEYCODE_DPAD_CENTER
 sleep 6
 key KEYCODE_CHANNEL_UP
 shot 38-channel-up 8
 key KEYCODE_WINDOW
 shot 39-pip 6
+# Android TV's PiP menu has focus with "Full screen" selected; OK brings the app back.
+key KEYCODE_DPAD_CENTER
+shot 39b-pip-return 4
 adb shell am start -n $PKG/.MainActivity > /dev/null
-sleep 4
-key KEYCODE_PROG_YELLOW
+sleep 2
+key KEYCODE_MENU KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 40-multiview-pick 3
 key KEYCODE_DPAD_CENTER
 shot 41-multiview 10

@@ -212,6 +212,9 @@ class AppState(
             val id = store.lastChannel() ?: return@launch
             if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel) {
                 channel(id)?.let { tune(it, 0L, record = false); screen = Screen.Player }
+            } else if (settings.guidePreview && playing == null) {
+                // Like TiviMate, the guide opens with the last channel already playing in the preview.
+                channel(id)?.takeIf { !locked(it) }?.let { tune(it, 0L, record = false) }
             }
         }
     }

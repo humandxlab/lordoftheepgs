@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -282,7 +284,9 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
                 if ((!showNow || x < nowX - 60.dp || x > nowX + 24.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
-                        Modifier.offset(x = x).align(Alignment.CenterStart),
+                        Modifier.offset(x = x).align(Alignment.CenterStart)
+                            // A label half under the left edge reads as "M" or "PI", so it hides until fully in view.
+                            .graphicsLayer { alpha = if (x.toPx() < scroll.value - 2f) 0f else 1f },
                         style = LotType.Caption,
                         color = LotSurface.TextTertiary,
                     )
@@ -361,9 +365,14 @@ private fun GuideRow(
         Spacer(Modifier.width(8.dp))
         val focusTarget = cells.firstOrNull { !it.start.isAfter(now) && it.end.isAfter(now) }
         Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (spec.rowSlot - spec.rowHeight) / 2)) {
+            var startX = 0.dp
             cells.forEach { cell ->
                 val width = DpPerMinute * Duration.between(cell.start, cell.end).toMinutes().toFloat()
+                val cellStart = startX
+                startX += width
                 GuideCellView(
+                    startX = cellStart,
+                    scroll = scroll,
                     cell = cell,
                     channel = channel,
                     width = width,
@@ -394,6 +403,8 @@ internal fun ChannelLogoTile(channel: Channel) {
 
 @Composable
 private fun GuideCellView(
+    startX: Dp,
+    scroll: androidx.compose.foundation.ScrollState,
     cell: GuideCell,
     channel: Channel,
     width: Dp,
@@ -449,7 +460,17 @@ private fun GuideCellView(
     ) {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = LotSpace.m, vertical = spec.cellPadding),
+                Modifier
+                    .fillMaxSize()
+                    // Sticky title: when a programme started before the visible edge, its text slides right so the
+                    // title stays readable (as TiviMate and cable guides do) instead of being cut mid-word.
+                    .layout { measurable, constraints ->
+                        val hidden = (scroll.value - startX.roundToPx()).coerceAtLeast(0)
+                        val shift = hidden.coerceAtMost((constraints.maxWidth - 120.dp.roundToPx()).coerceAtLeast(0))
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - shift))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(shift, 0) }
+                    }
+                    .padding(horizontal = LotSpace.m, vertical = spec.cellPadding),
                 verticalArrangement = Arrangement.Center,
             ) {
                 when (cell) {

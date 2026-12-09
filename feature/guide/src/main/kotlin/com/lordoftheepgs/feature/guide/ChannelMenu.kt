@@ -68,7 +68,7 @@ fun ChannelMenu(
                 Column(Modifier.focusRestorer(), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
                     MenuRow("Watch", { onDismiss(); onWatch() }, Modifier.focusRequester(first), primary = true)
                     onRecord?.let { MenuRow("Record", { onDismiss(); it() }) }
-                    MenuRow(if (isFavorite) "Remove from favourites" else "Add to favourites", { onDismiss(); onFavorite() })
+                    MenuRow(if (isFavorite) "Remove from Favorites" else "Add to Favorites", { onDismiss(); onFavorite() })
                     onSchedule?.let { MenuRow("Channel schedule", { onDismiss(); it() }) }
                     onInfo?.let { MenuRow("Programme info", { onDismiss(); it() }) }
                     onLock?.let { MenuRow(if (isLocked) "Unlock channel" else "Lock channel", { onDismiss(); it() }) }

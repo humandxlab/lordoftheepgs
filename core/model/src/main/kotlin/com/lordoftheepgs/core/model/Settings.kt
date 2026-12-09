@@ -95,6 +95,10 @@ data class AppSettings(
     /** Fold SD/HD/FHD/4K duplicates of a channel into one guide row. */
     val collapseQualityVariants: Boolean = true,
     val guideDensity: GuideDensity = GuideDensity.Regular,
+    /** Small live picture in the top left of the TV Guide, playing the current channel. */
+    val guidePreview: Boolean = true,
+    /** With the preview on, OK on a live programme plays it in the preview first; OK again goes full screen. */
+    val guideOkPreviewsFirst: Boolean = true,
     /** Quick captions toggle state (Down twice, or the CC key). Wins over [subtitlesOn] when set. */
     val captionsOn: Boolean = false,
     /** ISO language for captions, e.g. "en"; null falls back to [preferredSubtitleLanguage]. */
