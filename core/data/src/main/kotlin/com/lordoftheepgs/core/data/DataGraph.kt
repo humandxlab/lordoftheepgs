@@ -18,6 +18,9 @@ class DataGraph private constructor(context: Context) {
     val vodRepository: VodRepository by lazy { VodRepository(database, vault, fetcher, appContext.cacheDir) }
     val syncRunner: SyncRunner by lazy { SyncRunner(database, vault, guideRepository, fetcher) }
     val wizardController: WizardController by lazy { WizardController(database, syncRunner) }
+    val backupManager: BackupManager by lazy { BackupManager(database, vault, sourceRepository) }
+    val updateChecker: UpdateChecker by lazy { UpdateChecker(database, fetcher) }
+    val crashLog: CrashLog by lazy { CrashLog(appContext) }
 
     companion object {
         @Volatile private var instance: DataGraph? = null
