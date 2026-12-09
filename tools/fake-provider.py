@@ -61,7 +61,8 @@ class H(BaseHTTPRequestHandler):
         authed = q.get("username") == USER and q.get("password") == PASS
         p = u.path
         if p == "/player_api.php":
-            if not authed: return self.send(200, json.dumps({"user_info": {"auth": 0}}))
+            # Like some real panels (and Cloudflare-fronted ones): a bad login is HTTP 401 with auth 0.
+            if not authed: return self.send(401, json.dumps({"user_info": {"auth": 0}}))
             a = q.get("action")
             if a is None:
                 return self.send(200, json.dumps({"user_info": {"auth": 1, "status": "Active", "exp_date": str(int((now + dt.timedelta(days=300)).timestamp())), "max_connections": "2", "active_cons": "0", "allowed_output_formats": ["ts", "m3u8"]},

@@ -105,7 +105,7 @@ class LogoContrast(private val darkTile: Boolean, private val always: Boolean) :
     private fun needsInvert(b: Bitmap): Boolean {
         val step = maxOf(1, minOf(b.width, b.height) / 48)
         var weight = 0.0; var lum = 0.0; var sat = 0.0
-        val bmp = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+        val bmp = if (android.os.Build.VERSION.SDK_INT >= 26 && b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
         var y = 0
         while (y < bmp.height) {
             var x = 0

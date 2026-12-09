@@ -198,14 +198,13 @@ class MainActivity : ComponentActivity(), ActivityActions {
      * emulator check can prove each kind end to end against its fake provider.
      */
     private fun addTestSource(intent: Intent) {
-        val f = com.lordoftheepgs.feature.onboarding.PlaylistForm
         val name = intent.getStringExtra("src_name") ?: "Test"
         val url = intent.getStringExtra("src_url").orEmpty()
         val form = when (intent.getStringExtra("src_kind")) {
-            "xtream" -> f.Xtream(name, url, intent.getStringExtra("src_user").orEmpty(), intent.getStringExtra("src_pass").orEmpty())
-            "stalker" -> f.Stalker(name, url, intent.getStringExtra("src_mac").orEmpty())
-            "local" -> f.LocalFile(name, java.io.File(getExternalFilesDir(null), url).absolutePath)
-            else -> f.M3u(name, url, intent.getStringExtra("src_epg").orEmpty())
+            "xtream" -> com.lordoftheepgs.feature.onboarding.PlaylistForm.Xtream(name, url, intent.getStringExtra("src_user").orEmpty(), intent.getStringExtra("src_pass").orEmpty())
+            "stalker" -> com.lordoftheepgs.feature.onboarding.PlaylistForm.Stalker(name, url, intent.getStringExtra("src_mac").orEmpty())
+            "local" -> com.lordoftheepgs.feature.onboarding.PlaylistForm.LocalFile(name, java.io.File(getExternalFilesDir(null), url).absolutePath)
+            else -> com.lordoftheepgs.feature.onboarding.PlaylistForm.M3u(name, url, intent.getStringExtra("src_epg").orEmpty())
         }
         app.addPlaylist(form)
     }

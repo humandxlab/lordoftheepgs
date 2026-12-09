@@ -111,6 +111,8 @@ enum class SyncFailure(val code: String) {
 
         fun classify(t: Throwable): SyncFailure = when (t) {
             is LoginRejected -> LoginRejected
+            // Some Xtream panels answer a bad login with HTTP 401 and {"user_info":{"auth":0}}.
+            is HttpStatusException -> if (t.code == 401) LoginRejected else Network
             is IllegalArgumentException -> Misconfigured
             is IOException -> Network
             else -> Other

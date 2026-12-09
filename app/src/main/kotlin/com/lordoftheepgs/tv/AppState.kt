@@ -328,7 +328,8 @@ class AppState(
             "That address answered, but it isn't a playlist. Check the link."
         }
         is VerifyResult.HttpError -> when (result.code) {
-            401, 403 -> "The server refused access (HTTP ${result.code}). Check the username and password. If they're right, the server may be blocking apps."
+            401 -> if (kind == SourceSetup.KIND_XTREAM) "The provider rejected this login (HTTP 401). Check the username and password, including capitals." else "The server refused access (HTTP 401). Check the link."
+            403 -> "The server refused access (HTTP ${result.code}). Check the username and password. If they're right, the server may be blocking apps."
             404 -> "The server has no login page at that address (HTTP 404). Check the address, including any port."
             in 500..599 -> "The server had a problem (HTTP ${result.code}). Try again in a few minutes."
             else -> "The server answered with an error (HTTP ${result.code}). Check the address."
