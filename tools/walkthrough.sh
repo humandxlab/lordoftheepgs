@@ -212,10 +212,14 @@ for t in teal contrast blue light daylight custom purple; do
   shot "81-theme-$t-settings" 2
 done
 # Update notice from a newer version.json on the fake provider; OK dismisses it.
-adb shell am start -n $PKG/.MainActivity --es update_url http://10.0.2.2:8765/version.json > /dev/null
+mkdir -p /tmp/lot-update && echo '{"versionCode":999999,"versionName":"9.9.9","url":"https://matriarch.humandx.ca/tv"}' > /tmp/lot-update/version.json
+python3 -m http.server 8766 --directory /tmp/lot-update > /dev/null 2>&1 & UPD=$!
+sleep 1
+adb shell am start -n $PKG/.MainActivity --es update_url http://10.0.2.2:8766/version.json > /dev/null
 shot 90-update-notice 5
 key KEYCODE_DPAD_CENTER
 shot 91-update-dismissed 2
+kill $UPD 2>/dev/null
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true
