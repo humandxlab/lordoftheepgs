@@ -1,0 +1,25 @@
+<FrameLayout '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<FrameLayout '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<FrameLayout '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<ViewGroup '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<View '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<View '1 CA | Harbour News HD Record Add to Fav' [0,0][1920,1080]>
+<TextView '1 CA | Harbour News HD' [1032,102][1645,168]>
+<View 'Record' [1032,282][1776,378]>
+<TextView 'Record' [1080,313][1169,346]>
+<Button '' [1032,289][1776,370]>
+<View 'Add to Favorites' [1032,379][1776,475]>
+<TextView 'Add to Favorites' [1080,410][1284,443]>
+<Button '' [1032,386][1776,467]>
+<View 'Channel schedule' [1032,476][1776,572]>
+<TextView 'Channel schedule' [1080,507][1304,540]>
+<Button '' [1032,483][1776,564]>
+<View 'Programme info' [1032,573][1776,669]>
+<TextView 'Programme info' [1080,604][1284,637]>
+<Button '' [1032,580][1776,661]>
+<View 'Close' [1032,670][1776,766]>
+<TextView 'Close' [1080,701][1150,734]>
+<Button '' [1032,677][1776,758]>
+<View 'Watch' [1032,185][1776,281] F>
+<TextView 'Watch' [1064,215][1148,250]>
+<Button '' [1032,192][1776,273]>
