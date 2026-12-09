@@ -7,12 +7,12 @@ appId: com.lordoftheepgs.tv
 - extendedWaitUntil:
     visible: "Welcome"
     timeout: 30000
-- runFlow: {file: focus.yaml, env: {LABEL: "Add playlist", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Down"}}
+- runFlow: {file: focus-up-down.yaml, env: {LABEL: "Add playlist"}}
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible: "Xtream Codes"
     timeout: 10000
-- runFlow: {file: focus.yaml, env: {LABEL: "Xtream Codes", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Left"}}
+- runFlow: {file: focus-up-left.yaml, env: {LABEL: "Xtream Codes"}}
 - pressKey: Remote Dpad Center
 - pressKey: Remote Dpad Down
 - assertVisible: {focused: true, below: "Name", above: "Server URL", leftOf: "Username"}

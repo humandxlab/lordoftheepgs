@@ -21,10 +21,16 @@ jobs:
         rep: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
+      - name: Is this tool in the re-run
+        id: pick
+        run: |
+          if [ -s qa/trial-tools.txt ] && ! grep -qw "${{ matrix.tool }}" qa/trial-tools.txt; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Free disk space for the emulator
+        if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
       - name: Get the live build from the download site
+        if: steps.pick.outputs.run == 'yes'
         id: apk
         continue-on-error: true
         run: |
@@ -40,12 +46,14 @@ jobs:
             [ "${got:0:8}" = "${want:0:8}" ] && { echo "ok=yes" >> "$GITHUB_OUTPUT"; echo "label=matriarch-tv.apk sha256 $got, live on the download site" >> "$GITHUB_OUTPUT"; break; }
           done
       - name: Tools
+        if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools ffmpeg fonts-dejavu-core > /dev/null
           pip install -q pillow
           if [ "${{ matrix.tool }}" = maestro ]; then curl -fsSL "https://get.maestro.mobile.dev" | bash; ~/.maestro/bin/maestro --version; fi
       - name: Start the mock provider and its https address
+        if: steps.pick.outputs.run == 'yes'
         id: mock
         continue-on-error: true
         run: |
@@ -62,13 +70,14 @@ jobs:
           echo "tunnel=$url" >> "$GITHUB_OUTPUT"
           : > /tmp/qa-requests.log
       - name: Enable KVM
+        if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Drive the four journeys
-        if: steps.apk.outputs.ok == 'yes'
+        if: steps.pick.outputs.run == 'yes' && (steps.apk.outputs.ok == 'yes')
         continue-on-error: true
         env:
           QA_ONLY: J01,J04,J10,J18
@@ -85,7 +94,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: if [ "${{ matrix.tool }}" = maestro ]; then bash qa/maestro/trial.sh app.apk "$PWD/out" "${{ steps.mock.outputs.tunnel }}" ${{ matrix.rep }}; else T0=$(date +%s); bash qa/run.sh app.apk out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}"; echo $(( $(date +%s) - T0 )) > out/total-seconds.txt; fi
       - name: Publish this run
-        if: always()
+        if: steps.pick.outputs.run == 'yes' && (always())
         continue-on-error: true
         run: |
           mkdir -p out

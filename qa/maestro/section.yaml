@@ -2,7 +2,7 @@
 appId: com.lordoftheepgs.tv
 ---
 - pressKey: Remote Dpad Left
-- runFlow: {file: focus.yaml, env: {LABEL: "${SEC}", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}
+- runFlow: {file: focus-down-up.yaml, env: {LABEL: "${SEC}"}}
 - pressKey: Remote Dpad Center
 - waitForAnimationToEnd:
     timeout: 3000

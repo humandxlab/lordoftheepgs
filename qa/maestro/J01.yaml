@@ -7,6 +7,6 @@ appId: com.lordoftheepgs.tv
     visible: "Welcome"
     timeout: 30000
 - takeScreenshot: ${OUT}/J01-welcome
-- runFlow: {file: focus.yaml, env: {LABEL: "Add playlist", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Down"}}
-- runFlow: {file: focus.yaml, env: {LABEL: "Set up from your phone", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}
-- runFlow: {file: focus.yaml, env: {LABEL: ".*(free|sample) channels.*", KEY: "Remote Dpad Down", BACKKEY: "Remote Dpad Up"}}
+- runFlow: {file: focus-up-down.yaml, env: {LABEL: "Add playlist"}}
+- runFlow: {file: focus-down-up.yaml, env: {LABEL: "Set up from your phone"}}
+- runFlow: {file: focus-down-up.yaml, env: {LABEL: ".*(free|sample) channels.*"}}

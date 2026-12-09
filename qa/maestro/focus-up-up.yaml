@@ -1,0 +1,33 @@
+# Moves focus with the remote until the focused element holds LABEL (regex, whole text).
+# Tries Up up to 10 times, then Up up to 16 times. Fails if focus never gets there.
+appId: com.lordoftheepgs.tv
+---
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        focused: true
+        containsDescendants:
+          - text: ${LABEL}
+    commands:
+      - pressKey: Remote Dpad Up
+- runFlow:
+    when:
+      notVisible:
+        focused: true
+        containsDescendants:
+          - text: ${LABEL}
+    commands:
+      - repeat:
+          times: 16
+          while:
+            notVisible:
+              focused: true
+              containsDescendants:
+                - text: ${LABEL}
+          commands:
+            - pressKey: Remote Dpad Up
+- assertVisible:
+    focused: true
+    containsDescendants:
+      - text: ${LABEL}

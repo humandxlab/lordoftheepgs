@@ -5,8 +5,8 @@ appId: com.lordoftheepgs.tv
 - extendedWaitUntil:
     visible: '.*Harbour News.*'
     timeout: 90000
-- runFlow: {file: focus.yaml, env: {LABEL: "TV Guide", KEY: "Remote Dpad Up", BACKKEY: "Remote Dpad Up"}}
-- runFlow: {file: focus.yaml, env: {LABEL: "Settings", KEY: "Remote Dpad Right", BACKKEY: "Remote Dpad Left"}}
+- runFlow: {file: focus-up-up.yaml, env: {LABEL: "TV Guide"}}
+- runFlow: {file: focus-right-left.yaml, env: {LABEL: "Settings"}}
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
     visible: "Playlists"
