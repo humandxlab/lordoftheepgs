@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -176,7 +177,7 @@ private fun ChoiceDialog(spec: ChoiceSpec, onDismiss: () -> Unit) {
 }
 
 private inline fun <T> LazyListScope.itemsIndexedCompat(list: List<T>, crossinline content: @Composable (Int, T) -> Unit) {
-    androidx.compose.foundation.lazy.itemsIndexed(list, key = { i, _ -> i }) { i, t -> content(i, t) }
+    itemsIndexed(list, key = { i, _ -> i }) { i, t -> content(i, t) }
 }
 
 @Composable

@@ -61,7 +61,6 @@ import com.lordoftheepgs.core.model.TimeLabels
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import kotlinx.coroutines.withFrameNanos
 
 private val ChannelColumnWidth = 220.dp
 private val RowHeight = 52.dp
@@ -88,7 +87,7 @@ fun GuideScreen(
     playing: ChannelId?,
     onSelect: (ChannelId, GuideCell) -> Unit,
     modifier: Modifier = Modifier,
-    hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = {},
+    hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = { _, _ -> },
 ) {
     val window = GuideWindow.around(now, slots = WindowSlots)
     val colors = LocalGuideColors.current
@@ -146,7 +145,7 @@ fun GuideScreen(
         scroll.scrollTo(with(density) { (DpPerMinute * Duration.between(window.start, now.minusSeconds(30 * 60)).toMinutes().toFloat()).roundToPx() })
         if (channels.isNotEmpty()) {
             listState.scrollToItem(targetIndex)
-            withFrameNanos { }
+            kotlinx.coroutines.delay(50)
             runCatching { initialFocus.requestFocus() }
         }
     }
