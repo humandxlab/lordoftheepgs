@@ -212,7 +212,7 @@ class Gate:
     def j01_first_run(self):
         self.fresh()
         self.shot("welcome")
-        for label in (r"^Add playlist$", r"Set up from your phone", r"sample channels"):
+        for label in (r"^Add playlist$", r"Set up from your phone", r"free channels|sample channels"):
             self.check(self.tv.focus_on(label), f"remote reaches '{label.strip('^$')}' on Welcome")
 
     def j02_xtream_https(self):

@@ -321,11 +321,19 @@ class TV:
         else:
             return f"could not move focus to {label!r}"
         self.press("ok", wait=1.0)
-        self.adb("shell input keyevent KEYCODE_MOVE_END")
-        self.adb("shell input keyevent " + " ".join(["KEYCODE_DEL"] * 80))
-        safe = value.replace(" ", "%s")
-        self.adb(f"shell input text {shlex.quote(shlex.quote(safe))}")
-        time.sleep(0.8)
+        got = None
+        for attempt in range(3):
+            self.adb("shell input keyevent KEYCODE_MOVE_END")
+            self.adb("shell input keyevent " + " ".join(["KEYCODE_DEL"] * 90))
+            # Long strings typed in one go can drop characters on a busy emulator: type in pieces.
+            for i in range(0, len(value), 12):
+                safe = value[i:i + 12].replace(" ", "%s")
+                self.adb(f"shell input text {shlex.quote(shlex.quote(safe))}")
+                time.sleep(0.25)
+            time.sleep(0.8)
+            got = self.field_for(label)
+            if got is None or got.password or value in got.text:
+                break
         self.hide_ime()
         got = self.field_for(label)
         if got is not None and not got.password and value not in got.text:
