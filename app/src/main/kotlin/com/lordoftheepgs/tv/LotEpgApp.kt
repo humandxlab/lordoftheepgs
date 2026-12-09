@@ -131,8 +131,9 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             .onPreviewKeyEvent { e ->
                 // The update notice is modal: Back or OK dismisses it, other keys stay with it.
                 if (app.updateNotice != null && app.screen != Screen.Player) {
-                    if (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) return@onPreviewKeyEvent false
-                    if (e.key == Key.Back && e.type == KeyEventType.KeyUp) app.dismissUpdate()
+                    // Handled here rather than by the button, so it works wherever focus happens to be.
+                    val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                    if ((ok || e.key == Key.Back) && e.type == KeyEventType.KeyUp) app.dismissUpdate()
                     return@onPreviewKeyEvent true
                 }
                 if (e.key == Key.Back) {
