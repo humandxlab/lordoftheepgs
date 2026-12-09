@@ -3,19 +3,21 @@ package com.lordoftheepgs.feature.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -24,13 +26,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.model.MultiviewLayout
 
 /** What a tile shows under its video. */
@@ -50,7 +53,6 @@ fun MultiviewScreen(
     onFullscreen: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalGuideColors.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocus() }
     val entries = controller.entries
@@ -87,42 +89,49 @@ fun MultiviewScreen(
             val r = rects.getOrNull(i) ?: return@forEachIndexed
             val focused = i == controller.focusedIndex
             val tile = tiles.getOrNull(i)
+            val shape = LotShape.Card
             Box(
                 Modifier
                     .offset(w * r.left, h * r.top)
                     .size(w * r.width, h * r.height)
-                    .padding(3.dp)
+                    .padding(4.dp) // 8dp gap between neighbouring tiles
                     .then(
-                        if (focused) Modifier.border(3.dp, colors.focusRing, RoundedCornerShape(4.dp)) else Modifier,
+                        if (focused) Modifier.shadow(LotFocus.GlowElevation, shape, ambientColor = LotFocus.Glow, spotColor = LotFocus.Glow) else Modifier,
+                    )
+                    .clip(shape)
+                    .background(Color.Black)
+                    .then(
+                        if (focused) Modifier.border(LotFocus.BorderWidth, LotFocus.Border, shape) else Modifier,
                     ),
             ) {
-                VideoSurface(entry.player, Modifier.fillMaxSize().padding(if (focused) 3.dp else 0.dp))
+                VideoSurface(entry.player, Modifier.fillMaxSize())
                 if (tile != null) {
-                    Box(
+                    Row(
                         Modifier
                             .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.6f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(LotSpace.m)
+                            .background(LotSurface.Glass, LotShape.Pill)
+                            .padding(horizontal = LotSpace.l, vertical = LotSpace.s),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LotSpace.s),
                     ) {
-                        androidx.compose.foundation.layout.Column {
+                        Text(
+                            tile.channelName,
+                            color = LotSurface.TextPrimary,
+                            style = LotType.BodyStrong,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        tile.nowTitle?.let {
                             Text(
-                                tile.channelName,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                "\u00B7 $it",
+                                color = LotSurface.TextSecondary,
+                                style = LotType.Label,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
-                            tile.nowTitle?.let {
-                                Text(
-                                    it,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
                         }
                     }
                 }

@@ -1,15 +1,10 @@
 package com.lordoftheepgs.feature.player
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,17 +13,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
+import com.lordoftheepgs.core.designsystem.Purple
 import java.util.Locale
 
 /** Audio and subtitle tracks of the current stream. Subtitles have an "Off" row. */
@@ -51,7 +45,7 @@ fun TrackPicker(player: Player, modifier: Modifier = Modifier) {
 
     Column(
         modifier.verticalScroll(rememberScrollState()).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.s),
     ) {
         Heading("Audio")
         if (audio.isEmpty()) Muted("No audio tracks")
@@ -97,30 +91,19 @@ private fun label(f: androidx.media3.common.Format, fallback: String): String {
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, color = LotSurface.TextPrimary, style = LotType.Headline, modifier = Modifier.padding(top = LotSpace.s, start = LotSpace.s))
 }
 
 @Composable
 private fun Muted(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+    Text(text, color = LotSurface.TextSecondary, style = LotType.Body, modifier = Modifier.padding(start = LotSpace.s))
 }
 
 @Composable
 private fun PickerRow(text: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalGuideColors.current
-    var focused by remember { mutableStateOf(false) }
-    Text(
-        // Selection is shown with text as well as colour.
-        if (selected) "$text (selected)" else text,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 17.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .background(if (focused) colors.focusedCell else colors.cell, RoundedCornerShape(8.dp))
-            .border(2.dp, if (focused) colors.focusRing else colors.gapOutline, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .focusable()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    )
+    LotRow(onClick = onClick, selected = selected) {
+        Text(text, style = LotType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        // A check mark as well as the tint, so selection never relies on colour alone.
+        if (selected) Text("\u2713", style = LotType.BodyStrong, color = Purple.CatchUp)
+    }
 }
