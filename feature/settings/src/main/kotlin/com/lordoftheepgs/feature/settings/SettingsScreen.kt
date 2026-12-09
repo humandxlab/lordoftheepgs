@@ -1,6 +1,8 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lordoftheepgs.feature.settings
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,25 +14,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.lordoftheepgs.core.designsystem.GlassDialog
 import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.model.AppSettings
 import com.lordoftheepgs.core.model.BufferSize
 import com.lordoftheepgs.core.model.ClockFormat
@@ -53,12 +70,25 @@ enum class SettingsCategory(val label: String) {
     Playlists("Playlists"),
     TvGuide("TV Guide"),
     Playback("Playback"),
+    Channels("Channels"),
+    Recordings("Recordings"),
     Parental("Parental control"),
     Remote("Remote buttons"),
     Backup("Backup and restore"),
     About("About"),
 }
 
+/** A small list shown over the screen: pick one option. */
+private class ChoiceSpec(val title: String, val options: List<String>, val selected: Int, val onPick: (Int) -> Unit)
+
+private class OverlayHost(val showChoice: (ChoiceSpec) -> Unit)
+
+private val LocalOverlay = compositionLocalOf<OverlayHost> { error("no overlay host") }
+
+/**
+ * tvOS-style settings: a category list on the left, rows for the focused category on the right.
+ * Hosted inside the app shell, which applies the safe area.
+ */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -72,135 +102,238 @@ fun SettingsScreen(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenChannels: () -> Unit = {},
+    onEditPlaylist: (String) -> Unit = {},
+    onRecordingStorage: () -> Unit = {},
+    recordingStorageLabel: String? = null,
+    onReminders: () -> Unit = {},
+    onProblemReport: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {},
+    appVersion: String? = null,
 ) {
     var category by remember { mutableStateOf(SettingsCategory.Playlists) }
-    Row(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(
-            Modifier.width(280.dp).fillMaxHeight().background(LocalGuideColors.current.channelColumn).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-            SettingsCategory.entries.forEach { c ->
-                CategoryItem(c.label, selected = c == category, onClick = { category = c })
+    var choice by remember { mutableStateOf<ChoiceSpec?>(null) }
+    val host = remember { OverlayHost { choice = it } }
+    val firstCategory = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { firstCategory.requestFocus() } }
+
+    CompositionLocalProvider(LocalOverlay provides host) {
+        Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
+            LazyColumn(
+                Modifier.width(280.dp).fillMaxHeight().focusRestorer(firstCategory),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+            ) {
+                items(SettingsCategory.entries, key = { it.name }) { c ->
+                    CategoryItem(
+                        label = c.label,
+                        selected = c == category,
+                        onFocused = { category = c },
+                        modifier = if (c == SettingsCategory.entries.first()) Modifier.focusRequester(firstCategory) else Modifier,
+                    )
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                when (category) {
+                    SettingsCategory.Playlists -> PlaylistsPane(playlists, onAddPlaylist, onEditPlaylist, onUpdateEpg, onRemovePlaylist, onOpenWizard, onOpenRules)
+                    SettingsCategory.TvGuide -> GuidePane(settings, onChange)
+                    SettingsCategory.Playback -> PlaybackPane(settings, onChange)
+                    SettingsCategory.Channels -> ChannelsPane(onOpenChannels)
+                    SettingsCategory.Recordings -> RecordingsPane(onRecordingStorage, recordingStorageLabel, onReminders)
+                    SettingsCategory.Parental -> ParentalPane(settings, onChange)
+                    SettingsCategory.Remote -> RemotePane(settings, onChange)
+                    SettingsCategory.Backup -> BackupPane(onBackup, onRestore)
+                    SettingsCategory.About -> AboutPane(settings, onChange, appVersion, onCheckUpdates, onProblemReport)
+                }
             }
         }
-        Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 32.dp, vertical = 24.dp)) {
-            when (category) {
-                SettingsCategory.Playlists -> PlaylistsPane(playlists, onAddPlaylist, onUpdateEpg, onRemovePlaylist, onOpenWizard, onOpenRules)
-                SettingsCategory.TvGuide -> GuidePane(settings, onChange)
-                SettingsCategory.Playback -> PlaybackPane(settings, onChange)
-                SettingsCategory.Parental -> ParentalPane(settings, onChange)
-                SettingsCategory.Remote -> RemotePane(settings, onChange)
-                SettingsCategory.Backup -> BackupPane(onBackup, onRestore)
-                SettingsCategory.About -> AboutPane(settings, onChange)
-            }
-        }
+        val spec = choice
+        if (spec != null) ChoiceDialog(spec, onDismiss = { choice = null })
     }
 }
 
 @Composable
-private fun CategoryItem(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceDialog(spec: ChoiceSpec, onDismiss: () -> Unit) {
+    val selected = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { selected.requestFocus() } }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        GlassDialog(title = spec.title, width = 420.dp) {
+            LazyColumn(
+                Modifier.height((spec.options.size.coerceAtMost(6) * 56).dp).focusRestorer(selected),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+            ) {
+                itemsIndexedCompat(spec.options) { i, label ->
+                    LotButton(
+                        label,
+                        { spec.onPick(i); onDismiss() },
+                        Modifier.fillMaxWidth().let { if (i == spec.selected) it.focusRequester(selected) else it },
+                        primary = i == spec.selected,
+                    )
+                }
+            }
+            LotButton("Cancel", onDismiss, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+private inline fun <T> LazyListScope.itemsIndexedCompat(list: List<T>, crossinline content: @Composable (Int, T) -> Unit) {
+    androidx.compose.foundation.lazy.itemsIndexed(list, key = { i, _ -> i }) { i, t -> content(i, t) }
+}
+
+@Composable
+private fun CategoryItem(label: String, selected: Boolean, onFocused: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalGuideColors.current
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+        onClick = onFocused,
+        modifier = modifier.fillMaxWidth().height(48.dp).onFocusChanged { if (it.hasFocus) onFocused() },
+        shape = ClickableSurfaceDefaults.shape(LotShape.Card),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) colors.cell else MaterialTheme.colorScheme.background.copy(alpha = 0f),
+            containerColor = if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
+            contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
             focusedContainerColor = colors.focusedCell,
+            focusedContentColor = Color.White,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Card),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        Row(Modifier.fillMaxSize().padding(horizontal = LotSpace.l), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = if (selected) LotType.BodyStrong else LotType.Body, maxLines = 1)
         }
     }
 }
 
-/** Full-width focusable row: title and optional summary on the left, current value on the right. */
+/** 64dp row: title (and optional quiet summary) left, value right in secondary, then a chevron or check. */
 @Composable
-private fun SettingRow(title: String, value: String?, summary: String? = null, onClick: () -> Unit) {
+private fun SettingRow(
+    title: String,
+    value: String?,
+    summary: String? = null,
+    trailing: String? = "›",
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val colors = LocalGuideColors.current
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = colors.cell, focusedContainerColor = colors.focusedCell),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        onLongClick = onLongClick,
+        modifier = Modifier.fillMaxWidth().height(64.dp),
+        shape = ClickableSurfaceDefaults.shape(LotShape.Card),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.06f),
+            contentColor = LotSurface.TextPrimary,
+            focusedContainerColor = colors.focusedCell,
+            focusedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Card),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                if (summary != null) Text(summary, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = LotSpace.xl),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(title, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (summary != null) Text(summary, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (value != null) Text(value, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+            if (value != null) Text(value, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1)
+            if (trailing != null) Text(trailing, style = LotType.Headline, color = LotSurface.TextSecondary)
         }
     }
 }
 
 @Composable
 private fun ToggleRow(title: String, checked: Boolean, summary: String? = null, onToggle: (Boolean) -> Unit) {
-    SettingRow(title, if (checked) "On" else "Off", summary) { onToggle(!checked) }
+    SettingRow(title, if (checked) "On" else "Off", summary, trailing = if (checked) "✓" else null) { onToggle(!checked) }
 }
 
-/** Cycles to the next choice on click, wrapping around. */
+/** Cycles to the next choice on click when there are few, otherwise opens a small list. */
 @Composable
 private fun <T> ChoiceRow(title: String, current: T, choices: List<T>, label: (T) -> String, summary: String? = null, onPick: (T) -> Unit) {
+    val overlay = LocalOverlay.current
     SettingRow(title, label(current), summary) {
         val i = choices.indexOf(current)
-        onPick(choices[(i + 1) % choices.size])
+        if (choices.size <= 4) {
+            onPick(choices[(i + 1) % choices.size])
+        } else {
+            overlay.showChoice(ChoiceSpec(title, choices.map(label), i) { onPick(choices[it]) })
+        }
     }
 }
 
 @Composable
-private fun Pane(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        content()
+private fun Pane(title: String, content: LazyListScope.() -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+        Text(title, style = LotType.Title, color = LotSurface.TextPrimary)
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f).focusRestorer(),
+            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = LotSpace.s),
+            content = content,
+        )
     }
+}
+
+private fun LazyListScope.note(key: String, text: String) {
+    item(key = key) { Text(text, style = LotType.Body, color = LotSurface.TextSecondary) }
+}
+
+private sealed interface PlaylistDialog {
+    val id: String
+    data class Actions(override val id: String) : PlaylistDialog
+    data class ConfirmRemove(override val id: String) : PlaylistDialog
 }
 
 @Composable
 private fun PlaylistsPane(
     playlists: List<PlaylistRow>,
     onAdd: () -> Unit,
+    onEdit: (String) -> Unit,
     onUpdateEpg: (String) -> Unit,
     onRemove: (String) -> Unit,
     onWizard: () -> Unit,
     onRules: () -> Unit,
 ) {
-    val colors = LocalGuideColors.current
-    var confirmRemove by remember { mutableStateOf<String?>(null) }
+    var dialog by remember { mutableStateOf<PlaylistDialog?>(null) }
     Pane("Playlists") {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onAdd) { Text("Add playlist") }
-            OutlinedButton(onClick = onWizard) { Text("Setup wizard") }
-            OutlinedButton(onClick = onRules) { Text("Rules") }
+        item(key = "add") { SettingRow("Add playlist", null, onClick = onAdd) }
+        if (playlists.isEmpty()) note("empty", "No playlists yet. Add one to get channels.")
+        items(playlists, key = { "p:${it.id}" }) { p ->
+            SettingRow(
+                title = p.name,
+                value = null,
+                summary = "${p.type} · ${p.channelCount} channels · ${p.status}",
+                onLongClick = { dialog = PlaylistDialog.Actions(p.id) },
+                onClick = { onEdit(p.id) },
+            )
         }
-        if (playlists.isEmpty()) {
-            Text("No playlists yet. Add one to get channels.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(playlists, key = { it.id }) { p ->
-                Column(
-                    Modifier.fillMaxWidth().background(colors.cell, RoundedCornerShape(8.dp)).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        if (playlists.isNotEmpty()) note("hint", "Press and hold OK on a playlist to update its TV Guide or remove it.")
+        item(key = "wizard") { SettingRow("Setup wizard", null, summary = "Tidy channels and the TV Guide", onClick = onWizard) }
+        item(key = "rules") { SettingRow("Rules", null, summary = "How channels are matched and sorted", onClick = onRules) }
+    }
+    val d = dialog
+    if (d != null) {
+        val row = playlists.firstOrNull { it.id == d.id }
+        val first = remember(d) { FocusRequester() }
+        LaunchedEffect(d) { runCatching { first.requestFocus() } }
+        Dialog(onDismissRequest = { dialog = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            when (d) {
+                is PlaylistDialog.Actions -> GlassDialog(title = row?.name ?: "Playlist", body = row?.let { "Updated ${it.lastUpdated}" }) {
+                    LotButton("Update EPG", { dialog = null; onUpdateEpg(d.id) }, Modifier.fillMaxWidth().focusRequester(first), primary = true)
+                    LotButton("Remove", { dialog = PlaylistDialog.ConfirmRemove(d.id) }, Modifier.fillMaxWidth())
+                    LotButton("Cancel", { dialog = null }, Modifier.fillMaxWidth())
+                }
+                is PlaylistDialog.ConfirmRemove -> GlassDialog(
+                    title = "Remove ${row?.name ?: "playlist"}?",
+                    body = "Its channels and TV Guide are deleted from this TV.",
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(p.type, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${p.channelCount} channels", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("${p.status} · Updated ${p.lastUpdated}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { onUpdateEpg(p.id) }) { Text("Update EPG") }
-                        if (confirmRemove == p.id) {
-                            OutlinedButton(onClick = { confirmRemove = null; onRemove(p.id) }) { Text("Confirm remove") }
-                            OutlinedButton(onClick = { confirmRemove = null }) { Text("Cancel") }
-                        } else {
-                            OutlinedButton(onClick = { confirmRemove = p.id }) { Text("Remove") }
-                        }
-                    }
+                    LotButton("Cancel", { dialog = null }, Modifier.fillMaxWidth().focusRequester(first), primary = true)
+                    LotButton("Remove", { dialog = null; onRemove(d.id) }, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -210,17 +343,19 @@ private fun PlaylistsPane(
 @Composable
 private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     Pane("TV Guide") {
-        ChoiceRow("Update EPG every", s.refreshIntervalHours, AppSettings.REFRESH_CHOICES, { "$it hours" }) { onChange(s.copy(refreshIntervalHours = it)) }
-        ChoiceRow("Time format", s.clockFormat, ClockFormat.entries, { if (it == ClockFormat.Hours12) "12-hour" else "24-hour" }) { onChange(s.copy(clockFormat = it)) }
-        ChoiceRow("Hours visible", s.guideHoursVisible, AppSettings.GUIDE_HOURS_CHOICES, { "$it hours" }) { onChange(s.copy(guideHoursVisible = it)) }
-        ToggleRow("Show channel numbers", s.showChannelNumbers) { onChange(s.copy(showChannelNumbers = it)) }
-        ChoiceRow(
-            "Logo style", s.logoStyle, LogoStyle.entries,
-            { when (it) { LogoStyle.Plain -> "Plain"; LogoStyle.LightPlate -> "Light plate"; LogoStyle.Inverted -> "Inverted"; LogoStyle.Auto -> "Auto" } },
-            summary = "How channel logos sit on dark tiles",
-        ) { onChange(s.copy(logoStyle = it)) }
-        ChoiceRow("Open on", s.openOn, OpenOn.entries, { if (it == OpenOn.TvGuide) "TV Guide" else "Last channel" }) { onChange(s.copy(openOn = it)) }
-        ToggleRow("Start on boot", s.startOnBoot) { onChange(s.copy(startOnBoot = it)) }
+        item(key = "refresh") { ChoiceRow("Update EPG every", s.refreshIntervalHours, AppSettings.REFRESH_CHOICES, { "$it hours" }) { onChange(s.copy(refreshIntervalHours = it)) } }
+        item(key = "clock") { ChoiceRow("Time format", s.clockFormat, ClockFormat.entries, { if (it == ClockFormat.Hours12) "12-hour" else "24-hour" }) { onChange(s.copy(clockFormat = it)) } }
+        item(key = "hours") { ChoiceRow("Hours visible", s.guideHoursVisible, AppSettings.GUIDE_HOURS_CHOICES, { "$it hours" }) { onChange(s.copy(guideHoursVisible = it)) } }
+        item(key = "numbers") { ToggleRow("Show channel numbers", s.showChannelNumbers) { onChange(s.copy(showChannelNumbers = it)) } }
+        item(key = "logo") {
+            ChoiceRow(
+                "Logo style", s.logoStyle, LogoStyle.entries,
+                { when (it) { LogoStyle.Plain -> "Plain"; LogoStyle.LightPlate -> "Light plate"; LogoStyle.Inverted -> "Inverted"; LogoStyle.Auto -> "Auto" } },
+                summary = "How channel logos sit on dark tiles",
+            ) { onChange(s.copy(logoStyle = it)) }
+        }
+        item(key = "openOn") { ChoiceRow("Open on", s.openOn, OpenOn.entries, { if (it == OpenOn.TvGuide) "TV Guide" else "Last channel" }) { onChange(s.copy(openOn = it)) } }
+        item(key = "boot") { ToggleRow("Start on boot", s.startOnBoot) { onChange(s.copy(startOnBoot = it)) } }
     }
 }
 
@@ -228,14 +363,31 @@ private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
 private fun PlaybackPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     val packages = listOf<String?>(null, "org.videolan.vlc", "com.mxtech.videoplayer.ad")
     Pane("Playback") {
-        ChoiceRow("Buffer size", s.bufferSize, BufferSize.entries, { it.name }, summary = "Small starts faster, Large rides out a weak connection") { onChange(s.copy(bufferSize = it)) }
-        ToggleRow("Match frame rate", s.autoFrameRate, summary = "Switch the display to the stream's frame rate") { onChange(s.copy(autoFrameRate = it)) }
-        ChoiceRow("Sleep timer default", s.sleepTimerDefaultMinutes, AppSettings.SLEEP_CHOICES, { "$it min" }) { onChange(s.copy(sleepTimerDefaultMinutes = it)) }
-        val choices = if (s.externalPlayerPackage in packages) packages else packages + s.externalPlayerPackage
-        ChoiceRow(
-            "External player", s.externalPlayerPackage, choices,
-            { when (it) { null -> "Built-in"; "org.videolan.vlc" -> "VLC"; "com.mxtech.videoplayer.ad" -> "MX Player"; else -> it } },
-        ) { onChange(s.copy(externalPlayerPackage = it)) }
+        item(key = "buffer") { ChoiceRow("Buffer size", s.bufferSize, BufferSize.entries, { it.name }, summary = "Small starts faster, Large rides out a weak connection") { onChange(s.copy(bufferSize = it)) } }
+        item(key = "afr") { ToggleRow("Match frame rate", s.autoFrameRate, summary = "Switch the display to the stream's frame rate") { onChange(s.copy(autoFrameRate = it)) } }
+        item(key = "sleep") { ChoiceRow("Sleep timer default", s.sleepTimerDefaultMinutes, AppSettings.SLEEP_CHOICES, { "$it min" }) { onChange(s.copy(sleepTimerDefaultMinutes = it)) } }
+        item(key = "player") {
+            val choices = if (s.externalPlayerPackage in packages) packages else packages + s.externalPlayerPackage
+            ChoiceRow(
+                "External player", s.externalPlayerPackage, choices,
+                { when (it) { null -> "Built-in"; "org.videolan.vlc" -> "VLC"; "com.mxtech.videoplayer.ad" -> "MX Player"; else -> it } },
+            ) { onChange(s.copy(externalPlayerPackage = it)) }
+        }
+    }
+}
+
+@Composable
+private fun ChannelsPane(onOpenChannels: () -> Unit) {
+    Pane("Channels") {
+        item(key = "channels") { SettingRow("Channels and groups", null, summary = "Hide, reorder and rename", onClick = onOpenChannels) }
+    }
+}
+
+@Composable
+private fun RecordingsPane(onStorage: () -> Unit, storageLabel: String?, onReminders: () -> Unit) {
+    Pane("Recordings") {
+        item(key = "storage") { SettingRow("Recording storage", storageLabel, summary = "Where recordings are saved", onClick = onStorage) }
+        item(key = "reminders") { SettingRow("Reminders", null, summary = "Programmes you asked to be reminded about", onClick = onReminders) }
     }
 }
 
@@ -249,45 +401,45 @@ private fun ParentalPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     val lock = s.parentalLock
     Pane("Parental control") {
         if (stage != PinStage.Idle) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val title = when (stage) {
-                    PinStage.Verify -> "Enter current PIN"
-                    PinStage.Enter -> "Enter new PIN"
-                    else -> "Enter new PIN again"
-                }
-                PinPad(title = title, onDone = { pin ->
-                    error = null
-                    when (stage) {
-                        PinStage.Verify -> if (lock?.verify(pin) == true) stage = PinStage.Enter else { error = "Wrong PIN"; stage = PinStage.Idle }
-                        PinStage.Enter -> { first = pin; stage = PinStage.Confirm }
-                        PinStage.Confirm -> {
-                            if (pin == first) onChange(s.copy(parentalLock = ParentalLock.create(pin))) else error = "PINs did not match"
-                            first = ""
-                            stage = PinStage.Idle
-                        }
-                        PinStage.Idle -> Unit
+            item(key = "pin") {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+                    val title = when (stage) {
+                        PinStage.Verify -> "Enter current PIN"
+                        PinStage.Enter -> "Enter new PIN"
+                        else -> "Enter new PIN again"
                     }
-                })
-                OutlinedButton(onClick = { stage = PinStage.Idle; first = "" }) { Text("Cancel") }
+                    PinPad(title = title, onDone = { pin ->
+                        error = null
+                        when (stage) {
+                            PinStage.Verify -> if (lock?.verify(pin) == true) stage = PinStage.Enter else { error = "Wrong PIN"; stage = PinStage.Idle }
+                            PinStage.Enter -> { first = pin; stage = PinStage.Confirm }
+                            PinStage.Confirm -> {
+                                if (pin == first) onChange(s.copy(parentalLock = ParentalLock.create(pin))) else error = "PINs did not match"
+                                first = ""
+                                stage = PinStage.Idle
+                            }
+                            PinStage.Idle -> Unit
+                        }
+                    })
+                    LotButton("Cancel", { stage = PinStage.Idle; first = "" })
+                }
             }
         } else {
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            SettingRow(
-                if (lock == null) "Set PIN" else "Change PIN", if (lock == null) "Not set" else "Set",
-                summary = "A 4-digit PIN protects locked groups and settings",
-            ) { stage = if (lock == null) PinStage.Enter else PinStage.Verify }
-            ToggleRow("Hide adult content", s.hideAdultContent) { onChange(s.copy(hideAdultContent = it)) }
+            error?.let { msg -> item(key = "error") { Text(msg, style = LotType.Body, color = MaterialTheme.colorScheme.error) } }
+            item(key = "setPin") {
+                SettingRow(
+                    if (lock == null) "Set PIN" else "Change PIN", if (lock == null) "Not set" else "Set",
+                    summary = "A 4-digit PIN protects locked groups and settings",
+                ) { stage = if (lock == null) PinStage.Enter else PinStage.Verify }
+            }
+            item(key = "adult") { ToggleRow("Hide adult content", s.hideAdultContent) { onChange(s.copy(hideAdultContent = it)) } }
             if (lock == null) {
-                Text("Set a PIN to lock groups.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                note("noLock", "Set a PIN to lock groups.")
             } else {
-                Text("Locked groups", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                if (s.lockedGroups.isEmpty()) {
-                    Text("No groups locked. Lock a group from the channel list.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(s.lockedGroups.sorted(), key = { it }) { g ->
-                        SettingRow(g, "Unlock") { onChange(s.copy(lockedGroups = s.lockedGroups - g)) }
-                    }
+                item(key = "lockedHeader") { Text("Locked groups", style = LotType.Headline, color = LotSurface.TextPrimary, modifier = Modifier.padding(top = LotSpace.s)) }
+                if (s.lockedGroups.isEmpty()) note("noGroups", "No groups locked. Lock a group from the channel list.")
+                items(s.lockedGroups.sorted(), key = { "g:$it" }) { g ->
+                    SettingRow(g, "Unlock", trailing = null) { onChange(s.copy(lockedGroups = s.lockedGroups - g)) }
                 }
             }
         }
@@ -309,12 +461,10 @@ private fun RemoteAction.label(): String = when (this) {
 @Composable
 private fun RemotePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     Pane("Remote buttons") {
-        Text("Choose what each button does. Default keeps the standard behaviour.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(AppSettings.REMAPPABLE_BUTTONS, key = { it }) { button ->
-                ChoiceRow(button, s.remoteMapping[button] ?: RemoteAction.None, RemoteAction.entries, { it.label() }) { pick ->
-                    onChange(s.copy(remoteMapping = if (pick == RemoteAction.None) s.remoteMapping - button else s.remoteMapping + (button to pick)))
-                }
+        note("help", "Choose what each button does. Default keeps the standard behaviour.")
+        items(AppSettings.REMAPPABLE_BUTTONS, key = { "b:$it" }) { button ->
+            ChoiceRow(button, s.remoteMapping[button] ?: RemoteAction.None, RemoteAction.entries, { it.label() }) { pick ->
+                onChange(s.copy(remoteMapping = if (pick == RemoteAction.None) s.remoteMapping - button else s.remoteMapping + (button to pick)))
             }
         }
     }
@@ -323,16 +473,18 @@ private fun RemotePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
 @Composable
 private fun BackupPane(onBackup: () -> Unit, onRestore: () -> Unit) {
     Pane("Backup and restore") {
-        Text("Save playlists, rules, favorites and settings to a file, or load them back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SettingRow("Back up", null, summary = "Write a backup file", onClick = onBackup)
-        SettingRow("Restore", null, summary = "Load a backup file", onClick = onRestore)
+        note("help", "Save playlists, rules, favorites and settings to a file, or load them back.")
+        item(key = "backup") { SettingRow("Back up", null, summary = "Write a backup file", onClick = onBackup) }
+        item(key = "restore") { SettingRow("Restore", null, summary = "Load a backup file", onClick = onRestore) }
     }
 }
 
 @Composable
-private fun AboutPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
+private fun AboutPane(s: AppSettings, onChange: (AppSettings) -> Unit, version: String?, onCheckUpdates: () -> Unit, onProblemReport: () -> Unit) {
     Pane("About") {
-        ToggleRow("Check for updates", s.updateCheck) { onChange(s.copy(updateCheck = it)) }
-        Text("Lord of the EPGs", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        item(key = "version") { SettingRow("LordOfTheEPGs", version, trailing = null) {} }
+        item(key = "autoUpdate") { ToggleRow("Check for updates automatically", s.updateCheck) { onChange(s.copy(updateCheck = it)) } }
+        item(key = "checkNow") { SettingRow("Check for updates now", null, onClick = onCheckUpdates) }
+        item(key = "report") { SettingRow("Problem report", null, summary = "See what went wrong last time", onClick = onProblemReport) }
     }
 }

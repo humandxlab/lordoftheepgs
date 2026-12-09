@@ -17,12 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import java.io.File
 
 /** One row in the browser. */
@@ -77,36 +78,38 @@ fun FileBrowser(
     val first = remember { FocusRequester() }
     LaunchedEffect(dir) { runCatching { first.requestFocus() } }
 
-    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Choose a playlist file", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+        Text("Choose a playlist file", style = LotType.Title, color = LotSurface.TextPrimary)
         Text(
             dir?.path ?: "Pick a place to look",
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = LotType.Body,
+            color = LotSurface.TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         when {
             unreadable -> Text(
                 "This folder can't be opened. The TV may not allow access to it, or the drive was removed. Try the drive or app folders instead.",
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.error,
+                style = LotType.Body,
+                color = androidx.tv.material3.MaterialTheme.colorScheme.error,
             )
             atRoots && roots.isEmpty() -> Text(
                 "No readable storage found. Plug in a USB drive, or copy the file into this app's folder and try again.",
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.error,
+                style = LotType.Body,
+                color = androidx.tv.material3.MaterialTheme.colorScheme.error,
             )
             !atRoots && entries.size == 1 -> Text(
                 "No folders or ${exts.joinToString(", ") { ".$it" }} files here.",
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = LotType.Body,
+                color = LotSurface.TextSecondary,
             )
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = LotSpace.s)) {
             itemsIndexed(entries, key = { i, e -> "$i:${e.label}" }) { i, e ->
-                OnbButton(
+                BrowserRow(
                     label = if (atRoots && e is Entry.Dir) rootLabel(e.file) else e.label,
+                    trailing = if (e is Entry.Dir) "›" else null,
+                    emphasised = e is Entry.Item,
                     onClick = {
                         when (e) {
                             Entry.Up -> dir = dir?.parentFile?.takeIf { p -> roots.any { r -> p.path.startsWith(r.path) } }
@@ -115,12 +118,11 @@ fun FileBrowser(
                         }
                     },
                     modifier = Modifier.fillMaxWidth().let { if (i == 0) it.focusRequester(first) else it },
-                    selected = e is Entry.Item,
                 )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OnbButton("Cancel", onCancel, modifier = Modifier.width(160.dp))
+            LotButton("Cancel", onCancel, Modifier.width(160.dp))
         }
     }
 }

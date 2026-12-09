@@ -2,6 +2,7 @@ package com.lordoftheepgs.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,24 +18,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotButtonBase
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import java.io.File
 
 private enum class PlaylistType(val label: String) {
     Xtream("Xtream Codes"),
     M3u("M3U URL"),
-    LocalFile("Local file"),
     Stalker("Stalker portal"),
+    LocalFile("Local file"),
 }
 
 /**
  * Add playlist. Nothing is stored or sent here: the form goes out through [onSubmit].
  * [error] is a message from the caller (for example a rejected login); form problems show locally.
+ * Fits 960x540dp without scrolling. Applies the safe area itself.
  */
 @Composable
 fun AddPlaylistScreen(
@@ -58,12 +66,20 @@ fun AddPlaylistScreen(
     var epgUrl by remember { mutableStateOf("") }
     var mac by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
+    val pillFocus = remember { PlaylistType.entries.associateWith { FocusRequester() } }
 
     fun build(): PlaylistForm = when (type) {
         PlaylistType.Xtream -> PlaylistForm.Xtream(name.trim(), url.trim(), username.trim(), password)
         PlaylistType.M3u -> PlaylistForm.M3u(name.trim(), url.trim(), epgUrl.trim())
         PlaylistType.LocalFile -> PlaylistForm.LocalFile(name.trim(), pickedPath)
         PlaylistType.Stalker -> PlaylistForm.Stalker(name.trim(), url.trim(), mac.trim())
+    }
+
+    fun submit() {
+        val form = build()
+        val problem = form.validate()
+        localError = problem
+        if (problem == null) onSubmit(form)
     }
 
     if (browsing) {
@@ -82,89 +98,102 @@ fun AddPlaylistScreen(
                 browsing = false
             },
             onCancel = { browsing = false },
-            modifier = modifier.padding(horizontal = 64.dp, vertical = 40.dp),
+            modifier = modifier.padding(LotSpace.Safe),
         )
         return
     }
 
+    LaunchedEffect(browsing) { runCatching { pillFocus.getValue(type).requestFocus() } }
+
     Column(
-        modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier.fillMaxSize().padding(LotSpace.Safe),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.l),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Add playlist", fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "Your login never leaves this device.",
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
+            Text("Add playlist", style = LotType.Title, color = LotSurface.TextPrimary)
+            Text("Your login never leaves this device.", style = LotType.Body, color = LotSurface.TextSecondary)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PlaylistType.values().forEach { t ->
-                OnbButton(
-                    label = t.label,
+        Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+            PlaylistType.entries.forEach { t ->
+                LotButtonBase(
                     onClick = { type = t; localError = null },
-                    selected = t == type,
-                    modifier = Modifier.width(200.dp),
-                )
+                    modifier = Modifier.focusRequester(pillFocus.getValue(t)),
+                    primary = t == type,
+                ) { Text(t.label, style = LotType.Label) }
             }
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(LotSpace.m),
         ) {
-            LabelledField("Name", name, { name = it }, hint = "Living room")
             when (type) {
-                PlaylistType.Xtream -> {
-                    LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com:8080")
-                    LabelledField("Username", username, { username = it })
-                    LabelledField("Password", password, { password = it }, masked = true)
-                }
-                PlaylistType.M3u -> {
-                    LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/list.m3u")
-                    LabelledField("EPG URL (optional)", epgUrl, { epgUrl = it }, keyboardType = KeyboardType.Uri)
-                }
-                PlaylistType.LocalFile -> {
-                    Text(
-                        if (pickedName.isEmpty()) "No file chosen yet." else "Chosen: $pickedName",
-                        fontSize = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OnbButton(
-                        label = if (pickedName.isEmpty()) "Choose file" else "Choose a different file",
-                        onClick = { browsing = true },
-                        modifier = Modifier.width(280.dp),
-                    )
-                    Text(
-                        "The file is copied into the app, so it keeps working if you unplug the drive.",
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                PlaylistType.Stalker -> {
-                    LabelledField("Portal URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/c/")
-                    LabelledField("MAC address", mac, { mac = it }, hint = "00:1A:79:12:34:56")
-                }
+                PlaylistType.Xtream -> TwoColumns(
+                    left = {
+                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com:8080")
+                    },
+                    right = {
+                        LabelledField("Username", username, { username = it })
+                        LabelledField("Password", password, { password = it }, masked = true, last = true, onDone = ::submit)
+                    },
+                )
+                PlaylistType.M3u -> TwoColumns(
+                    left = {
+                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/list.m3u")
+                    },
+                    right = {
+                        LabelledField("EPG URL (optional)", epgUrl, { epgUrl = it }, keyboardType = KeyboardType.Uri, last = true, onDone = ::submit)
+                    },
+                )
+                PlaylistType.Stalker -> TwoColumns(
+                    left = {
+                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Portal URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/c/")
+                    },
+                    right = {
+                        LabelledField("MAC address", mac, { mac = it }, hint = "00:1A:79:12:34:56", last = true, onDone = ::submit)
+                    },
+                )
+                PlaylistType.LocalFile -> TwoColumns(
+                    left = {
+                        LabelledField("Name", name, { name = it }, hint = "Living room", last = true, onDone = ::submit)
+                    },
+                    right = {
+                        Text(
+                            if (pickedName.isEmpty()) "No file chosen yet." else "Chosen: $pickedName",
+                            style = LotType.Body,
+                            color = LotSurface.TextSecondary,
+                        )
+                        LotButton(
+                            text = if (pickedName.isEmpty()) "Choose file" else "Choose a different file",
+                            onClick = { browsing = true },
+                        )
+                        Text(
+                            "The file is copied into the app, so it keeps working if you unplug the drive.",
+                            style = LotType.Label,
+                            color = LotSurface.TextSecondary,
+                        )
+                    },
+                )
             }
             val shown = localError ?: error
             if (shown != null) {
-                Text(shown, fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
+                Text(shown, style = LotType.Body, color = MaterialTheme.colorScheme.error)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OnbButton(
-                label = "Add playlist",
-                primary = true,
-                onClick = {
-                    val form = build()
-                    val problem = form.validate()
-                    localError = problem
-                    if (problem == null) onSubmit(form)
-                },
-                modifier = Modifier.width(220.dp),
-            )
-            OnbButton("Set up from your phone", onPhoneSetup, modifier = Modifier.width(280.dp))
-            OnbButton("Cancel", onCancel, modifier = Modifier.width(140.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+            LotButton("Add playlist", ::submit, Modifier.width(220.dp), primary = true)
+            LotButton("Set up from your phone", onPhoneSetup, Modifier.width(300.dp))
+            LotButton("Cancel", onCancel, Modifier.width(140.dp))
         }
+    }
+}
+
+@Composable
+private fun TwoColumns(left: @Composable ColumnScope.() -> Unit, right: @Composable ColumnScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LotSpace.m), content = left)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LotSpace.m), content = right)
     }
 }

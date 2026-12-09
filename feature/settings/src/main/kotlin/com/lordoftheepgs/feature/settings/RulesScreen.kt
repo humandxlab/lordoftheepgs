@@ -1,25 +1,32 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lordoftheepgs.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 
-/** Saved rules in the order they apply, each with a plain-language summary. */
+/** Saved rules in the order they apply, each with a plain-language summary. Hosted inside the app shell (safe area applied there). */
 @Composable
 fun RulesScreen(
     rules: List<String>,
@@ -27,20 +34,30 @@ fun RulesScreen(
     onMove: (from: Int, to: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Rules", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Rules apply from top to bottom.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+        Text("Rules", style = LotType.Title, color = LotSurface.TextPrimary)
+        Text("Rules apply from top to bottom.", style = LotType.Body, color = LotSurface.TextSecondary)
         if (rules.isEmpty()) {
-            Text("No rules yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No rules yet.", style = LotType.Body, color = LotSurface.TextSecondary)
         } else {
-            LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(rules) { index, summary ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("${index + 1}", Modifier.padding(end = 4.dp), fontWeight = FontWeight.Bold)
-                        Text(summary, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (index > 0) OutlinedButton(onClick = { onMove(index, index - 1) }) { Text("Move up") }
-                        if (index < rules.lastIndex) OutlinedButton(onClick = { onMove(index, index + 1) }) { Text("Move down") }
-                        OutlinedButton(onClick = { onDelete(index) }) { Text("Delete") }
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f).focusRestorer(),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = LotSpace.s),
+            ) {
+                itemsIndexed(rules, key = { i, s -> "$i:$s" }) { index, summary ->
+                    Row(
+                        Modifier.fillMaxWidth().height(64.dp)
+                            .background(Color.White.copy(alpha = 0.06f), LotShape.Card)
+                            .padding(horizontal = LotSpace.xl),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
+                    ) {
+                        Text("${index + 1}", style = LotType.Headline, color = LotSurface.TextSecondary)
+                        Text(summary, Modifier.weight(1f), style = LotType.BodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (index > 0) LotButton("Move up", { onMove(index, index - 1) })
+                        if (index < rules.lastIndex) LotButton("Move down", { onMove(index, index + 1) })
+                        LotButton("Delete", { onDelete(index) })
                     }
                 }
             }

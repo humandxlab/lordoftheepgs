@@ -1,6 +1,8 @@
 package com.lordoftheepgs.feature.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,35 +14,58 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 
-/** Welcome screen shown before any playlist exists. */
+/** Welcome screen shown before any playlist exists. Applies the safe area itself. */
 @Composable
 fun FirstRunScreen(
     onAddPlaylist: () -> Unit,
     onSample: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shows "Set up from your phone" when given. */
+    onPhoneSetup: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
-    Column(
-        modifier.fillMaxSize().padding(64.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Box(
+        modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = listOf(LotFocus.Glow.copy(alpha = 0.35f), Color.Transparent),
+                radius = 900f,
+            ),
+        ),
     ) {
-        Text("Welcome", fontSize = 44.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Add your playlist to get a TV Guide for your channels.",
-            fontSize = 22.sp,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OnbButton("Add playlist", onAddPlaylist, primary = true, modifier = Modifier.width(380.dp).focusRequester(focus))
-        OnbButton("Look around with sample channels", onSample, modifier = Modifier.width(380.dp))
+        Column(
+            Modifier.fillMaxSize().padding(LotSpace.Safe),
+            verticalArrangement = Arrangement.spacedBy(LotSpace.m, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("LordOfTheEPGs", style = LotType.Headline, color = LotFocus.Border)
+            Text("Welcome", style = LotType.Display, color = LotSurface.TextPrimary)
+            Text(
+                "Add your playlist to get a TV Guide for your channels.",
+                style = LotType.Body,
+                color = LotSurface.TextSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Column(
+                Modifier.padding(top = LotSpace.xl),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.m),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                LotButton("Add playlist", onAddPlaylist, Modifier.width(420.dp).focusRequester(focus), primary = true)
+                if (onPhoneSetup != null) LotButton("Set up from your phone", onPhoneSetup, Modifier.width(420.dp))
+                LotButton("Look around with sample channels", onSample, Modifier.width(420.dp))
+            }
+        }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
