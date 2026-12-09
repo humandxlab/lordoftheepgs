@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Joins the shards' results into one report. Usage: merge.py <out dir> <shard dir>..."""
+import json
+import os
+import shutil
+import sys
+
+out, shards = sys.argv[1], sys.argv[2:]
+os.makedirs(out, exist_ok=True)
+results, build, missing = [], "", []
+for d in shards:
+    f = os.path.join(d, "results.json")
+    if not os.path.exists(f):
+        missing.append(os.path.basename(d))
+        continue
+    data = json.load(open(f))
+    build = build or data.get("build", "")
+    results += data["results"]
+    for name in os.listdir(d):
+        if name.endswith((".png", ".txt", ".log")) and name not in ("verdict.txt", "run-log.txt"):
+            shutil.copy(os.path.join(d, name), os.path.join(out, name))
+    if os.path.exists(os.path.join(d, "run-log.txt")):
+        shutil.copy(os.path.join(d, "run-log.txt"), os.path.join(out, f"run-log-{os.path.basename(d)}.txt"))
+order = ["J01", "J02", "J08", "J08b", "J03", "J04", "J05", "J06", "J07", "J09", "J10", "J11", "J12", "J13", "J14",
+         "J15", "J16", "J17", "J18", "J19", "J20", "J21", "J22"]
+results.sort(key=lambda r: order.index(r["id"]) if r["id"] in order else 99)
+sys.path.insert(0, os.path.dirname(__file__))
+from journeys import Gate  # noqa: E402
+
+
+class A:
+    pass
+
+
+a = A()
+a.out, a.only, a.reqlog = out, [], ""
+g = Gate.__new__(Gate)
+g.a, g.results = a, results
+verdict = g.report(build)
+if missing or len(results) < len(order):
+    verdict = "FAIL"
+    with open(os.path.join(out, "verdict.txt"), "w") as f:
+        f.write("FAIL\n")
+    with open(os.path.join(out, "report.md"), "a") as f:
+        f.write(f"\nIncomplete run: shards without results: {missing}; {len(results)} of {len(order)} journeys ran.\n")
+print(verdict)

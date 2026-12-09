@@ -13,9 +13,27 @@ permissions:
 
 jobs:
   journeys:
-    name: Every journey on an Android TV emulator
+    name: Journeys ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: a
+            only: J01,J02,J08,J08b,J22
+          - shard: b
+            only: J03
+          - shard: c
+            only: J04,J07
+          - shard: d
+            only: J05,J06,J19
+          - shard: e
+            only: J09,J10,J11,J12
+          - shard: f
+            only: J13,J14,J15,J16
+          - shard: g
+            only: J17,J18,J20,J21
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space for the emulator
@@ -62,7 +80,8 @@ jobs:
         id: run
         continue-on-error: true
         env:
-          QA_ONLY: ${{ vars.QA_ONLY }}
+          QA_ONLY: ${{ matrix.only }}
+          LIVE_BRANCH: qa-live-${{ matrix.shard }}
           PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -74,7 +93,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash qa/run.sh app.apk qa-out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}"
-      - name: Publish the report to the qa-reports branch
+      - name: Publish this shard
         if: always()
         run: |
           set -e
@@ -85,7 +104,30 @@ jobs:
           git init -q
           git config user.name DS
           git config user.email humandxlab@users.noreply.github.com
+          git checkout -q -b qa-shard-${{ matrix.shard }}
+          git add -A
+          git commit -qm "QA shard ${{ matrix.shard }} on ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shard-${{ matrix.shard }}
+
+  report:
+    name: Join the report
+    needs: journeys
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join shards and publish to qa-reports
+        continue-on-error: true
+        run: |
+          R="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          for s in a b c d e f g; do git clone -q --depth 1 -b qa-shard-$s "$R" /tmp/shards/$s || mkdir -p /tmp/shards/$s; done
+          pip install -q pillow
+          python3 qa/merge.py qa-out /tmp/shards/a /tmp/shards/b /tmp/shards/c /tmp/shards/d /tmp/shards/e /tmp/shards/f /tmp/shards/g
+          cd qa-out
+          git init -q
+          git config user.name DS
+          git config user.email humandxlab@users.noreply.github.com
           git checkout -q -b qa-reports
           git add -A
           git commit -qm "QA gate $(cat verdict.txt) on ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-reports
+          git push -qf "$R" qa-reports

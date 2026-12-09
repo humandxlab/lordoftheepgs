@@ -17,9 +17,9 @@ AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
 ( while sleep 180; do
     [ -n "${PUSH_URL:-}" ] || break
     rm -rf /tmp/live; cp -r "$OUT" /tmp/live
-    ( cd /tmp/live && git init -q && git checkout -q -b qa-live && git add -A \
+    ( cd /tmp/live && git init -q && git checkout -q -b "${LIVE_BRANCH:-qa-live}" && git add -A \
       && git -c user.name=DS -c user.email=humandxlab@users.noreply.github.com commit -qm "QA gate in progress" \
-      && git push -qf "$PUSH_URL" qa-live ) > /dev/null 2>&1
+      && git push -qf "$PUSH_URL" "${LIVE_BRANCH:-qa-live}" ) > /dev/null 2>&1
   done ) &
 python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
   --reqlog /tmp/qa-requests.log --build "$BUILD" ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
