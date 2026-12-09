@@ -1,44 +1,57 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lordoftheepgs.feature.vod
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import coil3.compose.AsyncImage
+import com.lordoftheepgs.core.designsystem.EmptyState
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.ingest.ContinueItem
 import com.lordoftheepgs.core.ingest.Series
 import com.lordoftheepgs.core.ingest.VodBrowser
@@ -54,9 +67,14 @@ private fun VodSort.label() = when (this) {
     VodSort.Rating -> "Rating"
 }
 
+/** One poster in a rail. [key] is stable across tabs and sorts. */
+private class RailItem(val key: String, val title: String, val art: String?, val progress: Float?, val open: () -> Unit)
+
+private class Rail(val key: String, val title: String, val items: List<RailItem>)
+
 /**
- * Movies and Series browser: tabs, category rail, search box, sort, "Continue watching" row
- * and a lazily composed poster grid. All data comes in; all actions go out.
+ * Movies and Series browser: a hero for what to watch next, then horizontal rails (Continue watching, one per
+ * category). All data comes in; all actions go out.
  */
 @Composable
 fun VodHomeScreen(
@@ -71,113 +89,226 @@ fun VodHomeScreen(
     modifier: Modifier = Modifier,
     initialTab: VodTab = VodTab.Movies,
 ) {
+    if (movies.isEmpty() && series.isEmpty()) {
+        EmptyState(
+            title = "No movies or series yet",
+            body = "Movies and Series load from your Xtream Codes playlist. Add one in Settings.",
+            modifier = modifier,
+        )
+        return
+    }
+
     var tab by remember { mutableStateOf(initialTab) }
-    var categoryId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(VodSort.RecentlyAdded) }
-    val colors = LocalGuideColors.current
 
-    val categories = remember(tab, movies, series, movieCategories, seriesCategories) {
-        if (tab == VodTab.Movies) VodBrowser.categoriesWithTitles(movieCategories, VodBrowser.movieCategoryIds(movies))
-        else VodBrowser.categoriesWithTitles(seriesCategories, VodBrowser.seriesCategoryIds(series))
+    val rails = remember(tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching) {
+        buildRails(tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching, onMovie, onSeries, onContinue)
     }
-    val shownMovies = remember(movies, categoryId, query, sort) {
-        VodBrowser.sortMovies(VodBrowser.searchMovies(query, VodBrowser.moviesIn(movies, categoryId)), sort)
+    val hero = remember(tab, query, continueWatching, movies, series, sort) {
+        if (query.isNotEmpty()) null
+        else buildHero(tab, movies, series, continueWatching, sort, onMovie, onSeries, onContinue)
     }
-    val shownSeries = remember(series, categoryId, query, sort) {
-        VodBrowser.sortSeries(VodBrowser.searchSeries(query, VodBrowser.seriesIn(series, categoryId)), sort)
-    }
-    val showContinue = query.isEmpty() && categoryId == null && continueWatching.isNotEmpty()
 
-    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        LazyColumn(
-            Modifier.width(220.dp).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item { RailEntry("All", categoryId == null) { categoryId = null } }
-            items(categories, key = { it.id }) { c ->
-                RailEntry(c.name.ifEmpty { c.id }, categoryId == c.id) { categoryId = c.id }
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s), verticalAlignment = Alignment.CenterVertically) {
+            VodTab.entries.forEach { t ->
+                TextPill(t.label, selected = t == tab, onClick = { tab = t })
             }
+            SearchField(query, { query = it }, "Search ${tab.label}", Modifier.weight(1f).padding(horizontal = LotSpace.m))
+            TextPill(
+                sort.label(), selected = false,
+                onClick = { sort = VodSort.entries[(sort.ordinal + 1) % VodSort.entries.size] },
+            )
         }
 
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                VodTab.values().forEach { t ->
-                    ActionButton(
-                        label = t.label,
-                        primary = t == tab,
-                        onClick = { tab = t; categoryId = null },
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp),
-                    cursorBrush = SolidColor(colors.nowLine),
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(colors.cell, RoundedCornerShape(8.dp))
-                        .border(2.dp, colors.gapOutline, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    decorationBox = { inner ->
-                        if (query.isEmpty()) {
-                            Text("Search ${tab.label}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
-                        }
-                        inner()
-                    },
-                )
-                ActionButton(
-                    label = sort.label(),
-                    onClick = { sort = VodSort.values()[(sort.ordinal + 1) % VodSort.values().size] },
-                )
-            }
-
-            val empty = if (tab == VodTab.Movies) shownMovies.isEmpty() else shownSeries.isEmpty()
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(150.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize(),
+        if (rails.isEmpty()) {
+            EmptyState(
+                title = if (query.isEmpty()) "No ${tab.label.lowercase()} yet" else "No matches",
+                body = if (query.isEmpty()) "This playlist has no ${tab.label.lowercase()}." else "Nothing matches \"$query\". Try a shorter search.",
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xl),
             ) {
-                if (showContinue) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "continue") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Continue watching", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                items(continueWatching, key = { continueKey(it) }) { c ->
-                                    val (title, art) = continueTitle(c)
-                                    PosterCard(
-                                        title = title,
-                                        imageUrl = art,
-                                        progress = c.point.positionMs.toFloat() / c.point.durationMs.coerceAtLeast(1L),
-                                        onClick = { onContinue(c) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (empty) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
-                        Text(
-                            if (query.isEmpty()) "Nothing here yet" else "No matches",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 18.sp,
-                        )
-                    }
-                } else if (tab == VodTab.Movies) {
-                    items(shownMovies, key = { it.streamId }) { m ->
-                        PosterCard(m.name, m.icon, onClick = { onMovie(m) })
-                    }
-                } else {
-                    items(shownSeries, key = { it.seriesId }) { s ->
-                        PosterCard(s.name, s.cover, onClick = { onSeries(s) })
-                    }
-                }
+                if (hero != null) item(key = "hero") { Hero(hero) }
+                items(rails, key = { it.key }) { rail -> RailRow(rail) }
             }
         }
     }
+}
+
+private class HeroModel(val label: String?, val title: String, val meta: String, val art: String?, val action: String, val onClick: () -> Unit)
+
+private fun buildHero(
+    tab: VodTab,
+    movies: List<VodStream>,
+    series: List<Series>,
+    cont: List<ContinueItem>,
+    sort: VodSort,
+    onMovie: (VodStream) -> Unit,
+    onSeries: (Series) -> Unit,
+    onContinue: (ContinueItem) -> Unit,
+): HeroModel? {
+    val first = cont.firstOrNull()
+    if (first != null) {
+        val (title, art) = continueTitle(first)
+        val left = (100 - percent(first)).coerceIn(0, 100)
+        return HeroModel(
+            label = "Continue watching", title = title,
+            meta = listOf(if (first is ContinueItem.MovieItem) "Movie" else "Series", "$left% left").joinToString(" · "),
+            art = art, action = "Resume", onClick = { onContinue(first) },
+        )
+    }
+    return if (tab == VodTab.Movies) {
+        VodBrowser.sortMovies(movies, sort).firstOrNull()?.let { m ->
+            HeroModel(
+                label = null, title = m.name,
+                meta = listOfNotNull("Movie", m.rating?.takeIf { it > 0 }?.let { "Rating %.1f".format(it) }).joinToString(" · "),
+                art = m.icon, action = "Play", onClick = { onMovie(m) },
+            )
+        }
+    } else {
+        VodBrowser.sortSeries(series, sort).firstOrNull()?.let { s ->
+            HeroModel(
+                label = null, title = s.name,
+                meta = listOfNotNull("Series", s.genre?.takeIf { it.isNotBlank() }, s.rating?.takeIf { it > 0 }?.let { "Rating %.1f".format(it) }).joinToString(" · "),
+                art = s.cover, action = "Play", onClick = { onSeries(s) },
+            )
+        }
+    }
+}
+
+private fun percent(c: ContinueItem): Int = (c.point.positionMs * 100 / c.point.durationMs.coerceAtLeast(1L)).toInt()
+
+private fun buildRails(
+    tab: VodTab,
+    movies: List<VodStream>,
+    series: List<Series>,
+    movieCategories: List<VodCategory>,
+    seriesCategories: List<VodCategory>,
+    query: String,
+    sort: VodSort,
+    cont: List<ContinueItem>,
+    onMovie: (VodStream) -> Unit,
+    onSeries: (Series) -> Unit,
+    onContinue: (ContinueItem) -> Unit,
+): List<Rail> {
+    val out = mutableListOf<Rail>()
+    if (query.isEmpty() && cont.isNotEmpty()) {
+        out += Rail(
+            "continue", "Continue watching",
+            cont.map { c ->
+                val (title, art) = continueTitle(c)
+                RailItem("c:" + continueKey(c), title, art, c.point.positionMs.toFloat() / c.point.durationMs.coerceAtLeast(1L)) { onContinue(c) }
+            },
+        )
+    }
+    if (tab == VodTab.Movies) {
+        val shown = VodBrowser.sortMovies(VodBrowser.searchMovies(query, movies), sort)
+        fun item(m: VodStream) = RailItem("m:${m.streamId}", m.name, m.icon, null) { onMovie(m) }
+        if (query.isNotEmpty()) {
+            if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
+        } else {
+            val cats = VodBrowser.categoriesWithTitles(movieCategories, VodBrowser.movieCategoryIds(movies))
+            cats.forEach { c ->
+                val inCat = VodBrowser.moviesIn(shown, c.id)
+                if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
+            }
+            if (cats.isEmpty() && shown.isNotEmpty()) out += Rail("all", "All movies", shown.map(::item))
+        }
+    } else {
+        val shown = VodBrowser.sortSeries(VodBrowser.searchSeries(query, series), sort)
+        fun item(s: Series) = RailItem("s:${s.seriesId}", s.name, s.cover, null) { onSeries(s) }
+        if (query.isNotEmpty()) {
+            if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
+        } else {
+            val cats = VodBrowser.categoriesWithTitles(seriesCategories, VodBrowser.seriesCategoryIds(series))
+            cats.forEach { c ->
+                val inCat = VodBrowser.seriesIn(shown, c.id)
+                if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
+            }
+            if (cats.isEmpty() && shown.isNotEmpty()) out += Rail("all", "All series", shown.map(::item))
+        }
+    }
+    return out
+}
+
+@Composable
+private fun RailRow(rail: Rail) {
+    Column(verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+        Text(rail.title, style = LotType.Headline, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().focusRestorer(),
+            horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
+            contentPadding = PaddingValues(horizontal = LotSpace.m, vertical = LotSpace.m),
+        ) {
+            items(rail.items, key = { it.key }) { it ->
+                PosterCard(it.title, it.art, onClick = it.open, progress = it.progress)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hero(hero: HeroModel) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestWhenReady() }
+    Box(Modifier.fillMaxWidth().height(260.dp).background(LotSurface.Surface, LotShape.Panel)) {
+        if (!hero.art.isNullOrBlank()) {
+            AsyncImage(
+                model = hero.art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(520.dp),
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(0.35f to LotSurface.Surface, 0.8f to LotSurface.Surface.copy(alpha = 0.55f), 1f to Color.Transparent),
+                LotShape.Panel,
+            ),
+        )
+        Column(
+            Modifier.align(Alignment.CenterStart).padding(start = LotSpace.xxl).width(560.dp),
+            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+        ) {
+            if (hero.label != null) Text(hero.label, style = LotType.Label, color = LotFocus.Border)
+            Text(hero.title, style = LotType.Display, color = LotSurface.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(hero.meta, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1)
+            LotButton(hero.action, hero.onClick, Modifier.padding(top = LotSpace.s).focusRequester(focus), primary = true)
+        }
+    }
+}
+
+@Composable
+private fun SearchField(value: String, onValueChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focusManager = LocalFocusManager.current
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        interactionSource = source,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.moveFocus(FocusDirection.Down) }),
+        textStyle = LotType.Body.copy(color = LotSurface.TextPrimary),
+        cursorBrush = SolidColor(LotFocus.Border),
+        modifier = modifier
+            .background(if (focused) LotSurface.Raised else Color.White.copy(alpha = 0.06f), LotShape.Pill)
+            .let { if (focused) it.border(LotFocus.BorderWidth, LotFocus.Border, LotShape.Pill) else it }
+            .padding(horizontal = LotSpace.xl, vertical = LotSpace.s + 2.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) Text(hint, style = LotType.Body, color = LotSurface.TextTertiary)
+                inner()
+            }
+        },
+    )
 }
 
 private fun continueKey(c: ContinueItem): String = c.point.contentId
@@ -187,32 +318,4 @@ private fun continueTitle(c: ContinueItem): Pair<String, String?> = when (c) {
     is ContinueItem.EpisodeItem ->
         "${c.ref.series.name} Season ${c.ref.episode.season} Episode ${c.ref.episode.number}" to
             (c.ref.episode.image ?: c.ref.series.cover)
-}
-
-@Composable
-private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalGuideColors.current
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) colors.focusedCell else colors.channelColumn,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            focusedContainerColor = colors.focusedCell,
-            focusedContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, colors.focusRing), shape = RoundedCornerShape(8.dp)),
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            label,
-            fontSize = 16.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-        )
-    }
 }

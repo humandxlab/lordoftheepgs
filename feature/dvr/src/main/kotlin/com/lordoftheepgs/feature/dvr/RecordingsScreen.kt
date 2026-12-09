@@ -1,42 +1,61 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lordoftheepgs.feature.dvr
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Glow
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.designsystem.EmptyState
+import com.lordoftheepgs.core.designsystem.GlassDialog
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotFocus
+import com.lordoftheepgs.core.designsystem.LotShape
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.model.ChannelId
 import com.lordoftheepgs.core.model.DvrFormat
 import com.lordoftheepgs.core.model.Recording
 import com.lordoftheepgs.core.model.RecordingRule
 import com.lordoftheepgs.core.model.RecordingStatus
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private enum class DvrTab(val label: String) {
     Recordings("Recordings"),
@@ -44,13 +63,10 @@ private enum class DvrTab(val label: String) {
     Series("Series recordings"),
 }
 
-private val whenFormat = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.getDefault())
-
-private fun format(at: Instant): String = whenFormat.format(at.atZone(ZoneId.systemDefault()))
-
 /**
  * Recordings, Scheduled and Series recordings in tabs, with a disk usage line. [recordings] are finished or
  * in-progress ones, [scheduled] the upcoming ones. [freeBytes] adds the space left to the usage line.
+ * [onBrowseGuide] adds a "Browse the guide" action to the empty states.
  */
 @Composable
 fun RecordingsScreen(
@@ -64,59 +80,53 @@ fun RecordingsScreen(
     modifier: Modifier = Modifier,
     freeBytes: Long? = null,
     channelNames: Map<ChannelId, String> = emptyMap(),
+    onBrowseGuide: (() -> Unit)? = null,
 ) {
     var tab by remember { mutableStateOf(DvrTab.Recordings) }
+    val seriesRules = remember(rules) { rules.filterIsInstance<RecordingRule.Series>() }
     val used = recordings.sumOf { it.sizeBytes }
     val usage = buildString {
         append("Recordings use ").append(DvrFormat.bytes(used))
         if (freeBytes != null) append(" · ").append(DvrFormat.bytes(freeBytes)).append(" free")
     }
-    Column(
-        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 32.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Recordings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
             DvrTab.entries.forEach { t ->
                 val count = when (t) {
                     DvrTab.Recordings -> recordings.size
                     DvrTab.Scheduled -> scheduled.size
-                    DvrTab.Series -> rules.count { it is RecordingRule.Series }
+                    DvrTab.Series -> seriesRules.size
                 }
-                TabChip("${t.label} ($count)", selected = t == tab) { tab = t }
+                TextPill(if (count > 0) "${t.label} ($count)" else t.label, selected = t == tab, onClick = { tab = t })
             }
         }
-        Text(usage, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(usage, style = LotType.Label, color = LotSurface.TextSecondary)
         when (tab) {
-            DvrTab.Recordings -> RecordingList(
-                recordings, "No recordings yet. Choose Record on a programme in the guide.",
-                primary = { r -> if (r.filePath != null && r.sizeBytes > 0) "Play" to { onPlay(r) } else null },
-                destructiveLabel = "Delete", onDestructive = onDelete,
+            DvrTab.Recordings -> if (recordings.isEmpty()) {
+                EmptyState(
+                    "No recordings yet", "Choose Record on a programme in the guide and it will be saved here.",
+                    Modifier.weight(1f), actionLabel = onBrowseGuide?.let { "Browse the guide" }, onAction = onBrowseGuide,
+                )
+            } else RecordingGrid(
+                recordings, channelNames,
+                primaryLabel = { r -> if (r.filePath != null && r.sizeBytes > 0) "Play" else null },
+                onPrimary = onPlay, destructiveLabel = "Delete", onDestructive = onDelete,
             )
-            DvrTab.Scheduled -> RecordingList(
-                scheduled, "Nothing scheduled.",
-                primary = { null }, destructiveLabel = "Cancel", onDestructive = onCancelScheduled,
+            DvrTab.Scheduled -> if (scheduled.isEmpty()) {
+                EmptyState(
+                    "Nothing scheduled", "Recordings you set up in the guide will wait here until they start.",
+                    Modifier.weight(1f), actionLabel = onBrowseGuide?.let { "Browse the guide" }, onAction = onBrowseGuide,
+                )
+            } else RecordingGrid(
+                scheduled, channelNames,
+                primaryLabel = { null }, onPrimary = {}, destructiveLabel = "Cancel recording", onDestructive = onCancelScheduled,
             )
-            DvrTab.Series -> RuleList(rules.filterIsInstance<RecordingRule.Series>(), channelNames, onDeleteRule)
-        }
-    }
-}
-
-@Composable
-private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalGuideColors.current
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.height(44.dp),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) colors.cell else MaterialTheme.colorScheme.background.copy(alpha = 0f),
-            focusedContainerColor = colors.focusedCell,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+            DvrTab.Series -> if (seriesRules.isEmpty()) {
+                EmptyState(
+                    "No series recordings", "Choose Series recording when you record a programme to catch every episode.",
+                    Modifier.weight(1f), actionLabel = onBrowseGuide?.let { "Browse the guide" }, onAction = onBrowseGuide,
+                )
+            } else RuleList(seriesRules, channelNames, onDeleteRule)
         }
     }
 }
@@ -136,77 +146,150 @@ private fun statusText(r: Recording): String = when (r.status) {
 }
 
 @Composable
-private fun RecordingList(
+private fun ColumnScope.RecordingGrid(
     items: List<Recording>,
-    empty: String,
-    primary: (Recording) -> Pair<String, () -> Unit>?,
+    channelNames: Map<ChannelId, String>,
+    primaryLabel: (Recording) -> String?,
+    onPrimary: (Recording) -> Unit,
     destructiveLabel: String,
     onDestructive: (Recording) -> Unit,
 ) {
-    val colors = LocalGuideColors.current
-    var confirm by remember { mutableStateOf<String?>(null) }
-    if (items.isEmpty()) {
-        Text(empty, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var open by remember { mutableStateOf<Recording?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestWhenReady() }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(300.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
+        horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.l),
+        contentPadding = PaddingValues(LotSpace.m),
+    ) {
         items(items, key = { it.id }) { r ->
-            Column(
-                Modifier.fillMaxWidth().background(colors.cell, RoundedCornerShape(8.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            val channel = r.channelName.ifBlank { channelNames[r.channelId].orEmpty() }
+            val line1 = listOf(channel, formatWhen(r.start)).filter { it.isNotBlank() }.joinToString(" · ")
+            val line2 = listOfNotNull(
+                formatLength(r.start, r.end),
+                r.sizeBytes.takeIf { it > 0 }?.let { DvrFormat.bytes(it) },
+            ).joinToString(" · ")
+            val live = r.status == RecordingStatus.Recording
+            Surface(
+                onClick = { confirm = false; open = r },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .let { if (r === items.first()) it.focusRequester(first) else it }
+                    .semantics { contentDescription = "${r.title}. $line1. $line2. ${statusText(r)}" },
+                shape = ClickableSurfaceDefaults.shape(LotShape.Card),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = LotSurface.Surface,
+                    contentColor = LotSurface.TextPrimary,
+                    focusedContainerColor = LotSurface.Raised,
+                    focusedContentColor = Color.White,
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CardScale),
+                glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
+                border = ClickableSurfaceDefaults.border(
+                    focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Card),
+                ),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(r.title, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (r.sizeBytes > 0) Text(DvrFormat.bytes(r.sizeBytes), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(
-                    "${r.channelName} · ${format(r.start)} · ${statusText(r)}",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    primary(r)?.let { (label, action) -> OutlinedButton(onClick = action) { Text(label) } }
-                    if (confirm == r.id) {
-                        OutlinedButton(onClick = { confirm = null; onDestructive(r) }) { Text("Confirm") }
-                        OutlinedButton(onClick = { confirm = null }) { Text("Keep") }
-                    } else {
-                        OutlinedButton(onClick = { confirm = r.id }) { Text(destructiveLabel) }
+                Column(
+                    Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.Transparent))).padding(LotSpace.l),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
+                        Text(statusText(r), style = LotType.Label, color = if (live) LotFocus.Border else LotSurface.TextSecondary, maxLines = 1)
+                        Text(r.title, style = LotType.Headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Column {
+                        Text(line1, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(line2, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+        }
+    }
+    val r = open
+    if (r != null) {
+        val play = primaryLabel(r)
+        ConfirmDialog(
+            title = r.title,
+            body = if (confirm) "$destructiveLabel? This can't be undone." else listOf(r.channelName, formatWhen(r.start), statusText(r)).filter { it.isNotBlank() }.joinToString(" · "),
+            onDismiss = { open = null; confirm = false },
+        ) { focus ->
+            if (confirm) {
+                LotButton("Keep", { open = null; confirm = false }, Modifier.focusRequester(focus), primary = true)
+                LotButton(destructiveLabel, { open = null; confirm = false; onDestructive(r) })
+            } else {
+                if (play != null) LotButton(play, { open = null; onPrimary(r) }, Modifier.focusRequester(focus), primary = true)
+                LotButton(destructiveLabel, { confirm = true }, if (play == null) Modifier.focusRequester(focus) else Modifier)
+                LotButton("Close", { open = null })
             }
         }
     }
 }
 
 @Composable
-private fun RuleList(rules: List<RecordingRule.Series>, channelNames: Map<ChannelId, String>, onDelete: (RecordingRule) -> Unit) {
-    val colors = LocalGuideColors.current
-    var confirm by remember { mutableStateOf<String?>(null) }
-    if (rules.isEmpty()) {
-        Text("No series recordings. Choose Series recording when you record a programme.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ColumnScope.RuleList(rules: List<RecordingRule.Series>, channelNames: Map<ChannelId, String>, onDelete: (RecordingRule) -> Unit) {
+    var open by remember { mutableStateOf<RecordingRule.Series?>(null) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestWhenReady() }
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().focusRestorer(),
+        verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+        contentPadding = PaddingValues(vertical = LotSpace.s, horizontal = LotSpace.xs),
+    ) {
         items(rules, key = { it.id }) { rule ->
-            Column(
-                Modifier.fillMaxWidth().background(colors.cell, RoundedCornerShape(8.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            val where = rule.channelId?.let { channelNames[it] ?: "One channel" } ?: "Any channel"
+            Surface(
+                onClick = { open = rule },
+                modifier = Modifier
+                    .fillMaxWidth().height(64.dp)
+                    .let { if (rule === rules.first()) it.focusRequester(first) else it }
+                    .semantics { contentDescription = "${rule.titleMatch}. $where" },
+                shape = ClickableSurfaceDefaults.shape(LotShape.Card),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.White.copy(alpha = 0.06f),
+                    contentColor = LotSurface.TextPrimary,
+                    focusedContainerColor = LotSurface.Raised,
+                    focusedContentColor = Color.White,
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
+                glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
+                border = ClickableSurfaceDefaults.border(
+                    focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Card),
+                ),
             ) {
-                Text(rule.titleMatch, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    rule.channelId?.let { channelNames[it] ?: "One channel" } ?: "Any channel",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (confirm == rule.id) {
-                        OutlinedButton(onClick = { confirm = null; onDelete(rule) }) { Text("Confirm") }
-                        OutlinedButton(onClick = { confirm = null }) { Text("Keep") }
-                    } else {
-                        OutlinedButton(onClick = { confirm = rule.id }) { Text("Delete") }
-                    }
+                Column(Modifier.fillMaxSize().padding(horizontal = LotSpace.l), verticalArrangement = Arrangement.Center) {
+                    Text(rule.titleMatch, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(where, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
                 }
             }
         }
+    }
+    val r = open
+    if (r != null) {
+        ConfirmDialog(
+            title = r.titleMatch, body = "Stop recording new episodes of this series? Recordings you already have stay.",
+            onDismiss = { open = null },
+        ) { focus ->
+            LotButton("Keep", { open = null }, Modifier.focusRequester(focus), primary = true)
+            LotButton("Delete series recording", { open = null; onDelete(r) })
+        }
+    }
+}
+
+/** A modal glass dialog whose first button takes focus. The caller's lambda gets the requester for it. */
+@Composable
+private fun ConfirmDialog(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+    buttons: @Composable androidx.compose.foundation.layout.ColumnScope.(FocusRequester) -> Unit,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(body) { focus.requestWhenReady() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        GlassDialog(title = title, body = body) { buttons(focus) }
     }
 }

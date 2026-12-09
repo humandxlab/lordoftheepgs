@@ -1,8 +1,11 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lordoftheepgs.feature.channels
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,20 +15,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import com.lordoftheepgs.core.data.GroupSort
 import com.lordoftheepgs.core.designsystem.LocalGuideColors
+import com.lordoftheepgs.core.designsystem.LotButton
+import com.lordoftheepgs.core.designsystem.LotSpace
+import com.lordoftheepgs.core.designsystem.LotSurface
+import com.lordoftheepgs.core.designsystem.LotType
 
 data class ManagerGroup(val name: String, val hidden: Boolean, val channelCount: Int)
 
@@ -77,46 +83,55 @@ fun ChannelManagerScreen(state: ChannelManagerState, callbacks: ChannelManagerCa
     val colors = LocalGuideColors.current
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     val selected = state.groups.firstOrNull { it.name == state.selectedGroup }
+    val firstGroup = remember { FocusRequester() }
+    LaunchedEffect(Unit) { firstGroup.requestWhenReady() }
 
-    Row(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(
-            Modifier.width(300.dp).fillMaxHeight().background(colors.channelColumn).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Channels", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = callbacks.onBack) { Text("Back") }
-                OutlinedButton(onClick = callbacks.onEditNames) { Text("Edit names") }
+    Row(
+        modifier.fillMaxSize().background(LotSurface.Background).padding(LotSpace.Safe),
+        horizontalArrangement = Arrangement.spacedBy(LotSpace.xl),
+    ) {
+        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+            Text("Channels", style = LotType.Title, color = LotSurface.TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+                LotButton("Back", callbacks.onBack)
+                LotButton("Edit names", callbacks.onEditNames)
             }
-            if (state.syncing) Text("Updating playlists", fontSize = 12.sp, color = colors.stale)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (state.syncing) Text("Updating playlists", style = LotType.Label, color = colors.stale)
+            LazyColumn(
+                Modifier.focusRestorer(),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+                contentPadding = PaddingValues(LotSpace.xs),
+            ) {
                 items(state.groups, key = { it.name }) { g ->
                     ListRow(
                         title = g.name,
                         subtitle = "${g.channelCount} channels",
                         marker = if (g.hidden) "Hidden" else null,
                         selected = g.name == state.selectedGroup,
+                        focusRequester = if (g === state.groups.first()) firstGroup else null,
                     ) { callbacks.onSelectGroup(g.name) }
                 }
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
             if (selected == null) {
-                Text("No channels yet. Add a playlist first.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("No channels yet. Add a playlist first.", style = LotType.Body, color = LotSurface.TextSecondary)
             } else {
-                Text(selected.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { overlay = Overlay.RenameGroup(selected.name) }) { Text("Rename") }
-                    OutlinedButton(onClick = { callbacks.onSetGroupHidden(selected.name, !selected.hidden) }) {
-                        Text(if (selected.hidden) "Show group" else "Hide group")
-                    }
-                    OutlinedButton(onClick = { overlay = Overlay.SortGroup(selected.name) }) { Text("Sort by") }
+                Text(selected.name, style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+                    LotButton("Rename", { overlay = Overlay.RenameGroup(selected.name) })
+                    LotButton(if (selected.hidden) "Show group" else "Hide group", { callbacks.onSetGroupHidden(selected.name, !selected.hidden) })
+                    LotButton("Sort by", { overlay = Overlay.SortGroup(selected.name) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { callbacks.onMoveGroup(selected.name, -1) }) { Text("Move up") }
-                    OutlinedButton(onClick = { callbacks.onMoveGroup(selected.name, 1) }) { Text("Move down") }
+                Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+                    LotButton("Move up", { callbacks.onMoveGroup(selected.name, -1) })
+                    LotButton("Move down", { callbacks.onMoveGroup(selected.name, 1) })
                 }
-                LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxWidth().focusRestorer(),
+                    verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+                    contentPadding = PaddingValues(LotSpace.xs),
+                ) {
                     items(state.channels, key = { it.id }) { c ->
                         ListRow(
                             title = listOfNotNull(c.number, c.name).joinToString("  "),
