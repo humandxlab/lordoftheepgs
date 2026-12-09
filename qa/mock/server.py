@@ -189,6 +189,7 @@ class Handler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_GET(self):
+        self.strict401 = False
         path = self.path
         if path.startswith("/veryslow/"):
             time.sleep(45)
