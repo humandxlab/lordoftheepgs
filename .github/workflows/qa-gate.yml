@@ -36,10 +36,16 @@ jobs:
             only: J17,J18,J20,J21
     steps:
       - uses: actions/checkout@v4
+      - name: Is this shard in the re-check
+        id: pick
+        run: |
+          if [ -s qa/shards.txt ] && ! grep -qw "${{ matrix.shard }}" qa/shards.txt; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Free disk space for the emulator
+        if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
       - name: Get the published test build
+        if: steps.pick.outputs.run == 'yes'
         id: apk
         continue-on-error: true
         env:
@@ -57,11 +63,13 @@ jobs:
           published=$(gh release view test-build --json publishedAt --jq .publishedAt)
           echo "label=matriarch-tv.apk sha256 $(sha256sum app.apk | cut -d' ' -f1), from $commit, published $published" >> "$GITHUB_OUTPUT"
       - name: Tools (QR decoder, phone browser)
+        if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools ffmpeg fonts-dejavu-core > /dev/null
           pip install -q playwright pillow && python -m playwright install --with-deps chromium > /dev/null
       - name: Start the mock provider and its https address
+        if: steps.pick.outputs.run == 'yes'
         id: mock
         continue-on-error: true
         run: |
@@ -79,11 +87,13 @@ jobs:
           curl -s "$url/player_api.php?username=qa_user&password=qa_pass" | head -c 200
           : > /tmp/qa-requests.log
       - name: Enable KVM
+        if: steps.pick.outputs.run == 'yes'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Drive every journey
+        if: steps.pick.outputs.run == 'yes'
         id: run
         continue-on-error: true
         env:
@@ -101,7 +111,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash qa/run.sh app.apk qa-out "${{ steps.mock.outputs.tunnel }}" "${{ steps.apk.outputs.label }}"
       - name: Publish this shard
-        if: always()
+        if: always() && steps.pick.outputs.run == 'yes'
         run: |
           set -e
           mkdir -p qa-out
