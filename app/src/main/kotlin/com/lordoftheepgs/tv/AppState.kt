@@ -348,9 +348,12 @@ class AppState(
     fun updateEpg(sourceId: String?) {
         busy = "Updating EPG…"
         scope.launch {
-            runCatching { if (sourceId == null) graph.syncRunner.syncAll() else graph.syncRunner.syncSource(sourceId) }
+            val ok = runCatching {
+                val results = if (sourceId == null) graph.syncRunner.syncAll().results else listOf(graph.syncRunner.syncSource(sourceId))
+                results.none { it.failure != null }
+            }.getOrDefault(false)
             busy = null
-            say("EPG updated")
+            say(if (ok) "EPG updated" else "Couldn't update the guide. Check your connection. Your last guide is kept.")
         }
     }
 

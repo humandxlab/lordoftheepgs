@@ -131,7 +131,7 @@ fun AddPlaylistScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
             Text("Add playlist", style = LotType.Title, color = LotSurface.TextPrimary)
-            Text("Your login never leaves this device.", style = LotType.Body, color = LotSurface.TextSecondary)
+            Text("Your login is stored only on this device and sent only to your provider.", style = LotType.Body, color = LotSurface.TextSecondary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
             PlaylistType.entries.forEach { t ->
@@ -150,7 +150,7 @@ fun AddPlaylistScreen(
                 PlaylistType.Xtream -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Living room")
-                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com:8080")
+                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "https://iptv.humandx.ca")
                     },
                     right = {
                         LabelledField("Username", username, { username = it })
