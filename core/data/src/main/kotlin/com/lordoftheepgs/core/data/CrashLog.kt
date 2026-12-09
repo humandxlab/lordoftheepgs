@@ -12,12 +12,14 @@ import java.util.Locale
 /** Keeps the last 64 KB of crash traces in filesDir/crash.log, with links removed. Nothing is sent anywhere. */
 class CrashLog(context: Context) {
     private val file = File(context.applicationContext.filesDir, "crash.log")
+    private val pendingMarker = File(context.applicationContext.filesDir, "crash.pending")
 
     fun install() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 append(error)
+                pendingMarker.writeText("1")
             } catch (e: Throwable) {
                 // never let logging hide the real crash
             }
@@ -29,6 +31,35 @@ class CrashLog(context: Context) {
     fun record(error: Throwable) = runCatching { append(error) }.let { }
 
     fun read(): String? = synchronized(LOCK) { runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { it.isNotBlank() } }
+
+    /** True when the app closed on a crash since the viewer last saw the report. */
+    fun pending(): Boolean = pendingMarker.isFile
+
+    fun clearPending() { pendingMarker.delete() }
+
+    /** The most recent entry only, links and logins already removed. */
+    fun lastEntry(): String? = read()?.let { log -> log.substring(log.lastIndexOf("\n[").let { if (it < 0) 0 else it + 1 }).trim() }?.takeIf { it.isNotBlank() }
+
+    /**
+     * Sends [report] (a redacted stack trace plus app and Android versions, nothing else) to the download site's
+     * /crash endpoint. Returns true when it was accepted.
+     */
+    fun send(report: String, userAgent: String, url: String = "https://matriarch.humandx.ca/crash"): Boolean = runCatching {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.connectTimeout = 10_000
+            c.readTimeout = 15_000
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+            c.setRequestProperty("User-Agent", userAgent)
+            val body = CrashRedaction.redact(report).take(16 * 1024)
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            c.responseCode in 200..299
+        } finally {
+            c.disconnect()
+        }
+    }.getOrDefault(false)
 
     fun clear() {
         synchronized(LOCK) { file.delete() }

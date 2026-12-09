@@ -5,7 +5,11 @@ import com.lordoftheepgs.core.model.CatchupCapability
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOn
 import java.time.Instant
 
 /** Everything one guide screen needs, already in model types. */
@@ -18,12 +22,13 @@ data class GuideSnapshot(
 )
 
 /** Reads the store as model types for the screens. */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class GuideStore(private val db: GuideDatabase) {
 
     fun observe(from: Instant, to: Instant): Flow<GuideSnapshot> = combine(
         db.channels().observeVisible(),
         db.channels().observeGroups(),
-        db.airings().observeAllInWindow(from.epochSecond, to.epochSecond),
+        db.airings().observeGuideWindow(from.epochSecond, to.epochSecond),
         db.viewer().observeFavorites(),
         db.viewer().observeRecents(),
     ) { channels, groups, airings, favorites, recents ->
@@ -49,6 +54,11 @@ class GuideStore(private val db: GuideDatabase) {
             recents = recents.map { ChannelId(it.channelId) },
         )
     }
+        // A sync writes in batches and every batch re-runs the query: build snapshots off the main thread, drop
+        // the ones a newer write has already replaced, and wait for writes to settle before rebuilding.
+        .debounce(SETTLE_MS)
+        .conflate()
+        .flowOn(Dispatchers.Default)
 
     suspend fun toggleFavorite(id: ChannelId, isFavorite: Boolean) {
         if (isFavorite) db.viewer().removeFavorite(id.value)
@@ -63,6 +73,7 @@ class GuideStore(private val db: GuideDatabase) {
     suspend fun lastChannel(): ChannelId? = db.viewer().get(LAST_CHANNEL)?.let(::ChannelId)
 
     private companion object {
+        const val SETTLE_MS = 400L
         const val LAST_CHANNEL = "last_channel"
     }
 }

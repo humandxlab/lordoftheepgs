@@ -158,6 +158,27 @@ class AppState(
     /** Channel whose menu (watch, record, favourite, schedule) is open over the guide. */
     var channelMenu: ChannelId? by mutableStateOf(null)
 
+    /** A crash report the viewer is looking at (redacted stack trace), or null. */
+    var crashReport: String? by mutableStateOf(null)
+
+    fun showCrashReport() {
+        val entry = graph.crashLog.lastEntry()
+        if (entry == null) say("No problems recorded") else crashReport = entry
+    }
+
+    fun sendCrashReport() {
+        val entry = crashReport ?: return
+        crashReport = null
+        graph.crashLog.clearPending()
+        scope.launch {
+            val report = "MatriArch TV ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n\n$entry"
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { graph.crashLog.send(report, com.lordoftheepgs.core.ingest.AppIdentity.userAgent) }
+            say(if (ok) "Report sent. Thank you." else "Couldn't send the report. Check your connection and try again from Settings, About.")
+        }
+    }
+
+    fun closeCrashReport() { crashReport = null; graph.crashLog.clearPending() }
+
     /** The side menu Back opens over the TV Guide (as in TiviMate). */
     var sideMenu: Boolean by mutableStateOf(false)
 
@@ -251,7 +272,8 @@ class AppState(
         if (restored || s.channels.isEmpty()) return
         restored = true
         scope.launch {
-            val id = store.lastChannel() ?: return@launch
+            // First run with a new playlist: no last channel yet, so preview the first channel, as TiviMate does.
+            val id = store.lastChannel()?.takeIf { channel(it) != null } ?: s.channels.firstOrNull { !locked(it) }?.id ?: return@launch
             if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel) {
                 channel(id)?.let { tune(it, 0L, record = false); screen = Screen.Player }
             } else if (settings.guidePreview && playing == null) {
@@ -340,6 +362,32 @@ class AppState(
         addDraft(SourceDraft(SourceSetup.KIND_M3U, "Free channels", "file://" + copy.absolutePath))
     }
 
+    private fun isFreeChannels(url: String) = url.endsWith("/playlists/free-channels.m3u")
+
+    private suspend fun removeFreeChannels() = runCatching {
+        val free = java.io.File(java.io.File(context.filesDir, "playlists"), "free-channels.m3u").absolutePath
+        graph.sourceRepository.observeSources().first()
+            .filter { it.kind == SourceSetup.KIND_M3U && (it.name == "Free channels" || it.host.contains("free-channels")) }
+            .forEach { graph.sourceRepository.remove(it.id) }
+        free
+    }.onFailure { graph.crashLog.record(it) }
+
+    /** Side menu: drop the free channels (or the sample) and go back to the welcome screen to add a playlist. */
+    fun leaveFreeChannels() {
+        sideMenu = false
+        scope.launch {
+            removeFreeChannels()
+            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            runCatching { exoPlayer?.stop() }
+            val others = runCatching { graph.sourceRepository.observeSources().first() }.getOrDefault(emptyList())
+            backStack.clear()
+            screen = if (others.isEmpty()) Screen.FirstRun else Screen.Guide
+        }
+    }
+
+    /** True while the free channels are the only playlist. */
+    val onlyFreeChannels: Boolean get() = playlists.isNotEmpty() && playlists.all { it.name == "Free channels" && it.kind == SourceSetup.KIND_M3U }
+
     private fun online(): Boolean = runCatching {
         val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
@@ -369,6 +417,9 @@ class AppState(
                 when (val result = checked) {
                     VerifyResult.Ok -> {
                         val id = graph.sourceRepository.add(draft)
+                        // The free channels are a stand-in until the viewer has their own: once a real playlist
+                        // is in, the demo goes, channels, groups and guide rows with it.
+                        if (!isFreeChannels(draft.serverUrl)) removeFreeChannels()
                         busy = "Loading channels and TV Guide…"
                         graph.syncRunner.syncSource(id)
                         SyncScheduler.schedule(context, interval = java.time.Duration.ofHours(settings.refreshIntervalHours.toLong()))

@@ -86,6 +86,8 @@ import com.lordoftheepgs.feature.wizard.EpgWizardScreen
 import com.lordoftheepgs.feature.wizard.WizardUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -99,7 +101,14 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
 
     LaunchedEffect(Unit) {
         val start = Instant.now()
-        app.store.observe(start.minus(Duration.ofDays(7)), start.plus(Duration.ofDays(2))).collect { app.onSnapshot(it) }
+        // Two days either side keeps a lineup of tens of thousands of channels within a TV box's memory. If even
+        // that fails, fall back to a narrower window rather than take the app down.
+        app.store.observe(start.minus(Duration.ofDays(2)), start.plus(Duration.ofDays(2)))
+            .catch { e ->
+                app.graph.crashLog.record(e)
+                emitAll(app.store.observe(start.minus(Duration.ofHours(6)), start.plus(Duration.ofHours(18))).catch { app.graph.crashLog.record(it) })
+            }
+            .collect { app.onSnapshot(it) }
     }
     LaunchedEffect(Unit) { app.graph.sourceRepository.observeSources().collect { app.onPlaylists(it) } }
     // Update notice: check on launch, then hourly see whether a day has passed since the last check.
@@ -233,6 +242,28 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         }
         app.channelMenu?.let { id -> app.channel(id)?.let { c -> ChannelMenuHost(app, c) } }
         if (app.sideMenu && app.screen == Screen.Guide) SideMenu(app, actions)
+        // After a crash, offer the report once on the next launch; Settings > About > Problem report shows it any time.
+        LaunchedEffect(Unit) { if (app.graph.crashLog.pending()) app.showCrashReport() }
+        app.crashReport?.let { report ->
+            com.lordoftheepgs.core.designsystem.GlassDialog(
+                title = if (app.graph.crashLog.pending()) "MatriArch TV closed unexpectedly" else "Last problem",
+                body = "Sending the report helps fix it. It holds only the technical details below: no playlists, logins or links.",
+                width = 900.dp,
+            ) {
+                Text(
+                    report.lineSequence().take(14).joinToString("\n"),
+                    style = LotType.Caption, color = LotSurface.TextSecondary,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 14,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+                    val send = remember { androidx.compose.ui.focus.FocusRequester() }
+                    LaunchedEffect(Unit) { repeat(12) { if (runCatching { send.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+                    com.lordoftheepgs.core.designsystem.LotButton("Send report", onClick = { app.sendCrashReport() }, primary = true, modifier = Modifier.focusRequester(send))
+                    com.lordoftheepgs.core.designsystem.LotButton("Close", onClick = { app.closeCrashReport() })
+                }
+            }
+        }
         if (app.confirmStartOver) {
             com.lordoftheepgs.core.designsystem.GlassDialog(
                 title = "Start over?",
@@ -310,7 +341,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         Key.Nine, Key.NumPad9 -> '9'; else -> null
     }
     val typing = app.screen is Screen.Search || app.screen is Screen.AddPlaylist || app.screen is Screen.Pin || app.screen is Screen.Settings
-    if ((app.sideMenu || app.confirmStartOver) && key != Key.Back) return false
+    if ((app.sideMenu || app.confirmStartOver || app.crashReport != null) && key != Key.Back) return false
     val mapped = mappedAction(app, key)
     return when {
         digit != null && !typing -> { app.digit(digit, t); true }
@@ -328,6 +359,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
             true
         }
         key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
+        key == Key.Back && app.crashReport != null -> { app.closeCrashReport(); true }
         key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
         key == Key.Back && app.sideMenu -> {
@@ -922,6 +954,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
         ) {
             Text("MatriArch TV", style = LotType.Title, color = Purple.Accent, modifier = Modifier.padding(start = LotSpace.s, bottom = LotSpace.m))
             val items = buildList<Pair<String, () -> Unit>> {
+                if (app.sample || app.onlyFreeChannels) add((if (app.sample) "Leave the sample" else "Leave free channels") + " · add my playlist" to { app.leaveFreeChannels() })
                 if (app.playing != null && !app.sample) add("Back to video" to { app.go(Screen.Player) })
                 add("TV Guide" to { app.home() })
                 add("Now & Next" to { app.go(Screen.NowNext) })

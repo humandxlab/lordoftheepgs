@@ -174,10 +174,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
         scope.launch { app.checkForUpdate(manual = true) }
     }
 
-    override fun openCrashLog() {
-        val log = graph.crashLog.read()
-        app.say(if (log.isNullOrBlank()) "No problems recorded" else "Last problem: " + log.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(120))
-    }
+    override fun openCrashLog() = app.showCrashReport()
 
     /**
      * Debug builds only: adds the M3U and XMLTV files the emulator check copied into this app's own

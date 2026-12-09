@@ -190,7 +190,7 @@ class SourceSync(
         const val PORTAL_GUIDE = "stalker-portal-guide"
 
         /** Catch-up reaches back at most a week on common panels; the guide looks a week ahead. */
-        val KEEP_BEFORE: Duration = Duration.ofDays(8)
-        val KEEP_AHEAD: Duration = Duration.ofDays(8)
+        val KEEP_BEFORE: Duration = Duration.ofDays(4)
+        val KEEP_AHEAD: Duration = Duration.ofDays(4)
     }
 }
