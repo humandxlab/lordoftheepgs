@@ -282,7 +282,7 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             var t = window.start
             while (t.isBefore(window.end)) {
                 val x = DpPerMinute * Duration.between(window.start, t).toMinutes().toFloat()
-                if ((!showNow || x < nowX - 84.dp || x > nowX + 28.dp) && x < total - 64.dp) {
+                if ((!showNow || x < nowX - 84.dp || x > nowX + 64.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart)
