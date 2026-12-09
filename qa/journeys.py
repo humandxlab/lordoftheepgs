@@ -633,7 +633,7 @@ class Gate:
         b = self.shot(f"{label}-b")
         change = look.moving(self.png(a), self.png(b), (200, 150, 1720, 930))
         self.step(f"picture change over 3 s: {change}")
-        return change > 1.5
+        return change > 3
 
     def row_box(self, pattern):
         """Screen box from the left edge to the channel name, where a row's logo sits."""

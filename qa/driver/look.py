@@ -50,11 +50,19 @@ def text_contrast(png, nodes, min_h=14):
 
 
 def moving(png_a, png_b, box=None):
-    """Mean pixel change between two screenshots, 0..255; above about 2 means video is playing."""
+    """Mean pixel change between two screenshots, 0..255; busiest grid cell; above about 3 means video is playing."""
     a, b = Image.open(png_a).convert("L"), Image.open(png_b).convert("L")
     if box:
         a, b = a.crop(box), b.crop(box)
-    return round(ImageStat.Stat(ImageChops.difference(a, b)).mean[0], 2)
+    d = ImageChops.difference(a, b)
+    # Busiest cell of an 8x8 grid, so a moving clock on a still picture still counts.
+    w, h = d.size
+    best = 0.0
+    for i in range(8):
+        for j in range(8):
+            cell = d.crop((i * w // 8, j * h // 8, (i + 1) * w // 8, (j + 1) * h // 8))
+            best = max(best, ImageStat.Stat(cell).mean[0])
+    return round(best, 2)
 
 
 def logo_visible(png, box):
