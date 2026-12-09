@@ -123,7 +123,7 @@ class LogoCache(
                     conn.readTimeout = READ_TIMEOUT_MS
                     conn.instanceFollowRedirects = false
                     conn.setRequestProperty("Accept", "image/*")
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV)")
+                    conn.setRequestProperty("User-Agent", com.lordoftheepgs.core.ingest.AppIdentity.userAgent)
                     val code = conn.responseCode
                     if (code in 300..399) {
                         val loc = conn.getHeaderField("Location") ?: return null

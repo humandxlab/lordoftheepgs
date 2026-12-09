@@ -88,11 +88,13 @@ fun AddPlaylistScreen(
     var localError by remember { mutableStateOf<String?>(null) }
     val pillFocus = remember { PlaylistType.entries.associateWith { FocusRequester() } }
 
+    // An empty name is fine: the playlist is named after its server and kind.
+    fun nameOr(kind: String, from: String) = name.trim().ifEmpty { PlaylistNames.suggest(kind, from) }
     fun build(): PlaylistForm = when (type) {
-        PlaylistType.Xtream -> PlaylistForm.Xtream(name.trim(), url.trim(), username.trim(), password)
-        PlaylistType.M3u -> PlaylistForm.M3u(name.trim(), url.trim(), epgUrl.trim())
-        PlaylistType.LocalFile -> PlaylistForm.LocalFile(name.trim(), pickedPath)
-        PlaylistType.Stalker -> PlaylistForm.Stalker(name.trim(), url.trim(), mac.trim())
+        PlaylistType.Xtream -> PlaylistForm.Xtream(nameOr("Xtream", url), url.trim(), username.trim(), password)
+        PlaylistType.M3u -> PlaylistForm.M3u(nameOr("M3U", url), url.trim(), epgUrl.trim())
+        PlaylistType.LocalFile -> PlaylistForm.LocalFile(name.trim().ifEmpty { pickedName.substringBeforeLast('.').ifEmpty { "Local file" } }, pickedPath)
+        PlaylistType.Stalker -> PlaylistForm.Stalker(nameOr("Stalker", url), url.trim(), mac.trim())
     }
 
     fun submit() {
@@ -149,7 +151,7 @@ fun AddPlaylistScreen(
             when (type) {
                 PlaylistType.Xtream -> TwoColumns(
                     left = {
-                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
                         LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "https://iptv.humandx.ca")
                     },
                     right = {
@@ -159,7 +161,7 @@ fun AddPlaylistScreen(
                 )
                 PlaylistType.M3u -> TwoColumns(
                     left = {
-                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
                         LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/list.m3u")
                     },
                     right = {
@@ -168,7 +170,7 @@ fun AddPlaylistScreen(
                 )
                 PlaylistType.Stalker -> TwoColumns(
                     left = {
-                        LabelledField("Name", name, { name = it }, hint = "Living room")
+                        LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
                         LabelledField("Portal URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/c/")
                     },
                     right = {
@@ -177,7 +179,7 @@ fun AddPlaylistScreen(
                 )
                 PlaylistType.LocalFile -> TwoColumns(
                     left = {
-                        LabelledField("Name", name, { name = it }, hint = "Living room", last = true, onDone = ::submit)
+                        LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room", last = true, onDone = ::submit)
                     },
                     right = {
                         Text(

@@ -536,5 +536,12 @@ private fun AboutPane(s: AppSettings, onChange: (AppSettings) -> Unit, version: 
         item(key = "autoUpdate") { ToggleRow("Check for updates automatically", s.updateCheck) { onChange(s.copy(updateCheck = it)) } }
         item(key = "checkNow") { SettingRow("Check for updates now", null, onClick = onCheckUpdates) }
         item(key = "report") { SettingRow("Problem report", null, summary = "See what went wrong last time", onClick = onProblemReport) }
+        item(key = "privacy") {
+            SettingRow(
+                "Privacy", null,
+                summary = "Your logins stay on this TV and go only to your provider. The EPG Wizard's optional helper sends channel and programme names (never logins) to text.pollinations.ai, or to the service you choose.",
+                trailing = null,
+            ) {}
+        }
     }
 }

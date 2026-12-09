@@ -21,7 +21,7 @@ class HttpStatusException(val code: Int) : IOException("HTTP $code")
 class UrlConnectionFetcher(
     private val connectTimeoutMs: Int = 15_000,
     private val readTimeoutMs: Int = 60_000,
-    private val userAgent: String = "Mozilla/5.0 (Linux; Android TV) LordOfTheEpgs",
+    private val userAgent: String? = null,
 ) : HttpFetcher, HeaderHttpFetcher {
 
     override fun open(url: String): InputStream = open(url, emptyMap())
@@ -89,7 +89,7 @@ class UrlConnectionFetcher(
         conn.connectTimeout = connectTimeoutMs
         conn.readTimeout = readTimeoutMs
         conn.instanceFollowRedirects = false
-        conn.setRequestProperty("User-Agent", userAgent)
+        conn.setRequestProperty("User-Agent", userAgent ?: AppIdentity.userAgent)
         conn.setRequestProperty("Accept-Encoding", "gzip")
         conn.setRequestProperty("Accept", "*/*")
         headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }

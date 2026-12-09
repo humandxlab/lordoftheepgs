@@ -315,7 +315,17 @@ class AppState(
         addDraft(SourceDraft(SourceSetup.KIND_M3U, "Free channels", "file://" + copy.absolutePath))
     }
 
-    fun addDraft(draft: SourceDraft, onProblem: () -> Unit = {}) {
+    fun addDraft(input: SourceDraft, onProblem: () -> Unit = {}) {
+        val draft = if (input.name.isNotBlank()) input else input.copy(
+            name = com.lordoftheepgs.feature.onboarding.PlaylistNames.suggest(
+                when (input.kind) {
+                    com.lordoftheepgs.core.ingest.SourceSetup.KIND_XTREAM -> "Xtream"
+                    com.lordoftheepgs.core.ingest.SourceSetup.KIND_STALKER -> "Stalker"
+                    else -> "M3U"
+                },
+                input.serverUrl,
+            ),
+        )
         addError = null
         busy = "Checking your login…"
         scope.launch {

@@ -143,6 +143,7 @@ class PlayerEngine(
     }
 
     val player: ExoPlayer = ExoPlayer.Builder(context, renderers)
+        .setMediaSourceFactory(PlayerNetwork.mediaSourceFactory(context))
         .setLoadControl(
             DefaultLoadControl.Builder()
                 // Pause live keeps loading while paused, up to maxMs, so the buffer is at least

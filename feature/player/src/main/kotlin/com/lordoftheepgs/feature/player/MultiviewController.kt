@@ -87,6 +87,7 @@ class MultiviewController(private val context: Context, val maxTiles: Int = Mult
 
     private fun newPlayer(url: String): ExoPlayer {
         val p = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(PlayerNetwork.mediaSourceFactory(context))
             .setLoadControl(
                 DefaultLoadControl.Builder()
                     .setBufferDurationsMs(1_500, 6_000, 500, 1_000)

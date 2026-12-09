@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,14 +63,18 @@ internal fun LabelledField(
     val focused by source.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val shape = LotShape.Card
+    // Password fields get a Show/Hide button to the right, so a typo made with the remote can be checked.
+    var revealed by remember { mutableStateOf(false) }
+    val hidden = masked && !revealed
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
         Text(label, style = LotType.Label, color = LotSurface.TextSecondary)
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
             interactionSource = source,
-            visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (masked) KeyboardType.Password else keyboardType,
                 imeAction = if (last) ImeAction.Done else ImeAction.Next,
@@ -91,7 +97,7 @@ internal fun LabelledField(
                         else -> false
                     }
                 }
-                .fillMaxWidth()
+                .weight(1f)
                 .heightIn(min = 52.dp)
                 .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), shape)
                 .border(
@@ -107,6 +113,10 @@ internal fun LabelledField(
                 inner()
             },
         )
+        if (masked) {
+            com.lordoftheepgs.core.designsystem.LotButton(if (revealed) "Hide" else "Show", onClick = { revealed = !revealed })
+        }
+        }
     }
 }
 

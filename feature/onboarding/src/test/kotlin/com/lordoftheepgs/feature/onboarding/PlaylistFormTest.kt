@@ -56,4 +56,10 @@ class PlaylistFormTest {
         assertEquals(SourceInput.M3u("id", "file:///data/user/0/app/files/playlists/a.m3u"), f.toSourceInput("id"))
         assertEquals(false, f.toString().contains("playlists"))
     }
+
+    @Test fun suggestsNameFromHost() {
+        kotlin.test.assertEquals("iptv.humandx.ca (Xtream)", PlaylistNames.suggest("Xtream", "https://iptv.humandx.ca:443/"))
+        kotlin.test.assertEquals("example.com (M3U)", PlaylistNames.suggest("M3U", "http://www.example.com/get.php?x=1"))
+        kotlin.test.assertEquals("Stalker", PlaylistNames.suggest("Stalker", "not a url"))
+    }
 }
