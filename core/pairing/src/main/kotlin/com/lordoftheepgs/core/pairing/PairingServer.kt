@@ -89,6 +89,10 @@ class PairingServer(
                 runCatching { respond(s, 408, "Request Timeout", "text/plain; charset=utf-8", "Request timed out") }
             } catch (_: Exception) {
                 // malformed or dropped connection: nothing to say, nothing to log
+            } catch (_: LinkageError) {
+                // a platform method missing on an older box must never take the app down
+            } catch (_: OutOfMemoryError) {
+                // same: drop this request, keep the app
             }
         }
     }
@@ -186,7 +190,8 @@ class PairingServer(
             val k = if (i < 0) pair else pair.substring(0, i)
             val v = if (i < 0) "" else pair.substring(i + 1)
             try {
-                map[URLDecoder.decode(k, Charsets.UTF_8)] = URLDecoder.decode(v, Charsets.UTF_8).trim()
+                // The String overload: decode(String, Charset) only exists on Android 13 and up.
+                map[URLDecoder.decode(k, "UTF-8")] = URLDecoder.decode(v, "UTF-8").trim()
             } catch (_: IllegalArgumentException) {
                 // skip undecodable pair
             }
