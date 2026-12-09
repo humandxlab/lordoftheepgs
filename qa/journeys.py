@@ -21,7 +21,7 @@ import look  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
 ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
-CHANNEL = r"Harbour News"
+CHANNEL = r"CA \| Harbour News"
 GOOD_MAC = "00:1A:79:00:00:01"
 
 
@@ -658,6 +658,9 @@ class Gate:
         self.step(f"on screen: {' | '.join(names[:25])[:300]}")
         self.check(not tv.has(r"^Harbour News|Northline|Sample channel \d"),
                    "the demo shows a real free lineup, not made-up placeholder channels")
+        f = tv.focused()
+        self.check(f is not None and re.search(r"Live", f.all_text()),
+                   f"the guide opens on a live programme (focus is on: {f.all_text()[:60] if f else 'nothing'})")
         tv.press("ok", wait=8)
         self.check(self.video_plays("demo-preview"), "a demo channel actually plays video in the guide preview")
         tv.press("ok", wait=6)
