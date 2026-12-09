@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -48,6 +49,11 @@ fun FirstRunScreen(
             verticalArrangement = Arrangement.spacedBy(LotSpace.m, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.lordoftheepgs.core.designsystem.R.drawable.lot_logo),
+                contentDescription = null,
+                modifier = Modifier.size(96.dp),
+            )
             Text("MatriArch TV", style = LotType.Headline, color = LotFocus.Border)
             Text("Welcome", style = LotType.Display, color = LotSurface.TextPrimary)
             Text(
