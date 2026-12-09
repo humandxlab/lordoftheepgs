@@ -45,8 +45,10 @@ shot 26-settings-moved 1
 # Live video: a test playlist of public HLS streams with a TV Guide around now. Checks playback,
 # the banner, mini guide, menu, the preview inside the guide, PiP and multiview.
 python3 "$(dirname "$0")/test-guide.py" /tmp/lot-test > /dev/null
+adb shell run-as $PKG mkdir -p files
 for f in test.m3u test.xml; do
-  adb exec-in run-as $PKG sh -c "mkdir -p files && cat > files/$f" < "/tmp/lot-test/$f"
+  # adb joins arguments with spaces, so the inner command is quoted for the device shell.
+  adb exec-in "run-as $PKG sh -c 'cat > files/$f'" < "/tmp/lot-test/$f"
 done
 adb shell run-as $PKG ls -l files | tee "$OUT/test-files.txt"
 adb shell am start -n $PKG/.MainActivity --ez test_playlist true > /dev/null
