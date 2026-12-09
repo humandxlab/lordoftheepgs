@@ -391,7 +391,7 @@ private fun TopNav(app: AppState) {
                     style = LotType.Caption, color = LotSurface.TextPrimary, maxLines = 1,
                 )
             } else {
-                Text("SirenTV", style = LotType.Label, color = Purple.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("MatriArch TV", style = LotType.Label, color = Purple.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.xs), verticalAlignment = Alignment.CenterVertically) {

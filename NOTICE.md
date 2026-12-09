@@ -1,6 +1,6 @@
 # Notices
 
-SirenTV is free software under the GNU General Public License v3.0 (see `LICENSE`).
+MatriArch TV is free software under the GNU General Public License v3.0 (see `LICENSE`).
 
 ## Third-party code
 

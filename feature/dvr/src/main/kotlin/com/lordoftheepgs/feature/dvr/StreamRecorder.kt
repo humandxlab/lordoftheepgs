@@ -215,7 +215,7 @@ class StreamRecorder(
             c.connectTimeout = 15_000
             c.readTimeout = 20_000
             c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", "SirenTV/1.0")
+            c.setRequestProperty("User-Agent", "MatriArchTV/1.0")
             val code = c.responseCode
             when (code) {
                 in 200..299 -> return c

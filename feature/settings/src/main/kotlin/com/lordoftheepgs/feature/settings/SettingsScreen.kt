@@ -498,7 +498,7 @@ private fun BackupPane(onBackup: () -> Unit, onRestore: () -> Unit) {
 @Composable
 private fun AboutPane(s: AppSettings, onChange: (AppSettings) -> Unit, version: String?, onCheckUpdates: () -> Unit, onProblemReport: () -> Unit) {
     Pane("About") {
-        item(key = "version") { SettingRow("SirenTV", version, trailing = null) {} }
+        item(key = "version") { SettingRow("MatriArch TV", version, trailing = null) {} }
         item(key = "autoUpdate") { ToggleRow("Check for updates automatically", s.updateCheck) { onChange(s.copy(updateCheck = it)) } }
         item(key = "checkNow") { SettingRow("Check for updates now", null, onClick = onCheckUpdates) }
         item(key = "report") { SettingRow("Problem report", null, summary = "See what went wrong last time", onClick = onProblemReport) }

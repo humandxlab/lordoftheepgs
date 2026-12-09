@@ -1,4 +1,4 @@
-# SirenTV
+# MatriArch TV
 
 A guide-first IPTV player for Google TV, Android TV and Fire OS (Fire TV sticks running Fire OS).
 Open source under GPL-3.0.

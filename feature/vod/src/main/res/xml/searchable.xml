@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android TV global search. The authority must equal the provider's android:authorities in the app manifest. -->
 <searchable xmlns:android="http://schemas.android.com/apk/res/android"
-    android:label="SirenTV"
+    android:label="MatriArch TV"
     android:searchSuggestAuthority="com.lordoftheepgs.tv.search"
     android:searchSuggestIntentAction="android.intent.action.VIEW"
     android:searchSuggestSelection=" ?" />
