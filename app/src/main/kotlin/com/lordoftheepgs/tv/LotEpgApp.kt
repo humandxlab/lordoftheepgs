@@ -101,6 +101,14 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         app.store.observe(start.minus(Duration.ofDays(7)), start.plus(Duration.ofDays(2))).collect { app.onSnapshot(it) }
     }
     LaunchedEffect(Unit) { app.graph.sourceRepository.observeSources().collect { app.onPlaylists(it) } }
+    // Update notice: check on launch, then hourly see whether a day has passed since the last check.
+    LaunchedEffect(Unit) {
+        delay(5_000)
+        while (true) {
+            runCatching { app.checkForUpdate(manual = false) }
+            delay(60 * 60 * 1000L)
+        }
+    }
     LaunchedEffect(Unit) {
         var n = 0
         while (true) {
@@ -121,6 +129,12 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { e ->
+                // The update notice is modal: Back or OK dismisses it, other keys stay with it.
+                if (app.updateNotice != null && app.screen != Screen.Player) {
+                    if (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) return@onPreviewKeyEvent false
+                    if (e.key == Key.Back && e.type == KeyEventType.KeyUp) app.dismissUpdate()
+                    return@onPreviewKeyEvent true
+                }
                 if (e.key == Key.Back) {
                     // Back acts on release everywhere, so the release can't land on the screen the press
                     // just opened. The player menu handles its own Back (it has a sub-page).
@@ -239,6 +253,8 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             }
             LaunchedEffect(failed) { delay(if (app.sample) 6_000 else 20_000); if (app.tune == failed) app.tune = TuneState.Idle }
         }
+        val update = app.updateNotice
+        if (update != null && app.screen != Screen.Player) UpdateNotice(update, onDismiss = { app.dismissUpdate() })
         val status = app.busy ?: app.toast
         if (status != null) {
             Text(
@@ -820,3 +836,22 @@ private fun PhoneSetup(app: AppState) {
     else PhoneSetupScreen(qr = i.third, url = i.first, code = i.second, onCancel = { app.back() })
 }
 
+/** Tells the viewer a newer build is published and where to get it. OK dismisses it for that version. */
+@Composable
+private fun UpdateNotice(update: com.lordoftheepgs.core.ingest.AppVersion, onDismiss: () -> Unit) {
+    val ok = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(update) {
+        repeat(12) {
+            if (runCatching { ok.requestFocus() }.isSuccess) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { }
+        }
+    }
+    com.lordoftheepgs.core.designsystem.GlassDialog(
+        title = "An update is available",
+        body = "MatriArch TV ${update.versionName} is ready (you have ${BuildConfig.VERSION_NAME}). " +
+            "To install it, open ${com.lordoftheepgs.core.ingest.AppUpdate.DOWNLOAD_PAGE} in Downloader on this TV. " +
+            "Your playlists and settings are kept.",
+    ) {
+        com.lordoftheepgs.core.designsystem.LotButton("OK", onClick = onDismiss, primary = true, modifier = Modifier.focusRequester(ok))
+    }
+}

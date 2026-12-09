@@ -85,6 +85,35 @@ class AppState(
     var now: Instant by mutableStateOf(Instant.now())
     var toast: String? by mutableStateOf(null)
     var busy: String? by mutableStateOf(null)
+
+    /** A newer published build the viewer hasn't dismissed yet; shown as a notice. */
+    var updateNotice: com.lordoftheepgs.core.ingest.AppVersion? by mutableStateOf(null)
+
+    /** Where to read version.json. Debug builds can point it at the emulator's fake provider. */
+    var versionUrl: String = com.lordoftheepgs.core.ingest.AppUpdate.VERSION_URL
+
+    /**
+     * Reads version.json and raises the update notice when a newer build is published. Automatic checks
+     * run at most once a day and respect a dismissed version; a manual check always reports back.
+     */
+    suspend fun checkForUpdate(manual: Boolean) {
+        val checker = graph.updateChecker
+        val nowMs = System.currentTimeMillis()
+        if (!manual && !checker.due(nowMs)) return
+        val published = checker.published(versionUrl)
+        if (published != null || !manual) checker.markChecked(nowMs)
+        val installed = BuildConfig.VERSION_CODE.toLong()
+        val dismissed = if (manual) null else checker.dismissedCode()
+        val notice = com.lordoftheepgs.core.ingest.AppUpdate.noticeFor(published, installed, dismissed)
+        if (notice != null) updateNotice = notice
+        else if (manual) say(if (published == null) "Couldn't check for updates. Check your connection." else "You have the latest version (${BuildConfig.VERSION_NAME})")
+    }
+
+    fun dismissUpdate() {
+        val n = updateNotice ?: return
+        updateNotice = null
+        scope.launch { graph.updateChecker.dismiss(n.versionCode) }
+    }
     var addError: String? by mutableStateOf(null)
     /** Details sent from the phone that didn't work, so the Add playlist form can show them for fixing with the remote. */
     var addPrefill: com.lordoftheepgs.feature.onboarding.PlaylistForm? by mutableStateOf(null)

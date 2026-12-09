@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity(), ActivityActions {
         if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
         if (intent?.getStringExtra("src_kind") != null && isDebuggable()) addTestSource(intent)
         if (intent?.getBooleanExtra("free_channels", false) == true && isDebuggable()) app.addFreeChannels()
+        intent?.getStringExtra("update_url")?.let { u ->
+            if (isDebuggable()) { app.versionUrl = u; scope.launch { app.checkForUpdate(manual = true) } }
+        }
         intent?.getStringExtra("theme")?.let { t ->
             if (isDebuggable()) app.updateSettings(app.settings.copy(theme = t, customColors = intent.getStringExtra("custom") ?: app.settings.customColors))
         }
@@ -165,11 +168,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
     }
 
     override fun checkForUpdate() {
-        scope.launch {
-            val current = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
-            val info = runCatching { graph.updateChecker.check(current) }.getOrNull()
-            app.say(info?.let { "Version ${it.latestVersion} is available" } ?: "You have the latest version ($current)")
-        }
+        scope.launch { app.checkForUpdate(manual = true) }
     }
 
     override fun openCrashLog() {
