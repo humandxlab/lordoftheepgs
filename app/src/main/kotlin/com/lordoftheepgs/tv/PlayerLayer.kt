@@ -36,7 +36,7 @@ import com.lordoftheepgs.feature.player.VideoSurface
 @Composable
 fun PlayerLayer(app: AppState, actions: ActivityActions, chrome: Boolean = true) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (!app.sample || app.vodNowPlaying != null) app.exoPlayer?.let { VideoSurface(it) }
+        if (!app.sample || app.vodNowPlaying != null) app.exoPlayer?.let { VideoSurface(it, resizeMode = app.settings.resizeMode) }
         if (!chrome) return@Box
         val t = SystemClock.uptimeMillis()
         val player = app.exoPlayer
@@ -68,8 +68,23 @@ fun PlayerLayer(app: AppState, actions: ActivityActions, chrome: Boolean = true)
                         catchup = channel.catchup != null,
                     ),
                     Modifier.align(Alignment.BottomCenter).padding(48.dp, 27.dp),
+                    streamInfo = app.stats()?.let { st -> listOfNotNull(st.videoFormat, st.audio).joinToString(" · ").ifEmpty { null } },
                 )
             }
+        }
+        if (app.settings.showStatsOverlay) app.stats()?.let { st ->
+            app.now
+            com.lordoftheepgs.feature.player.StatsOverlay(st, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
+        }
+        if (app.miniGuide) {
+            com.lordoftheepgs.feature.player.MiniGuide(
+                rows = app.visibleChannels.map { Browse.nowNext(it, app.schedules[it.id].orEmpty(), app.clock) },
+                zone = app.displayZone,
+                playing = app.playing,
+                onSelect = { row -> app.miniGuide = false; app.guarded(row.channel) { app.tune(row.channel, SystemClock.uptimeMillis()) } },
+                onDismiss = { app.miniGuide = false },
+                modifier = Modifier.align(Alignment.CenterStart),
+            )
         }
         if (app.menuOpen) PlayerMenu(app, actions, Modifier.align(Alignment.CenterEnd).padding(48.dp, 27.dp))
     }

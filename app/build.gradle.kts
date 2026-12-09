@@ -52,6 +52,8 @@ dependencies {
     implementation(project(":feature:wizard"))
     implementation(project(":feature:vod"))
     implementation(project(":feature:dvr"))
+    implementation(project(":feature:channels"))
+    implementation(libs.room.runtime)
     // Sample lineup shown until the first playlist is added.
     implementation(project(":core:testing"))
     implementation(libs.kotlinx.coroutines.core)

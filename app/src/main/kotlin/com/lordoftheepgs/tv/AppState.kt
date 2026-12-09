@@ -56,6 +56,9 @@ sealed interface Screen {
     data object Recordings : Screen
     data object Reminders : Screen
     data object Multiview : Screen
+    data object Channels : Screen
+    data class EditPlaylist(val sourceId: String) : Screen
+    data object ExitConfirm : Screen
     data class Pin(val then: () -> Unit) : Screen
 }
 
@@ -107,8 +110,14 @@ class AppState(
     private var restored = false
     private var lastPlanKey: Int = 0
 
+    var miniGuide: Boolean by mutableStateOf(false)
+
+    fun retry() { val id = (tune as? TuneState.Failed)?.channelId ?: return; tune = TuneState.Idle; channel(id)?.let { tune(it, android.os.SystemClock.uptimeMillis()) } }
+    fun stats() = engine?.stats()
+
     fun attach(engine: PlayerEngine, multiview: MultiviewController) {
         this.engine = engine
+        engine.applyPlayback(settings)
         this.multiview = multiview
     }
 
@@ -178,6 +187,7 @@ class AppState(
     fun updateSettings(s: AppSettings) {
         val refreshChanged = s.refreshIntervalHours != settings.refreshIntervalHours
         settings = s
+        engine?.applyPlayback(s)
         prefs.edit().putString(KEY_SETTINGS, SettingsCodec.encode(s)).apply()
         if (refreshChanged) SyncScheduler.schedule(context, interval = java.time.Duration.ofHours(s.refreshIntervalHours.toLong()))
     }
@@ -191,6 +201,11 @@ class AppState(
             is PlaylistForm.Xtream -> SourceDraft(SourceSetup.KIND_XTREAM, form.name, form.serverUrl.trim(), form.username.trim(), form.password)
             is PlaylistForm.M3u -> SourceDraft(SourceSetup.KIND_M3U, form.name, form.playlistUrl.trim(), epgUrls = listOfNotNull(form.epgUrl.trim().ifEmpty { null }))
             is PlaylistForm.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, form.name, form.portalUrl.trim(), secret = form.mac.trim().uppercase())
+            is PlaylistForm.LocalFile -> {
+                val copy = runCatching { com.lordoftheepgs.feature.onboarding.LocalPlaylists.import(context, java.io.File(form.path)) }.getOrNull()
+                    ?: return run { addError = "Couldn't read that file." }
+                SourceDraft(SourceSetup.KIND_M3U, form.name, "file://" + copy.absolutePath)
+            }
         }
         addDraft(draft)
     }
@@ -238,7 +253,7 @@ class AppState(
 
     fun onTuneState(state: TuneState) { tune = state }
 
-    fun showBanner(nowMillis: Long) { bannerUntil = nowMillis + 4_000 }
+    fun showBanner(nowMillis: Long) { bannerUntil = nowMillis + settings.bannerTimeoutSeconds * 1_000L }
 
     private fun locked(channel: Channel): Boolean =
         settings.parentalLock != null && channel.groups.any { it in settings.lockedGroups || (settings.hideAdultContent && isAdult(channel)) }

@@ -12,4 +12,6 @@ interface ActivityActions {
     fun restore()
     fun checkForUpdate()
     fun openCrashLog()
+    fun exit()
+    fun storageRoots(): List<java.io.File>
 }

@@ -35,14 +35,14 @@ class MainActivity : ComponentActivity(), ActivityActions {
         super.onCreate(savedInstanceState)
         graph = DataGraph.get(this)
         app = AppState(this, graph, scope, getSharedPreferences("lot_settings", MODE_PRIVATE))
-        val player = PlayerEngine(this) { state: TuneState ->
+        val player = PlayerEngine(this, settings = app.settings) { state: TuneState ->
             app.onTuneState(state)
             if (state is TuneState.Playing && app.settings.autoFrameRate) engine?.let { FrameRateMatcher.apply(this, it.player) }
         }
         engine = player
         multiview = MultiviewController(this)
         app.attach(player, multiview!!)
-        setContent { LotEpgTheme { LotEpgApp(app, this) } }
+        setContent { LotEpgTheme(app.settings.accent.name, app.settings.fontScale) { LotEpgApp(app, this) } }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -137,6 +137,10 @@ class MainActivity : ComponentActivity(), ActivityActions {
         val log = graph.crashLog.read()
         app.say(if (log.isNullOrBlank()) "No problems recorded" else "Last problem: " + log.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(120))
     }
+
+    override fun exit() = finish()
+
+    override fun storageRoots() = com.lordoftheepgs.feature.onboarding.StorageRoots.list(this)
 
     @Suppress("unused")
     private fun exactAlarmsAllowed() = RecordingScheduler.canScheduleExact(this)

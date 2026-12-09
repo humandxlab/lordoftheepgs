@@ -111,6 +111,13 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             .focusable()
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val longOk = (e.key == Key.DirectionCenter || e.key == Key.Enter) && e.nativeKeyEvent.repeatCount > 0
+                if (longOk) {
+                    if (e.nativeKeyEvent.repeatCount == 1 && app.settings.longPressOkAction != RemoteAction.None) {
+                        runAction(app, actions, app.settings.longPressOkAction, SystemClock.uptimeMillis())
+                    }
+                    return@onPreviewKeyEvent app.settings.longPressOkAction != RemoteAction.None
+                }
                 handleKey(app, actions, e.key, SystemClock.uptimeMillis())
             },
     ) {
@@ -121,10 +128,18 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 onPhoneSetup = { app.go(Screen.PhoneSetup) },
                 onCancel = { app.back() },
                 error = app.addError,
+                fileRoots = actions.storageRoots(),
             )
             Screen.PhoneSetup -> PhoneSetup(app)
             Screen.Player -> PlayerLayer(app, actions)
             Screen.Multiview -> MultiviewLayer(app)
+            Screen.Channels -> com.lordoftheepgs.feature.channels.ChannelsHost(app.graph, onBack = { app.back() })
+            is Screen.EditPlaylist -> com.lordoftheepgs.feature.channels.PlaylistEditHost(app.graph, s.sourceId, onDone = { app.back() })
+            Screen.ExitConfirm -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    com.lordoftheepgs.feature.player.ExitConfirm(onExit = { actions.exit() }, onStay = { app.back() })
+                }
+            }
             is Screen.Pin -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 PinPad(onDone = { pin ->
                     if (app.checkPin(pin)) { app.back(); s.then() } else app.say("Wrong PIN")
@@ -176,9 +191,15 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         val failed = app.tune as? TuneState.Failed
         if (failed != null) {
             Box(Modifier.align(Alignment.BottomEnd).padding(48.dp, 27.dp)) {
-                TuneFailedPanel(app.channel(failed.channelId)?.name ?: "this channel", failed.stillPlaying?.let { app.channel(it)?.name })
+                if (app.sample) TuneFailedPanel(app.channel(failed.channelId)?.name ?: "this channel", failed.stillPlaying?.let { app.channel(it)?.name })
+                else com.lordoftheepgs.feature.player.TuneFailedActions(
+                    channelName = app.channel(failed.channelId)?.name ?: "this channel",
+                    onRetry = { app.retry() },
+                    onNextChannel = { app.tune = TuneState.Idle; app.channelUp(SystemClock.uptimeMillis()) },
+                    onBack = { app.tune = TuneState.Idle },
+                )
             }
-            LaunchedEffect(failed) { delay(6_000); if (app.tune == failed) app.tune = TuneState.Idle }
+            LaunchedEffect(failed) { delay(if (app.sample) 6_000 else 20_000); if (app.tune == failed) app.tune = TuneState.Idle }
         }
         val status = app.busy ?: app.toast
         if (status != null) {
@@ -230,7 +251,9 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         }
         key == Key.Back -> {
             if (app.screen == Screen.Guide && app.playing != null && !app.sample) { app.go(Screen.Player); true }
-            else app.back()
+            else if (app.back()) true
+            else if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true }
+            else false
         }
         else -> false
     }
@@ -285,7 +308,11 @@ internal fun openMultiview(app: AppState) {
     if (mv.entries.size < 2) app.pickTile = mv.entries.size
 }
 
-private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = when (key) {
+private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.miniGuide) when (key) {
+    Key.Back, Key.DirectionRight -> { app.miniGuide = false; true }
+    else -> false
+} else when (key) {
+    Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
     Key.DirectionUp -> { if (!app.catchupPlaying) app.channelUp(t); !app.catchupPlaying }
     Key.DirectionDown -> { if (!app.catchupPlaying) app.channelDown(t); !app.catchupPlaying }
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
@@ -329,6 +356,8 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
     when (s) {
         Screen.Search -> SearchScreen(
             channels = app.visibleChannels, schedules = app.schedules, now = app.clock, zone = app.displayZone,
+            history = app.graph.searchHistory.recent(),
+            onQuery = { q -> if (q.isNotBlank()) app.graph.searchHistory.add(q) },
             onChannel = { c -> app.watch(c, SystemClock.uptimeMillis()) },
             onProgramme = { a -> app.channel(a.channelId)?.let { c -> app.go(Screen.Details(Browse.details(c, a, app.clock, c.id in app.favorites))) } },
         )
@@ -353,7 +382,13 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names)
         }
         else -> {
-            FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.weight(1f)) { FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it }) }
+                val p = app.exoPlayer
+                if (p != null && !app.sample && app.playing != null && !app.catchupPlaying) {
+                    com.lordoftheepgs.feature.player.GuidePreview(p)
+                }
+            }
             GuideScreen(
                 channels = app.visibleChannels,
                 schedules = app.schedules,
@@ -385,6 +420,9 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { if (app.sample) app.say("Add a playlist first") else app.go(Screen.Channels) }) { Text("Channels and groups") }
+            app.playlists.forEach { p -> OutlinedButton(onClick = { app.go(Screen.EditPlaylist(p.id)) }) { Text("Edit ${p.name}") } }
+            OutlinedButton(onClick = { cycleRecordingStorage(app) }) { Text("Recording storage") }
             OutlinedButton(onClick = { app.go(Screen.Reminders) }) { Text("Reminders") }
             OutlinedButton(onClick = { actions.openCrashLog() }) { Text("Problem report") }
             OutlinedButton(onClick = { actions.checkForUpdate() }) { Text("Check for updates") }
@@ -401,6 +439,19 @@ private fun SettingsBody(app: AppState, actions: ActivityActions) {
             onBackup = { actions.backup() },
             onRestore = { actions.restore() },
         )
+    }
+}
+
+private fun cycleRecordingStorage(app: AppState) {
+    app.launchDvr { ctx ->
+        val repo = app.graph.dvrRepository
+        val choices = com.lordoftheepgs.feature.dvr.DvrStorage.candidates(ctx)
+        if (choices.isEmpty()) return@launchDvr app.say("No storage found")
+        val current = repo.settings()
+        val i = choices.indexOfFirst { it.path == current.storageRoot }
+        val next = choices[(i + 1) % choices.size]
+        repo.setSettings(current.copy(storageRoot = next.path))
+        app.say("Recordings go to ${next.label} (${com.lordoftheepgs.core.model.DvrFormat.bytes(next.freeBytes)} free)")
     }
 }
 
@@ -546,6 +597,8 @@ private fun PhoneSetup(app: AppState) {
                 is PairingSource.Stalker -> SourceDraft(SourceSetup.KIND_STALKER, "My portal", src.portalUrl, secret = src.mac)
             }
             app.addDraft(draft)
+            val rules = sub.rulesJson
+            if (rules != null) app.launchDvr { runCatching { app.graph.rulesRepository.importRules(rules, null) } }
         })
         val code = server.start()
         val url = server.urlFor(host)
