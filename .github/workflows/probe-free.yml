@@ -1,0 +1,31 @@
+name: Free channel check
+
+# Run by hand. Checks which free channels play and which public guides list them.
+# Results go to the free-probe branch; the run itself never fails.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe streams and guides
+        continue-on-error: true
+        run: python3 tools/probe-free.py probe
+      - name: Publish results
+        if: always()
+        run: |
+          [ -d probe ] || exit 0
+          cd probe
+          git init -q
+          git config user.name DS
+          git config user.email humandxlab@users.noreply.github.com
+          git checkout -q -b free-probe
+          git add -A
+          git commit -qm "Free channel check from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" free-probe
