@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity(), ActivityActions {
         if (intent?.getBooleanExtra("test_playlist", false) == true && isDebuggable()) addTestPlaylist()
         if (intent?.getStringExtra("src_kind") != null && isDebuggable()) addTestSource(intent)
         if (intent?.getBooleanExtra("free_channels", false) == true && isDebuggable()) app.addFreeChannels()
+        intent?.getStringExtra("theme")?.let { t ->
+            if (isDebuggable()) app.updateSettings(app.settings.copy(theme = t, customColors = intent.getStringExtra("custom") ?: app.settings.customColors))
+        }
         val picked = intent?.data?.takeIf { it.scheme == "lotg" && it.host == "channel" }?.lastPathSegment
         val id = intent?.getStringExtra("tune_channel_id") ?: picked ?: return
         scope.launch {

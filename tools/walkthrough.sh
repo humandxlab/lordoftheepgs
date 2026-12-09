@@ -202,6 +202,15 @@ key KEYCODE_BACK
 open guide; sleep 2
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
 shot 78-free-guide-scrolled 3
+# Each colour theme on the guide and the Appearance settings.
+for t in teal contrast blue light daylight custom purple; do
+  adb shell am start -n $PKG/.MainActivity --es theme $t --es custom "#000000,#F472B6" > /dev/null
+  open guide
+  shot "80-theme-$t-guide" 4
+  open settings; sleep 2
+  key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+  shot "81-theme-$t-settings" 2
+done
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true
