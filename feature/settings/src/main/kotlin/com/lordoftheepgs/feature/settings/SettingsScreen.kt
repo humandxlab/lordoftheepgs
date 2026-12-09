@@ -163,7 +163,7 @@ private fun ChoiceDialog(spec: ChoiceSpec, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         GlassDialog(title = spec.title, width = 420.dp) {
             LazyColumn(
-                Modifier.height((spec.options.size.coerceAtMost(6) * 56).dp).focusRestorer(selected),
+                Modifier.height((spec.options.size.coerceAtMost(6) * 56 + 24).dp).focusRestorer(selected),
                 verticalArrangement = Arrangement.spacedBy(LotSpace.s), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
 ) {
                 itemsIndexedCompat(spec.options) { i, label ->
