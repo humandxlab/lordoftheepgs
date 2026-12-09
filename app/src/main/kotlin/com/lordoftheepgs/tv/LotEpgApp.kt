@@ -258,14 +258,24 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         if (update != null && app.screen != Screen.Player) UpdateNotice(update, onDismiss = { app.dismissUpdate() })
         val status = app.busy ?: app.toast
         if (status != null) {
-            Text(
-                status,
+            // Long jobs (a big guide) get a reassurance line after 20 seconds, so a slow step never looks frozen.
+            var slow by remember(app.busy) { mutableStateOf(false) }
+            LaunchedEffect(app.busy) { if (app.busy != null) { delay(20_000); slow = true } }
+            Row(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp)
                     .background(LotSurface.Raised, LotShape.Pill)
                     .padding(horizontal = LotSpace.xl, vertical = LotSpace.m),
-                style = LotType.BodyStrong,
-                color = LotSurface.TextPrimary,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
+            ) {
+                if (app.busy != null) com.lordoftheepgs.core.designsystem.Spinner()
+                Column {
+                    Text(status, style = LotType.BodyStrong, color = LotSurface.TextPrimary)
+                    if (app.busy != null && slow) {
+                        Text("Still working. Big TV Guides can take a minute or two.", style = LotType.Caption, color = LotSurface.TextSecondary)
+                    }
+                }
+            }
         }
     }
 }

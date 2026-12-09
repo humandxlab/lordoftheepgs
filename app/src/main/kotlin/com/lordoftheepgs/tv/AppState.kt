@@ -33,6 +33,7 @@ import com.lordoftheepgs.feature.player.MultiviewController
 import com.lordoftheepgs.feature.player.PlayerEngine
 import com.lordoftheepgs.feature.player.TuneState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -306,6 +307,8 @@ class AppState(
      * from public guides. A copy of the list is kept in the app so later updates can refresh it.
      */
     fun addFreeChannels() {
+        // Free channels stream from the internet; say so plainly instead of adding a lineup that can't play.
+        if (!online()) return say("This TV is offline. Connect it to the internet to watch free channels.")
         val copy = runCatching {
             val dir = java.io.File(context.filesDir, "playlists").also { it.mkdirs() }
             java.io.File(dir, "free-channels.m3u").also { out ->
@@ -314,6 +317,12 @@ class AppState(
         }.getOrNull() ?: return say("Couldn't open the free channels list")
         addDraft(SourceDraft(SourceSetup.KIND_M3U, "Free channels", "file://" + copy.absolutePath))
     }
+
+    private fun online(): Boolean = runCatching {
+        val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }.getOrDefault(true)
 
     fun addDraft(input: SourceDraft, onProblem: () -> Unit = {}) {
         val draft = if (input.name.isNotBlank()) input else input.copy(
@@ -330,7 +339,12 @@ class AppState(
         busy = "Checking your login…"
         scope.launch {
             try {
-                when (val result = graph.sourceRepository.verify(draft)) {
+                // A server that never answers shouldn't leave "Checking your login…" up forever.
+                // The network call itself can't be interrupted, so wait on it with a time limit and let it finish unseen.
+                val pending = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob()).async { graph.sourceRepository.verify(draft) }
+                val checked = kotlinx.coroutines.withTimeoutOrNull(45_000) { pending.await() }
+                    ?: VerifyResult.Unreachable(VerifyResult.Reason.Timeout)
+                when (val result = checked) {
                     VerifyResult.Ok -> {
                         val id = graph.sourceRepository.add(draft)
                         busy = "Loading channels and TV Guide…"

@@ -120,7 +120,7 @@ data class AppSettings(
         const val PANEL_OPACITY_MAX = 1.0f
         const val AUDIO_DELAY_MIN = -500
         const val AUDIO_DELAY_MAX = 500
-        val FONT_SCALE_CHOICES = listOf(0.9f, 1.0f, 1.15f, 1.3f)
+        val FONT_SCALE_CHOICES = listOf(0.9f, 1.0f, 1.15f, 1.3f, 1.5f)
         val SLEEP_CHOICES = listOf(15, 30, 45, 60, 90, 120)
 
         /** Remote buttons that can be reassigned. */

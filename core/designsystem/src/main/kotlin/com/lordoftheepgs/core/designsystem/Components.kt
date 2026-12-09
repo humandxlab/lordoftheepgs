@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -131,5 +132,31 @@ fun EmptyState(
             }
             LotButton(actionLabel, onAction, Modifier.padding(top = LotSpace.l).focusRequester(action), primary = true)
         }
+    }
+}
+
+/** A small turning arc for anything that is loading. */
+@Composable
+fun Spinner(modifier: Modifier = Modifier, size: Dp = 20.dp, color: Color = LotFocus.Border) {
+    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "spinner")
+    val angle = turn.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "angle",
+    )
+    androidx.compose.foundation.Canvas(modifier.size(size)) {
+        val stroke = this.size.minDimension * 0.14f
+        drawArc(
+            color = color,
+            startAngle = angle.value,
+            sweepAngle = 270f,
+            useCenter = false,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+            size = androidx.compose.ui.geometry.Size(this.size.width - stroke, this.size.height - stroke),
+        )
     }
 }

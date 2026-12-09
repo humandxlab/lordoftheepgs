@@ -401,7 +401,7 @@ private fun AppearancePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
                 onChange(s.copy(theme = "custom", customColors = "$bg,$it"))
             }
         }
-        item(key = "font") { ChoiceRow("Text size", s.fontScale, AppSettings.FONT_SCALE_CHOICES, { "${(it * 100).toInt()}%" }) { onChange(s.copy(fontScale = it)) } }
+        item(key = "font") { ChoiceRow("Text size", s.fontScale, AppSettings.FONT_SCALE_CHOICES, { fontLabel(it) }) { onChange(s.copy(fontScale = it)) } }
         item(key = "logosA") { ToggleRow("Show channel logos", s.showLogos, summary = "Off shows each channel's initials") { onChange(s.copy(showLogos = it)) } }
     }
 }
@@ -544,4 +544,15 @@ private fun AboutPane(s: AppSettings, onChange: (AppSettings) -> Unit, version: 
             ) {}
         }
     }
+}
+
+private fun fontLabel(scale: Float): String {
+    val name = when {
+        scale < 0.95f -> "Small"
+        scale < 1.05f -> "Standard"
+        scale < 1.2f -> "Large"
+        scale < 1.4f -> "Larger"
+        else -> "Largest"
+    }
+    return "$name (${(scale * 100).toInt()}%)"
 }
