@@ -1,0 +1,10 @@
+gate self-test: ok
+== J25 Big provider: 15,000 channels, 170 MB guide, 2 GB box
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080/big
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the 15,000-channel lineup loaded
