@@ -557,11 +557,11 @@ class Gate:
         # until the focused cell is the live one.
         for _ in range(3):
             f = tv.focused()
-            if f and f.l >= 520 and re.search(r"Live", f.all_text()):
+            if f and f.l >= 520 and re.search(r"(?i)\blive\b", f.all_text()):
                 break
             tv.press("right", wait=1)
         f = tv.focused()
-        if not (f and re.search(r"Live", f.all_text())):
+        if not (f and re.search(r"(?i)\blive\b", f.all_text())):
             raise Blocked(f"could not put focus on the live airing (focus: {f.all_text()[:60] if f else 'none'})")
         self.shot("live-airing")
         live = (f.l, f.all_text())
@@ -572,7 +572,7 @@ class Gate:
         txt = f.all_text() if f else ""
         self.check(f is not None and f.l >= 520, f"Left from the live airing stays in the guide grid (focus: {txt[:60]})")
         moved = f is not None and f.l < live[0] - 20 and txt != live[1]
-        self.check(moved and not re.search(r"Live", txt),
+        self.check(moved and not re.search(r"(?i)\blive\b", txt),
                    f"Left from the live airing reaches the previous airing (live cell at x={live[0]} '{live[1][:40]}'; "
                    f"after Left focus at x={f.l if f else '-'} '{txt[:40]}')")
         # Catch-up needs more than the half hour that happens to be on screen: how far back the first
@@ -758,7 +758,13 @@ class Gate:
         if not hits:
             return None
         n = hits[0]
-        # The logo tile sits left of the channel number, from the number's top to about 60 px below.
+        # The logo tile is the unlabelled box on the same row as the channel number, on either side of it
+        # (0d5b69d drew it left of the number; later builds draw it right of the number).
+        slots = [x for x in self.tv.nodes if not x.all_text() and 40 <= x.r - x.l <= 160 and 30 <= x.b - x.t <= 90
+                 and x.t >= n.t - 20 and x.b <= n.b + 20 and x.r <= 560 and x is not n]
+        if slots:
+            x = min(slots, key=lambda x: abs(x.cx - n.cx))
+            return (x.l, x.t, x.r, x.b)
         return (max(0, n.l - 130), n.t - 15, max(n.l - 12, 1), n.t + 60)
 
     # ---- demo lineup, themes, logos, name --------------------------------------------------
@@ -776,7 +782,7 @@ class Gate:
         self.check(not tv.has(r"^Harbour News|Northline|Sample channel \d"),
                    "the demo shows a real free lineup, not made-up placeholder channels")
         f = tv.focused()
-        self.check(f is not None and re.search(r"Live", f.all_text()),
+        self.check(f is not None and re.search(r"(?i)\blive\b", f.all_text()),
                    f"the guide opens on a live programme (focus is on: {f.all_text()[:60] if f else 'nothing'})")
         tv.press("ok", wait=8)
         self.check(self.video_plays("demo-preview"), "a demo channel actually plays video in the guide preview")
@@ -1592,11 +1598,11 @@ class Gate:
         f = None
         for _ in range(3):
             f = tv.focused()
-            if f and f.l >= 520 and re.search(r"Live", f.all_text()):
+            if f and f.l >= 520 and re.search(r"(?i)\blive\b", f.all_text()):
                 break
             tv.press("right", wait=1)
         f = tv.focused()
-        if not (f and re.search(r"Live", f.all_text())):
+        if not (f and re.search(r"(?i)\blive\b", f.all_text())):
             raise Blocked(f"could not put focus on a live cell (focus: {f.all_text()[:60] if f else 'none'})")
 
         def title_of(n):
