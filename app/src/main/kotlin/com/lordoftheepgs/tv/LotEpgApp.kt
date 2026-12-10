@@ -615,7 +615,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                         ) {
                             Text(
                                 if (app.sample) "Preview plays here once you add a playlist" else "Preview starts with the channel",
-                                style = LotType.Caption, color = LotSurface.TextSecondary,
+                                style = LotType.Caption, color = Color.White.copy(alpha = 0.85f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(LotSpace.m),
                             )
                         }

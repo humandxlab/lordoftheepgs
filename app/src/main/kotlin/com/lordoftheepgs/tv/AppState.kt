@@ -493,7 +493,8 @@ class AppState(
                 // An address typed without http:// or https://: try https first (many servers are https only),
                 // then plain http, each with its own time limit, and keep whichever answered.
                 val typed = draft.serverUrl.trim()
-                val bare = !typed.startsWith("http://", true) && !typed.startsWith("https://", true)
+                // Only a remote address with no scheme at all; file://, content:// and asset links are left alone.
+                val bare = !typed.contains("://") && !typed.startsWith("/")
                 var used = draft
                 var checked: VerifyResult
                 if (bare) {

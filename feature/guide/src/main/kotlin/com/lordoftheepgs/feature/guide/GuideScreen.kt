@@ -293,7 +293,9 @@ fun GuideScreen(
 private fun HeroHost(focused: MutableState<FocusedCell?>, ids: Set<ChannelId>, fallback: Channel?, hero: @Composable (Airing?, Channel?) -> Unit) {
     // A cell remembered from another lineup (a playlist was just added or switched) is never shown.
     val f = focused.value?.takeIf { it.channel.id in ids }
-    Box(Modifier.fillMaxWidth().height(HeroHeight).clipToBounds()) {
+    // Larger text gets a taller header, so the channel line isn't cut off at 150%.
+    val big = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    Box(Modifier.fillMaxWidth().height(if (big) HeroHeight + 44.dp else HeroHeight).clipToBounds()) {
         hero((f?.cell as? GuideCell.Programme)?.airing, f?.channel ?: fallback)
     }
 }

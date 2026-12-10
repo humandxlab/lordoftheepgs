@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
         app.sideMenu = false; app.miniGuide = false; app.menuOpen = false
         if (name == "phone_setup") { app.go(Screen.PhoneSetup); return }
         if (name == "add_playlist_real") { app.addPrefill = null; app.go(Screen.AddPlaylist); return }
+        if (name == "vod") { app.openVod(); return }
         app.lookAround()
         val sample = com.lordoftheepgs.core.testing.Fixtures
         val details = { airing: com.lordoftheepgs.core.model.Airing ->
