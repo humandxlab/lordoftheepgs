@@ -187,6 +187,18 @@ private fun playerBarItems(app: AppState, actions: ActivityActions): List<BarIte
     add(BarItem("\u229E", "Multiview", close { openMultiview(app) }))
     add(BarItem("\u29C9", "Picture in picture", close { actions.enterPip() }))
     add(BarItem("\u266B", "Audio and subtitles") { app.trackPicker = true })
+    // Aspect ratio: each press moves to the next mode, and the label says which one is on.
+    val mode = app.settings.resizeMode
+    add(BarItem("\u25AD", when (mode) {
+        com.lordoftheepgs.core.model.ResizeMode.Fit -> "Aspect: Fit"
+        com.lordoftheepgs.core.model.ResizeMode.Fill -> "Aspect: Fill"
+        com.lordoftheepgs.core.model.ResizeMode.Zoom -> "Aspect: Zoom"
+        com.lordoftheepgs.core.model.ResizeMode.Stretch16x9 -> "Aspect: 16:9"
+        com.lordoftheepgs.core.model.ResizeMode.Stretch4x3 -> "Aspect: 4:3"
+    }) {
+        val all = com.lordoftheepgs.core.model.ResizeMode.entries
+        app.updateSettings(app.settings.copy(resizeMode = all[(mode.ordinal + 1) % all.size]))
+    })
     add(BarItem("CC", if (app.settings.captionsOn) "Captions on" else "Captions off") { app.toggleCaptions() })
     val choices = listOf(0) + AppSettings.SLEEP_CHOICES
     val sleepLeft = app.sleepTimer?.let { (it.remaining(System.currentTimeMillis()) / 60_000).toInt() }
