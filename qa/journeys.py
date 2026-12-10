@@ -1192,8 +1192,8 @@ class Gate:
         self.step(f"rail focus order: {' > '.join(dict.fromkeys(seen))}")
         self.shot("rail-end")
         missing = []
-        for what, rx in (("Switch / remove playlist (sign out)", r"Switch|Sign out|Log ?out|Remove playlist|Playlists"),
-                         ("Start over", r"Start over"), ("Exit", r"\bExit\b")):
+        for what, rx in (("Switch playlist", r"^Switch playlist$"), ("Sign out", r"^Sign out$"),
+                         ("Start over", r"^Start over$"), ("Exit", r"^Exit$")):
             hits = tv.find(rx)
             if not hits:
                 missing.append(what)
@@ -1227,7 +1227,9 @@ class Gate:
         tv.press("ok", wait=1.5)
         self.shot("playlist-options")
         tv.dump()
-        absent = [w for w, rx in (("Switch", r"^Switch"), ("Edit", r"^Edit"), ("Remove", r"^Remove")) if not tv.has(rx)]
+        # Labels as the builder named them (dbc196b): Edit, Update EPG, Remove playlist.
+        absent = [w for w, rx in (("Edit", r"^Edit$"), ("Update EPG", r"^Update EPG$"), ("Remove playlist", r"^Remove playlist$"))
+                  if not tv.has(rx)]
         if absent:
             raise Fail(f"OK on the playlist row did not offer {absent}; on screen: {self.onscreen()}")
         if not tv.select(r"^Remove( playlist)?$"):
@@ -1693,7 +1695,7 @@ class Gate:
         R("J25", "Big provider: 15,000 channels, 170 MB guide, 2 GB box", self.j25_scale, "scale, memory")
         R("J24", "Layout: no cut-off focus or overlaps, all themes and text sizes", self.j24_layout_sweep, "layout")
         R("J26", "UI G1: guide preview plays at the top left on entry", self.j26_g1_preview, "UI review 01 G1")
-        R("J27", "UI G2: Back opens a panel with every exit; playlist Switch/Edit/Remove", self.j27_g2_back_panel, "UI review 01 G2")
+        R("J27", "UI G2: Back opens a panel with every exit; playlist Edit/Update EPG/Remove", self.j27_g2_back_panel, "UI review 01 G2")
         R("J28", "UI G3: no top text tab bar on the guide", self.j28_g3_no_tab_bar, "UI review 01 G3")
         R("J29", "UI G4: at least 7 full guide rows, none cut under the ruler", self.j29_g4_rows, "UI review 01 G4")
         R("J30", "UI G5: focused guide cell is a solid, contrasting fill in every theme", self.j30_g5_focus_fill, "UI review 01 G5")
