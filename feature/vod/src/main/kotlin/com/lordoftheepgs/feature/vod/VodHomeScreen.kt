@@ -269,9 +269,9 @@ private fun buildRails(
         if (query.isNotEmpty()) {
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
-            val cats = VodBrowser.categoriesWithTitles(movieCategories, VodBrowser.movieCategoryIds(movies))
+            val cats = VodBrowser.categoriesWithTitles(movieCategories, VodBrowser.movieCategoryIds(movies)).distinctBy { it.id }
             cats.forEach { c ->
-                val inCat = VodBrowser.moviesIn(shown, c.id)
+                val inCat = VodBrowser.moviesIn(shown, c.id).distinctBy { it.streamId }
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
             val catIds = cats.mapTo(HashSet()) { it.id }
@@ -287,9 +287,9 @@ private fun buildRails(
         if (query.isNotEmpty()) {
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
-            val cats = VodBrowser.categoriesWithTitles(seriesCategories, VodBrowser.seriesCategoryIds(series))
+            val cats = VodBrowser.categoriesWithTitles(seriesCategories, VodBrowser.seriesCategoryIds(series)).distinctBy { it.id }
             cats.forEach { c ->
-                val inCat = VodBrowser.seriesIn(shown, c.id)
+                val inCat = VodBrowser.seriesIn(shown, c.id).distinctBy { it.seriesId }
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
             val catIds = cats.mapTo(HashSet()) { it.id }
@@ -297,7 +297,8 @@ private fun buildRails(
             if (rest.isNotEmpty()) out += Rail("all", if (cats.isEmpty()) "All series" else "More series", rest.map(::item))
         }
     }
-    return out
+    // Providers repeat categories and titles; lazy lists need unique keys or they crash.
+    return out.distinctBy { it.key }.map { r -> Rail(r.key, r.title, r.items.distinctBy { it.key }) }
 }
 
 @Composable
