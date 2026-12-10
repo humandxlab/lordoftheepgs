@@ -29,6 +29,6 @@ sha256sum "$APK" > "$OUT/apk-sha256.txt"
       && git push -qf "$PUSH_URL" "${LIVE_BRANCH:-qa-live}" ) > /dev/null 2>&1
   done ) &
 python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
-  --reqlog /tmp/qa-requests.log --build "$BUILD" --apk "$APK" ${BASELINE:+--baseline "$BASELINE"} ${QA_ONLY:+--only "$QA_ONLY"} 2>&1 | tee "$OUT/run-log.txt"
+  --reqlog /tmp/qa-requests.log --build "$BUILD" --apk "$APK" ${BASELINE:+--baseline "$BASELINE"} ${QA_ONLY:+--only "$QA_ONLY"} $( [ -s qa/https-mock.txt ] && echo --https "$(cat qa/https-mock.txt)" ) 2>&1 | tee "$OUT/run-log.txt"
 cp /tmp/qa-requests.log "$OUT/mock-requests.log" 2>/dev/null || true
 exit 0

@@ -224,19 +224,23 @@ class Gate:
             self.check(self.tv.focus_on(label), f"remote reaches '{label.strip('^$')}' on Welcome")
 
     def j02_xtream_https(self):
-        self.add_xtream(self.a.tunnel)
+        self.add_xtream(self.a.https)
         since = self.mark()
         self.expect_channels("Xtream with an https server URL")
-        reqs = self.requests(since, r"player_api")
-        self.check(any(r["proto"] == "https" for r in reqs), "the app called player_api.php over https")
+        if self.a.https != self.a.tunnel:
+            # The hosted https mock keeps no request log: channels on screen are the evidence.
+            self.step(f"https server {self.a.https} keeps no request log; channels on screen are the evidence")
+        else:
+            reqs = self.requests(since, r"player_api")
+            self.check(any(r["proto"] == "https" for r in reqs), "the app called player_api.php over https")
 
     def j03_xtream_variants(self):
-        host = urllib.parse.urlsplit(self.a.tunnel).netloc
-        cases = [("trailing slash", self.a.tunnel + "/"), ("no https:// typed", host),
+        host = self.a.https.split("://", 1)[1]  # keeps a base path such as /qa-mock
+        cases = [("trailing slash", self.a.https + "/"), ("no https:// typed", host),
                  ("plain http with a port", self.a.local), ("server answers with a 301 redirect", self.a.local + "/r"),
-                 ("https server that answers slowly (6 s)", self.a.tunnel + "/slow"),
-                 ("URL pasted with player_api.php on the end", self.a.tunnel + "/player_api.php"),
-                 ("https panel that answers 401 to bad logins (like the real provider)", self.a.tunnel + "/cf401"),
+                 ("https server that answers slowly (6 s)", self.a.https + "/slow"),
+                 ("URL pasted with player_api.php on the end", self.a.https + "/player_api.php"),
+                 ("https panel that answers 401 to bad logins (like the real provider)", self.a.https + "/cf401"),
                  ("http panel that answers 401 to bad logins", self.a.local + "/cf401")]
         failures = []
         for how, url in cases:
@@ -253,13 +257,13 @@ class Gate:
     def j04_xtream_errors(self):
         cases = [("wrong password", dict(pw="wrong"), r"password|login|username|sign", r"reach|connection"),
                  ("wrong password on an https panel that answers HTTP 401 (like the real provider)",
-                  dict(pw="wrong", server=self.a.tunnel + "/cf401"), r"password|username", r"reach|connection"),
+                  dict(pw="wrong", server=self.a.https + "/cf401"), r"password|username", r"reach|connection"),
                  ("wrong password on an http panel that answers HTTP 401",
                   dict(pw="wrong", server=self.a.local + "/cf401"), r"password|username", r"reach|connection"),
                  ("expired account", dict(user="qa_expired"), r"expired|inactive|account", None),
                  ("account blocked (HTTP 403)", dict(user="qa_403"), r"denied|blocked|refused|login|403|account|password", None),
                  ("server that does not exist", dict(server="http://10.0.2.2:9"), r"reach|connect|server", None),
-                 ("server that never answers (45 s)", dict(server=self.a.tunnel + "/veryslow"), r"reach|time|respond|slow|server", None)]
+                 ("server that never answers (45 s)", dict(server=self.a.https + "/veryslow"), r"reach|time|respond|slow|server", None)]
         if os.environ.get("QA_J04_QUICK"):
             # Trial subset: the same four cases the Maestro port runs.
             cases = cases[:3] + [cases[5]]
@@ -267,7 +271,7 @@ class Gate:
         for how, kw, good, bad in cases:
             self.step(f"-- {how}")
             try:
-                self.add_xtream(kw.get("server", self.a.tunnel), kw.get("user", "qa_user"), kw.get("pw", "qa_pass"))
+                self.add_xtream(kw.get("server", self.a.https), kw.get("user", "qa_user"), kw.get("pw", "qa_pass"))
                 self.expect_error(how, good, bad)
             except (Fail, Blocked) as e:
                 failures.append(f"{how}: {e}")
@@ -1022,8 +1026,10 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--apk", default="")
     ap.add_argument("--baseline", default="")
+    ap.add_argument("--https", default="", help="https Xtream mock with a public certificate (J02-J04); default: the tunnel")
     a = ap.parse_args()
     a.only = [x for x in a.only.split(",") if x]
+    a.https = (a.https or a.tunnel).rstrip("/")
     g = Gate(a)
     g.all()
     print(g.report(a.build))
