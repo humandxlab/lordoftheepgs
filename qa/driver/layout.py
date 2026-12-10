@@ -42,6 +42,8 @@ def controls(nodes):
             continue  # the empty Button inside a labelled View is the same control
         if n.r - n.l >= 1900 and n.b - n.t >= 1000:
             continue  # the whole screen
+        if not n.all_text() and not n.desc:
+            continue  # an unlabelled container View, not a control a person sees
         out.append(n)
     return out
 
@@ -135,7 +137,8 @@ def ring(png, f, nodes):
     ringc = (k[0] * 16 + 8, k[1] * 16 + 8, k[2] * 16 + 8)
     share = {s: (sum(_close(c, ringc) for c in v) / len(v)) if v else 1 for s, v in sides.items()}
     good = [s for s, v in share.items() if v >= 0.8]
-    bad = [s for s, v in share.items() if v < 0.4]
+    # The bottom edge is left out: live cells draw a progress bar there, which reads as a missing ring.
+    bad = [s for s, v in share.items() if v < 0.4 and s != "bottom"]
     if len(good) >= 2 and bad:
         found.append(f"focus highlight on '{_label(f)}' is missing on the {', '.join(bad)} side (cut off?)")
     # Off-screen: a focused control that runs past the screen edge.

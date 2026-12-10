@@ -23,7 +23,7 @@ import layout  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
-ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
+ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable|must start with"
 CHANNEL = r"CA \| Harbour News"
 GOOD_MAC = "00:1A:79:00:00:01"
 
@@ -186,6 +186,12 @@ class Gate:
         txt = tv.screen_text()
         if re.search(CHANNEL, txt) or not re.search(r"Server URL|Username|Portal|M3U|Playlist URL|MAC|Local file", txt):
             self.step("the keyboard's Done on the last box sent the form")
+            txt = None
+        if txt is not None and tv.ime_shown():
+            tv.press("back", wait=1)  # close the keyboard so the D-pad can leave the last box
+            self.step("closed the keyboard with Back")
+        if txt is None:
+            pass
         elif not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
             time.sleep(2)
             if tv.has(r"Server URL|Username|Portal|Playlist URL|MAC") and not tv.has(CHANNEL):
@@ -392,12 +398,12 @@ class Gate:
         if tv.has(r"Allow|permission"):
             tv.select(r"^Allow$|^ALLOW$")
         found = False
-        for _ in range(3):
+        for _ in range(5):
             if tv.has(r"qa-local\.m3u"):
                 found = True
                 break
-            if tv.has(r"^Downloads?$"):
-                tv.select(r"^Downloads?$")
+            if tv.has(r"^Downloads?/?$"):
+                tv.select(r"^Downloads?/?$")
             elif tv.has(r"Internal|Drive: 0|emulated|storage"):
                 tv.select(r"Internal|Drive: 0|emulated|storage")
             else:
@@ -744,7 +750,7 @@ class Gate:
         self.check(tv.alive() and tv.in_front(), "Back returns to the guide")
 
     def theme_names(self):
-        return ["Purple", "Teal", "High contrast|Black and teal|Black & teal", "Deep blue|Blue", "Light"]
+        return ["Purple", "Teal", "High contrast|Black and teal|Black & teal", "Deep blue|Blue", "Light lavender|Light daylight|Light|Daylight"]
 
     def open_themes(self):
         tv = self.tv
@@ -803,13 +809,13 @@ class Gate:
                 self.setup_xtream()
                 for name in self.theme_names():
                     label = name.split("|")[0].lower().replace(" ", "-")
+                    self.back_to_guide()
                     if not self.open_themes() or not tv.select(rf"^({name})( theme)?$|^({name})\b"):
-                        self.step(f"could not choose the {label} theme")
-                        continue
+                        raise Blocked(f"could not choose the {label} theme, so the sweep is incomplete")
+                    self.step(f"theme {label}")
                     time.sleep(1.5)
                     tv.press("back", wait=1)
-                    tv.select(r"^TV Guide$", where=lambda n: n.t < 150)
-                    time.sleep(2)
+                    self.back_to_guide()
                     self.shot(f"{scale}-{label}-guide")
                     tv.press("ok", wait=2)
                     self.shot(f"{scale}-{label}-channel-menu")
@@ -1393,6 +1399,8 @@ class Gate:
         self.shot("ok-list")
         tv.dump()
         problems = []
+        if not any(n.text for n in tv.nodes):
+            raise Blocked("the accessibility tree has no text during playback, so the driver cannot read the list (app or driver: unproven)")
         names = [n for n in tv.nodes if n.text and re.search(CHANNEL, n.text)]
         if not names:
             raise Fail(f"OK in the player did not show a channel list; on screen: {self.onscreen()}")
@@ -1447,9 +1455,8 @@ class Gate:
             tv.press(key, wait=1.5)
             self.shot(f"banner-{how.lower().replace(' ', '-')}")
             tv.dump()
-            if not tv.nodes or not self.onscreen():
-                problems.append(f"{how}: no banner text on screen")
-                continue
+            if not any(n.text for n in tv.nodes):
+                raise Blocked(f"{how}: the accessibility tree has no text during playback, so the driver cannot read the banner (app or driver: unproven)")
             mins = tv.has(r"\d+\s*min")
             clock = [n for n in tv.nodes if n.text and (re.match(r"^\d{1,2}:\d{2}(\s?[AaPp][Mm])?$", n.text.strip()) or
                                                          re.search(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b|\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", n.text))]

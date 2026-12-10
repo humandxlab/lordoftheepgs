@@ -50,7 +50,10 @@ CHANNELS = [
     (106, 6, "CA | Kids Club", "4", "kids.club.ca", 1, "ch2"),
 ]
 CATEGORIES = [("1", "CA | News"), ("2", "CA | Sports"), ("3", "International"), ("4", "Kids")]
-VOD = [(201, "The Moth (2024)", "10", "mp4"), (202, "Harbour Lights (2023)", "10", "mp4")]
+VOD = [(201, "The Moth (2024)", "10", "mp4"), (202, "Harbour Lights (2023)", "10", "mp4"),
+       (203, "Northern Arch (2022)", "10", "mp4"), (204, "Signal Lost (2021)", "10", "mp4"),
+       (205, "Quiet Grid (2020)", "10", "mp4"), (206, "Violet Hour (2019)", "10", "mp4")]
+VOD_RATING = {201: "7.1", 202: "6.4", 203: "8.0", 204: "5.9", 205: "7.7", 206: "6.8"}
 SERIES = [(301, "Northline Stories", "20")]
 EPISODES = [(3011, 1, 1, "Pilot"), (3012, 1, 2, "Second Shift")]
 TITLES = ["Morning Report", "City Desk", "Late Edition", "The Panel", "Weather Watch", "Headlines",
@@ -334,16 +337,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.json([{"category_id": "10", "category_name": "Movies", "parent_id": 0}])
         if action == "get_vod_streams":
             return self.json([{"num": i + 1, "name": n, "stream_type": "movie", "stream_id": sid,
-                               "stream_icon": f"{self.base()}/logos/{sid}.png", "rating": "7.1",
-                               "rating_5based": 3.5, "added": "1700000000", "category_id": c,
+                               "stream_icon": f"{self.base()}/logos/{sid}.png", "rating": VOD_RATING.get(sid, "7.1"),
+                               "rating_5based": round(float(VOD_RATING.get(sid, "7.1")) / 2, 1), "added": "1700000000", "category_id": c,
                                "container_extension": ext, "custom_sid": "", "direct_source": ""}
                               for i, (sid, n, c, ext) in enumerate(VOD + (BIG_VOD if self.big else []))])
         if action == "get_vod_info":
             sid = int(q.get("vod_id", 0))
             v = next((x for x in VOD if x[0] == sid), VOD[0])
-            return self.json({"info": {"name": v[1], "plot": "A QA test film.", "duration_secs": 120,
-                                       "duration": "00:02:00", "movie_image": f"{self.base()}/logos/{sid}.png",
-                                       "genre": "Drama", "releasedate": "2024-01-01", "rating": "7.1"},
+            year = v[1][-5:-1] if v[1].endswith(")") else "2024"
+            return self.json({"info": {"name": v[1], "plot": f"{v[1][:-7]} is a QA test film about a quiet town, a lost signal and the people who wait for it.",
+                                       "duration_secs": 120, "duration": "00:02:00", "movie_image": f"{self.base()}/logos/{v[0]}.png",
+                                       "genre": "Drama", "releasedate": f"{year}-01-01", "rating": VOD_RATING.get(v[0], "7.1")},
                               "movie_data": {"stream_id": v[0], "name": v[1], "container_extension": v[3]}})
         if action == "get_series_categories":
             return self.json([{"category_id": "20", "category_name": "Series", "parent_id": 0}])
