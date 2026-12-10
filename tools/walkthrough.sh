@@ -223,6 +223,8 @@ adb shell am start -n $PKG/.MainActivity --es font_scale 1.0 > /dev/null
 open guide
 key KEYCODE_BACK
 shot 86-back-menu-normal 2
+key KEYCODE_DPAD_LEFT
+shot 86b-back-menu-rail 2
 key KEYCODE_BACK
 shot 87-exit-prompt 2
 key KEYCODE_BACK

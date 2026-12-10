@@ -64,6 +64,7 @@ import com.lordoftheepgs.feature.guide.FilterChips
 import com.lordoftheepgs.feature.guide.GuideCell
 import com.lordoftheepgs.feature.guide.GuideHero
 import com.lordoftheepgs.feature.guide.GuideScreen
+import com.lordoftheepgs.feature.guide.label
 import com.lordoftheepgs.feature.guide.NowNextList
 import com.lordoftheepgs.feature.guide.ProgrammeDetailsPanel
 import com.lordoftheepgs.feature.guide.SearchScreen
@@ -950,46 +951,77 @@ private fun UpdateNotice(update: com.lordoftheepgs.core.ingest.AppVersion, onDis
  */
 @Composable
 private fun SideMenu(app: AppState, actions: ActivityActions) {
-    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    // TiviMate's Back panel: the guide's groups open first, focused on the current one; Left reaches the main
+    // menu rail, which widens to show its labels while it has focus.
+    val groupFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+    var railFocused by remember { mutableStateOf(false) }
+    val filters = app.guideFilters
+    val current = filters.indexOf(app.filter).coerceAtLeast(0)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 4).coerceAtLeast(0))
+    LaunchedEffect(Unit) { repeat(12) { if (runCatching { groupFocus.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
     fun pick(action: () -> Unit) { app.sideMenu = false; action() }
     Box(Modifier.fillMaxSize().background(LotSurface.Scrim.copy(alpha = 0.35f))) {
-        Column(
-            Modifier.fillMaxHeight().width(380.dp)
+        Row(
+            Modifier.fillMaxHeight()
                 .background(LotSurface.Raised)
-                .onFocusChanged { if (it.hasFocus) entered = true else if (entered) app.sideMenu = false }
-                .padding(horizontal = LotSpace.xl, vertical = LotSpace.xxl),
-            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
+                .onFocusChanged { if (it.hasFocus) entered = true else if (entered) app.sideMenu = false },
         ) {
-            Text("MatriArch TV", style = LotType.Title, color = Purple.Accent, modifier = Modifier.padding(start = LotSpace.s, bottom = LotSpace.m))
-            val items = buildList<Pair<String, () -> Unit>> {
-                if (app.sample || app.onlyFreeChannels) add((if (app.sample) "Leave the sample" else "Leave free channels") + " · add my playlist" to { app.leaveFreeChannels() })
-                if (app.playing != null && !app.sample) add("Back to video" to { app.go(Screen.Player) })
-                add("TV Guide" to { app.home() })
-                add("Now & Next" to { app.go(Screen.NowNext) })
-                add("Movies & Series" to { app.openVod() })
-                add("Recordings" to { app.go(Screen.Recordings) })
-                add("Search" to { app.go(Screen.Search) })
-                add("Playlists" to { app.go(Screen.Settings) })
-                add("Add playlist" to { app.addPrefill = null; app.go(Screen.AddPlaylist) })
-                add("Settings" to { app.go(Screen.Settings) })
-                add("Start over" to { app.confirmStartOver = true })
-                add("Restart app" to { actions.restart() })
-                add("Exit" to { app.go(Screen.ExitConfirm) })
+            // Main menu rail.
+            Column(
+                Modifier.fillMaxHeight().width(if (railFocused) 260.dp else 76.dp)
+                    .background(LotSurface.Surface.copy(alpha = 0.6f))
+                    .onFocusChanged { railFocused = it.hasFocus }
+                    .padding(horizontal = LotSpace.s, vertical = LotSpace.xl),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+            ) {
+                Text(if (railFocused) "MatriArch TV" else "M", style = LotType.Title, color = Purple.Accent, maxLines = 1,
+                    modifier = Modifier.padding(start = LotSpace.m, bottom = LotSpace.l))
+                val top = buildList<Triple<String, String, () -> Unit>> {
+                    add(Triple("\u2315", "Search") { app.go(Screen.Search) })
+                    add(Triple("\u25A6", "TV Guide") { app.home() })
+                    add(Triple("\u25B6", "Movies & Series") { app.openVod() })
+                    add(Triple("\u25C9", "Recordings") { app.go(Screen.Recordings) })
+                    add(Triple("\u2630", "Now & Next") { app.go(Screen.NowNext) })
+                    if (app.playing != null && !app.sample) add(Triple("\u21A9", "Back to video") { app.go(Screen.Player) })
+                }
+                top.forEach { (glyph, label, action) -> RailItem(glyph, label, railFocused) { pick(action) } }
+                Spacer(Modifier.weight(1f))
+                RailItem("\u2261", "Playlists", railFocused) { pick { app.go(Screen.Settings) } }
+                RailItem("+", "Add playlist", railFocused) { pick { app.addPrefill = null; app.go(Screen.AddPlaylist) } }
+                RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
+                RailItem("\u21BA", "Start over", railFocused) { pick { app.confirmStartOver = true } }
+                RailItem("\u27F3", "Restart app", railFocused) { pick { actions.restart() } }
+                RailItem("\u23FB", "Exit", railFocused) { pick { app.go(Screen.ExitConfirm) } }
             }
-            items.forEachIndexed { i, (label, action) ->
-                SideMenuItem(label, if (i == 0) Modifier.focusRequester(first) else Modifier) { pick(action) }
+            // The guide's groups.
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.fillMaxHeight().width(360.dp),
+                state = listState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = LotSpace.l, vertical = LotSpace.xl),
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+            ) {
+                if (app.sample || app.onlyFreeChannels) item(key = "leave") {
+                    SideMenuItem((if (app.sample) "Leave the sample" else "Leave free channels") + " · add my playlist", Modifier) { pick { app.leaveFreeChannels() } }
+                }
+                items(filters.size, key = { "g$it" }) { i ->
+                    val f = filters[i]
+                    SideMenuItem(
+                        f.label(),
+                        if (i == current) Modifier.focusRequester(groupFocus) else Modifier,
+                        selected = i == current,
+                    ) { pick { app.filter = f; app.home() } }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SideMenuItem(label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: () -> Unit) {
     androidx.tv.material3.Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -999,8 +1031,29 @@ private fun SideMenuItem(label: String, modifier: Modifier, onClick: () -> Unit)
         ),
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = LotSpace.m), verticalAlignment = Alignment.CenterVertically) {
+            Text(glyph, style = LotType.BodyStrong, modifier = Modifier.width(28.dp), maxLines = 1)
+            if (expanded) Text(label, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = false, onClick: () -> Unit) {
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(48.dp),
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) Purple.Focused.copy(alpha = 0.25f) else Color.Transparent,
+            contentColor = if (selected) LotSurface.TextPrimary else LotSurface.TextSecondary,
+            focusedContainerColor = Purple.Focused,
+            focusedContentColor = LotSurface.OnFocused,
+        ),
+        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
         Box(Modifier.fillMaxSize().padding(horizontal = LotSpace.l), contentAlignment = Alignment.CenterStart) {
-            Text(label, style = LotType.BodyStrong)
+            Text(label, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

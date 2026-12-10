@@ -1,0 +1,120 @@
+name: Provider stress check
+
+# Run by hand. Adds a very large provider and watches for freezes, crashes and memory use. The "real" job only
+# runs when the REAL_XTREAM_* secrets are set, and it publishes numbers only (this repository is public): no
+# screens, logs, names, links or logins. Problems are reported on the provider-stress branch, never as a
+# failed run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stress:
+    name: Large provider (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fake, real]
+    steps:
+      - name: Check whether the real login is set
+        id: gate
+        env:
+          U: ${{ secrets.REAL_XTREAM_URL }}
+        run: |
+          if [ "${{ matrix.mode }}" = real ] && [ -z "$U" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Free disk space for the emulator
+        if: steps.gate.outputs.run == 'true'
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.gate.outputs.run == 'true'
+      - name: Measure the real provider (numbers only)
+        id: shape
+        if: steps.gate.outputs.run == 'true' && matrix.mode == 'real'
+        continue-on-error: true
+        env:
+          REAL_XTREAM_URL: ${{ secrets.REAL_XTREAM_URL }}
+          REAL_XTREAM_USER: ${{ secrets.REAL_XTREAM_USER }}
+          REAL_XTREAM_PASS: ${{ secrets.REAL_XTREAM_PASS }}
+        run: |
+          mkdir -p out
+          python3 tools/provider-shape.py out/real-shape.json > /dev/null 2>&1 || echo '{"error":"shape check failed"}' > out/real-shape.json
+      - name: Build debug APK
+        id: build
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: ./gradlew :app:assembleDebug --console=plain -q
+      - name: Enable KVM
+        if: steps.build.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Add the provider on a 2 GB TV emulator and watch
+        id: run
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          REAL_XTREAM_URL: ${{ matrix.mode == 'real' && secrets.REAL_XTREAM_URL || '' }}
+          REAL_XTREAM_USER: ${{ matrix.mode == 'real' && secrets.REAL_XTREAM_USER || '' }}
+          REAL_XTREAM_PASS: ${{ matrix.mode == 'real' && secrets.REAL_XTREAM_PASS || '' }}
+        with:
+          disk-size: 4096M
+          ram-size: 2048M
+          heap-size: 256M
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/stress-run.sh app/build/outputs/apk/debug/app-debug.apk out ${{ matrix.mode }} > /dev/null 2>&1
+      - name: Publish results to the provider-stress branch
+        if: always() && steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          MODE: ${{ matrix.mode }}
+          REAL_XTREAM_URL: ${{ secrets.REAL_XTREAM_URL }}
+          REAL_XTREAM_USER: ${{ secrets.REAL_XTREAM_USER }}
+          REAL_XTREAM_PASS: ${{ secrets.REAL_XTREAM_PASS }}
+        run: |
+          set -e
+          mkdir -p out
+          if [ "$MODE" = real ]; then
+            # Keep only the two numbers files, and refuse to publish if either contains any part of the login.
+            find out -type f ! -name 'result-real.txt' ! -name 'real-shape.json' -delete
+            python3 - <<'PY'
+          import os, pathlib, sys
+          secrets = [os.environ.get(k, "") for k in ("REAL_XTREAM_URL", "REAL_XTREAM_USER", "REAL_XTREAM_PASS")]
+          host = secrets[0].split("//")[-1].split("/")[0].split(":")[0]
+          bad = [s for s in secrets + [host] if len(s) >= 3]
+          for f in pathlib.Path("out").glob("*"):
+              t = f.read_text(errors="ignore")
+              if any(b in t for b in bad):
+                  f.write_text("withheld: this file mentioned the login\n")
+          PY
+          fi
+          echo "${{ steps.run.outcome }}" > "out/outcome-$MODE.txt"
+          git fetch -q origin provider-stress 2>/dev/null && git worktree add -q ../ps origin/provider-stress 2>/dev/null || { git worktree add -q --detach ../ps && (cd ../ps && git checkout -q --orphan provider-stress && git rm -rqf . || true); }
+          mkdir -p "../ps/$MODE" && rm -rf "../ps/$MODE"/* && cp -r out/. "../ps/$MODE/"
+          cd ../ps
+          git config user.name DS
+          git config user.email humandxlab@users.noreply.github.com
+          git add -A
+          git commit -qm "Provider stress ($MODE) from ${GITHUB_SHA::7}: ${{ steps.run.outcome }}" || exit 0
+          for i in 1 2 3; do git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:provider-stress && break; git pull -q --rebase origin provider-stress || true; done
