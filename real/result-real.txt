@@ -1,0 +1,5 @@
+relay: phone post: 201
+database over 1 MB after: 30 s
+peak memory (PSS, KB): 265896
+60 key presses took 21 s
+still running at the end

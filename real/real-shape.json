@@ -1,0 +1,44 @@
+{
+ "login": {
+  "ok": false,
+  "seconds": 0.0,
+  "error": "ValueError",
+  "max_connections": null,
+  "formats": null
+ },
+ "get_live_categories": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "get_vod_categories": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "get_series_categories": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "live": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "vod": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "series": {
+  "bytes": 0,
+  "seconds": 0.0,
+  "error": "ValueError"
+ },
+ "xmltv": {
+  "bytes": 0,
+  "error": "ValueError",
+  "seconds": 0.0
+ }
+}
