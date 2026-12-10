@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.lordoftheepgs.tv/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lordoftheepgs.tv/.MainActivity
+TotalTime: 2143
+WaitTime: 2145
+Complete

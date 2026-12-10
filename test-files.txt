@@ -1,0 +1,3 @@
+total 12
+-rw-rw-rw- 1 u0_a76 u0_a76 649 2026-12-10 17:19 test.m3u
+-rw-rw-rw- 1 u0_a76 u0_a76   0 2026-12-10 17:19 test.xml

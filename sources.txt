@@ -1,0 +1,17 @@
+wrong phone post: 201
+m3u phone post: 201
+files:
+total 44
+-rw------- 1 u0_a76 u0_a76   169 2026-12-10 17:28 pairing.txt
+drwx------ 2 u0_a76 u0_a76  4096 2026-12-10 17:29 playlists
+-rw-rw-rw- 1 u0_a76 u0_a76   649 2026-12-10 17:19 test.m3u
+-rw-rw-rw- 1 u0_a76 u0_a76 14791 2026-12-10 17:19 test.xml
+
+files/playlists:
+total 0
+stream requests: 0
+      1 GET /epg.xml
+     13 GET /player_api.php
+      2 GET /playlist.m
+      7 GET /stalker/server/load.php
+      1 GET /xmltv.php

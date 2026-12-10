@@ -1,0 +1,466 @@
+fake: "GET /player_api.php?username=tester&password=test-pass-12 HTTP/1.1" 401 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123 HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123 HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_live_streams HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_live_categories HTTP/1.1" 200 -
+fake: "GET /xmltv.php?username=tester&password=test-pass-123 HTTP/1.1" 200 -
+fake: "GET /playlist.m3u HTTP/1.1" 200 -
+fake: "GET /playlist.m3u HTTP/1.1" 200 -
+fake: "GET /epg.xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=stb&action=get_profile&hd=1&stb_type=MAG250&sn=&device_id=&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=stb&action=get_profile&hd=1&stb_type=MAG250&sn=&device_id=&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=itv&action=get_genres&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=itv&action=get_all_channels&JsHttpRequest=1-xml HTTP/1.1" 200 -
+fake: "GET /stalker/server/load.php?type=itv&action=get_epg_info&period=72&JsHttpRequest=1-xml HTTP/1.1" 200 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58226)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46978)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46982)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 46986)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 35596)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42398)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42410)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 42418)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41542)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 57514)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 57530)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 57536)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60856)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56616)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56632)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56640)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 39048)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 129, in do_GET
+    return self.video()
+           ~~~~~~~~~~^^
+  File "/home/runner/work/lordoftheepgs/lordoftheepgs/tools/fake-provider.py", line 153, in video
+    size = os.path.getsize(TS)
+  File "<frozen genericpath>", line 86, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lot-test/test.ts'
+----------------------------------------
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_categories HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_series_categories HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_streams HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_series HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_info&vod_id=100288 HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_info&vod_id=100252 HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_info&vod_id=100289 HTTP/1.1" 200 -
+fake: "GET /player_api.php?username=tester&password=test-pass-123&action=get_vod_info&vod_id=100290 HTTP/1.1" 200 -
