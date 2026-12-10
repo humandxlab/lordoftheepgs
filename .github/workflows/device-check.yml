@@ -3,6 +3,11 @@ name: Device check
 # Run by hand. Problems are reported on the device-screens branch, not as a failed run.
 on:
   workflow_dispatch:
+    inputs:
+      walkthrough:
+        description: Run the emulator walkthrough before publishing (off = build, sign check and publish only)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -40,14 +45,14 @@ jobs:
           echo "Signing with the stable key"
           ./gradlew :app:assembleDebug --console=plain
       - name: Enable KVM
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && format('{0}', inputs.walkthrough) != 'false'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run screen walkthrough
         id: walk
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && format('{0}', inputs.walkthrough) != 'false'
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -75,7 +80,7 @@ jobs:
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" device-screens
       - name: Check the signer is the stable key
         id: signer
-        if: steps.walk.outcome == 'success'
+        if: steps.walk.outcome == 'success' || (steps.build.outcome == 'success' && !(format('{0}', inputs.walkthrough) != 'false'))
         continue-on-error: true
         run: |
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
@@ -84,7 +89,7 @@ jobs:
           echo "Signer SHA-256: $GOT"
           [ "$GOT" = "$WANT" ] || { echo "::error::APK is not signed with the stable key"; exit 1; }
       - name: Attach APK to the latest test build release
-        if: steps.walk.outcome == 'success' && steps.signer.outcome == 'success'
+        if: steps.signer.outcome == 'success'
         # GitHub's API sometimes answers 500 for a moment: retry, and never fail the run over it (failed runs
         # email the owner). The builder checks the release's commit and checksum after every run anyway.
         continue-on-error: true
