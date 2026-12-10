@@ -27,8 +27,11 @@ sha256sum "$APK" > "$OUT/apk-sha256.txt"
     ( cd /tmp/live && git init -q && git checkout -q -b "${LIVE_BRANCH:-qa-live}" && git add -A \
       && git -c user.name=DS -c user.email=humandxlab@users.noreply.github.com commit -qm "QA gate in progress" \
       && git push -qf "$PUSH_URL" "${LIVE_BRANCH:-qa-live}" ) > /dev/null 2>&1
-  done ) &
+  done ) > /dev/null 2>&1 < /dev/null &
+LIVE_PID=$!
 python3 qa/journeys.py --out "$OUT" --tunnel "$TUNNEL" --local http://10.0.2.2:8080 \
   --reqlog /tmp/qa-requests.log --build "$BUILD" --apk "$APK" ${BASELINE:+--baseline "$BASELINE"} ${QA_ONLY:+--only "$QA_ONLY"} $( [ -s qa/https-mock.txt ] && echo --https "$(cat qa/https-mock.txt)" ) 2>&1 | tee "$OUT/run-log.txt"
 cp /tmp/qa-requests.log "$OUT/mock-requests.log" 2>/dev/null || true
+# Stop the live-results loop, or the emulator step waits on it until the job times out.
+kill "$LIVE_PID" 2>/dev/null; pkill -P "$LIVE_PID" 2>/dev/null
 exit 0
