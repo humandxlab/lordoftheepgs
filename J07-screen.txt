@@ -1,0 +1,14 @@
+<FrameLayout 'Choose a playlist file /storage/emulated' [0,0][1920,1080]>
+<LinearLayout 'Choose a playlist file /storage/emulated' [0,0][1920,1080]>
+<FrameLayout 'Choose a playlist file /storage/emulated' [0,0][1920,1080]>
+<ComposeView 'Choose a playlist file /storage/emulated' [0,0][1920,1080]>
+<View 'Choose a playlist file /storage/emulated' [0,0][1920,1080]>
+<TextView 'Choose a playlist file' [96,54][649,125]>
+<TextView '/storage/emulated/0/Download' [96,149][667,196]>
+<TextView 'No folders or .m3u, .m3u8 files here.' [96,220][745,267]>
+<View '.. (up)' [96,291][1824,912]>
+<View '.. (up)' [96,307][1824,403] F>
+<TextView '.. (up)' [103,331][1817,380]>
+<View 'Cancel' [96,933][416,1029]>
+<TextView 'Cancel' [144,960][255,1002]>
+<Button '' [96,936][416,1026]>

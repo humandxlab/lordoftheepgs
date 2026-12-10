@@ -1,0 +1,2 @@
+{"t": "2026-12-10T17:58:17+00:00", "method": "GET", "path": "/cf401/player_api.php?username=qa_user&password=***", "status": 401, "host": "10.0.2.2:8080", "proto": "http", "ua": "MatriArchTV/0.1.46", "note": ""}
+{"t": "2026-12-10T18:06:32+00:00", "method": "GET", "path": "/m3u/playlist.m3u", "status": 200, "host": "10.0.2.2:8080", "proto": "http", "ua": "curl/8.18.0", "note": ""}
