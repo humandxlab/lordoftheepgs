@@ -2,6 +2,7 @@ package com.lordoftheepgs.tv
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -280,6 +281,19 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 com.lordoftheepgs.core.designsystem.LotButton("Remove all and start over", onClick = { app.startOver() })
             }
         }
+        if (app.confirmSignOut) {
+            com.lordoftheepgs.core.designsystem.GlassDialog(
+                title = "Sign out",
+                body = "Removes the playlist, its saved login and its TV Guide from this TV. Favourites, recordings and settings stay.",
+            ) {
+                val cancel = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(Unit) { repeat(12) { if (runCatching { cancel.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+                com.lordoftheepgs.core.designsystem.LotButton("Cancel", onClick = { app.confirmSignOut = false }, primary = true, modifier = Modifier.focusRequester(cancel))
+                app.playlists.forEach { pl ->
+                    com.lordoftheepgs.core.designsystem.LotButton("Sign out of ${pl.name}", onClick = { app.signOut(pl.id) })
+                }
+            }
+        }
         NumberEntryBadge(app.typedDigits, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
         val timer = app.sleepTimer
         if (timer != null) {
@@ -346,7 +360,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         Key.Nine, Key.NumPad9 -> '9'; else -> null
     }
     val typing = app.screen is Screen.Search || app.screen is Screen.AddPlaylist || app.screen is Screen.Pin || app.screen is Screen.Settings
-    if ((app.sideMenu || app.confirmStartOver || app.crashReport != null) && key != Key.Back) return false
+    if ((app.sideMenu || app.confirmStartOver || app.confirmSignOut || app.crashReport != null) && key != Key.Back) return false
     val mapped = mappedAction(app, key)
     return when {
         digit != null && !typing -> { app.digit(digit, t); true }
@@ -366,6 +380,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
         key == Key.Back && app.crashReport != null -> { app.closeCrashReport(); true }
         key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
+        key == Key.Back && app.confirmSignOut -> { app.confirmSignOut = false; true }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
         key == Key.Back && app.sideMenu -> {
             app.sideMenu = false
@@ -976,6 +991,8 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 Modifier.fillMaxHeight().width(if (railFocused) 260.dp else 76.dp)
                     .background(LotSurface.Surface.copy(alpha = 0.6f))
                     .onFocusChanged { railFocused = it.hasFocus }
+                    // A TV screen is about 540 dp tall: the rail scrolls rather than clip at large text sizes.
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     .padding(horizontal = LotSpace.s, vertical = LotSpace.xl),
                 verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
             ) {
@@ -990,10 +1007,11 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                     if (app.playing != null && !app.sample) add(Triple("\u21A9", "Back to video") { app.go(Screen.Player) })
                 }
                 top.forEach { (glyph, label, action) -> RailItem(glyph, label, railFocused) { pick(action) } }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.l))
                 RailItem("\u2261", "Playlists", railFocused) { pick { app.go(Screen.Settings) } }
                 RailItem("+", "Add playlist", railFocused) { pick { app.addPrefill = null; app.go(Screen.AddPlaylist) } }
                 RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
+                if (!app.sample && app.playlists.isNotEmpty()) RailItem("\u21E5", "Sign out", railFocused) { pick { app.confirmSignOut = true } }
                 RailItem("\u21BA", "Start over", railFocused) { pick { app.confirmStartOver = true } }
                 RailItem("\u27F3", "Restart app", railFocused) { pick { actions.restart() } }
                 RailItem("\u23FB", "Exit", railFocused) { pick { app.go(Screen.ExitConfirm) } }

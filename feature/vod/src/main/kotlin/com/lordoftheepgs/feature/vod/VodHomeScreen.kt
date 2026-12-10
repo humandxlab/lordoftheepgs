@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -68,7 +69,16 @@ private fun VodSort.label() = when (this) {
 }
 
 /** One poster in a rail. [key] is stable across tabs and sorts. */
-private class RailItem(val key: String, val title: String, val art: String?, val progress: Float?, val open: () -> Unit)
+private class RailItem(
+    val key: String,
+    val title: String,
+    val art: String?,
+    val progress: Float?,
+    val open: () -> Unit,
+    val rating: Double? = null,
+    val meta: String = "",
+    val plot: String? = null,
+)
 
 private class Rail(val key: String, val title: String, val items: List<RailItem>)
 
@@ -129,12 +139,55 @@ fun VodHomeScreen(
                 modifier = Modifier.weight(1f),
             )
         } else {
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.xl), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
-) {
-                if (hero != null) item(key = "hero") { Hero(hero) }
-                items(rails, key = { it.key }) { rail -> RailRow(rail) }
+            // TiviMate's layout (DS's photos 1538, 1539, 1541): categories down the left, details of the focused
+            // title across the top with its art, and that category's posters below.
+            var selected by remember(tab, query) { mutableStateOf(0) }
+            var focusedItem by remember(tab, query) { mutableStateOf<RailItem?>(null) }
+            val rail = rails.getOrElse(selected) { rails.first() }
+            val catFocus = remember { FocusRequester() }
+            LaunchedEffect(tab) { catFocus.requestWhenReady() }
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+                LazyColumn(
+                    Modifier.width(300.dp).fillMaxHeight(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+                ) {
+                    items(rails.size, key = { rails[it].key }) { i ->
+                        TextPill(
+                            "${rails[i].title}  ${rails[i].items.size}",
+                            selected = i == selected,
+                            onClick = { selected = i },
+                            modifier = Modifier.fillMaxWidth()
+                                .then(if (i == selected) Modifier.focusRequester(catFocus) else Modifier)
+                                .onFocusChanged { if (it.isFocused) { selected = i; focusedItem = null } },
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+                    DetailsHeader(focusedItem ?: rail.items.firstOrNull(), rail.title)
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
+                        contentPadding = PaddingValues(LotSpace.m),
+                        horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
+                        verticalArrangement = Arrangement.spacedBy(LotSpace.m),
+                    ) {
+                        items(rail.items.size, key = { rail.items[it].key }) { i ->
+                            val it = rail.items[i]
+                            Box(Modifier.onFocusChanged { f -> if (f.hasFocus) focusedItem = it }) {
+                                PosterCard(it.title, it.art, onClick = it.open, progress = it.progress)
+                                it.rating?.let { r ->
+                                    Text(
+                                        "%.1f".format(r),
+                                        Modifier.padding(LotSpace.s).background(androidx.compose.ui.graphics.Color(0xFFB04BD8), LotShape.Pill)
+                                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                                        style = LotType.Caption, color = Color.White,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -209,7 +262,10 @@ private fun buildRails(
     }
     if (tab == VodTab.Movies) {
         val shown = VodBrowser.sortMovies(VodBrowser.searchMovies(query, movies), sort)
-        fun item(m: VodStream) = RailItem("m:${m.streamId}", m.name, m.icon, null) { onMovie(m) }
+        fun item(m: VodStream) = RailItem(
+            "m:${m.streamId}", m.name, m.icon, null, { onMovie(m) }, rating = m.rating?.takeIf { it > 0 },
+            meta = listOfNotNull("Movie", Regex("""\((19|20)\d\d\)""").find(m.name)?.value?.trim('(', ')')).joinToString(" · "),
+        )
         if (query.isNotEmpty()) {
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
@@ -224,7 +280,10 @@ private fun buildRails(
         }
     } else {
         val shown = VodBrowser.sortSeries(VodBrowser.searchSeries(query, series), sort)
-        fun item(s: Series) = RailItem("s:${s.seriesId}", s.name, s.cover, null) { onSeries(s) }
+        fun item(s: Series) = RailItem(
+            "s:${s.seriesId}", s.name, s.cover, null, { onSeries(s) }, rating = s.rating?.takeIf { it > 0 },
+            meta = listOfNotNull("Series", s.genre?.takeIf { it.isNotBlank() }).joinToString(" · "), plot = s.plot?.takeIf { it.isNotBlank() },
+        )
         if (query.isNotEmpty()) {
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
@@ -239,6 +298,33 @@ private fun buildRails(
         }
     }
     return out
+}
+
+@Composable
+private fun DetailsHeader(item: RailItem?, category: String) {
+    Box(Modifier.fillMaxWidth().height(220.dp)) {
+        if (item?.art != null) {
+            AsyncImage(
+                model = item.art, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(360.dp),
+            )
+            Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(360.dp).background(
+                Brush.horizontalGradient(0f to LotSurface.Background, 0.6f to LotSurface.Background.copy(alpha = 0.3f), 1f to Color.Transparent),
+            ))
+        }
+        Column(Modifier.align(Alignment.TopStart).fillMaxWidth(0.68f), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+            Text(item?.title ?: category, style = LotType.Display, color = LotSurface.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s), verticalAlignment = Alignment.CenterVertically) {
+                item?.rating?.let { r ->
+                    Text("%.1f".format(r), Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = 6.dp, vertical = 1.dp),
+                        style = LotType.Caption, color = LotSurface.TextPrimary)
+                }
+                if (!item?.meta.isNullOrEmpty()) Text(item!!.meta, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1)
+            }
+            item?.plot?.let { Text(it, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            Text(category, style = LotType.Label, color = LotFocus.Border, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable

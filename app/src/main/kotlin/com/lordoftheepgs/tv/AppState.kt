@@ -341,6 +341,26 @@ class AppState(
         }
     }
 
+    /** The "Sign out" dialog from the Back menu: pick a playlist to remove with its saved login. */
+    var confirmSignOut by mutableStateOf(false)
+
+    fun signOut(sourceId: String) {
+        confirmSignOut = false
+        sideMenu = false
+        scope.launch {
+            val name = playlists.firstOrNull { it.id == sourceId }?.name ?: "playlist"
+            runCatching { graph.sourceRepository.remove(sourceId) }.onFailure { graph.crashLog.record(it) }
+            val left = runCatching { graph.sourceRepository.observeSources().first() }.getOrDefault(emptyList())
+            if (left.isEmpty()) {
+                prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+                runCatching { exoPlayer?.stop() }
+                backStack.clear()
+                screen = Screen.FirstRun
+            }
+            say("Signed out of $name. Its login is removed from this TV.")
+        }
+    }
+
     fun lookAround() { prefs.edit().putBoolean(KEY_SAMPLE_OK, true).apply(); home() }
 
     fun updateSettings(s: AppSettings) {
