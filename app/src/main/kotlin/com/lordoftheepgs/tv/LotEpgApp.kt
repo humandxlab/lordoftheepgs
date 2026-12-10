@@ -156,7 +156,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     val longPressFired = remember { mutableStateOf(false) }
     // Time to usable: tell Android the app is fully drawn once the real guide rows (or the restored channel) are on screen.
     // Shows up in logcat as "Fully drawn", which the Shield speed script reads.
-    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow {
             (app.screen == Screen.Guide && !app.loadingChannels && !app.launching && app.visibleRows.isNotEmpty()) ||
