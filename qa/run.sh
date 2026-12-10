@@ -13,6 +13,10 @@ sleep 20
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell settings put global stay_on_while_plugged_in 7 || true
 adb install -r "$APK" | tee "$OUT/install.txt"
+# Pre-grant the keyboard's microphone so its "Allow Gboard to record audio?" prompt can't steal focus mid-journey.
+for ime in com.google.android.inputmethod.latin com.google.android.tvkeyboard com.google.android.leanback.ime; do
+  adb shell pm grant "$ime" android.permission.RECORD_AUDIO >/dev/null 2>&1 || true
+done
 adb shell wm size > "$OUT/screen-size.txt"
 AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
 SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)

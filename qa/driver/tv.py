@@ -75,6 +75,9 @@ class TV:
         for k in keys:
             self.adb(f"shell input keyevent {KEYS.get(k, k)}")
             time.sleep(wait)
+            if not hasattr(self, "trace"):
+                self.trace = []
+            self.trace = (self.trace + [k])[-40:]
 
     def digits(self, s):
         for ch in s:
@@ -314,6 +317,15 @@ class TV:
         if self.ime_shown():
             self.press("back", wait=0.8)
 
+    def dismiss_system_prompt(self):
+        """A system permission dialog (e.g. the keyboard asking for the microphone) takes focus from the app."""
+        if self.find(r"^Allow .+\?|record audio"):
+            if self.focus_on(r"^Don.t allow$|^Deny$|^DENY$"):
+                self.press("ok", wait=1)
+                self.notes.append("dismissed a system permission prompt that had taken focus")
+                return True
+        return False
+
     def type_into(self, label, value):
         """Moves to the text box by D-pad, opens it with OK, clears it and types like a keyboard."""
         e = self.field_for(label)
@@ -336,10 +348,18 @@ class TV:
             prev = pos
             dx, dy = (e.cx - f.cx, e.cy - f.cy) if f else (0, 1)
             same_column = f is not None and not (e.r < f.l or e.l > f.r)
-            if f is not None and "EditText" in f.cls and not same_column and not f.password:
+            if f is not None and "EditText" in f.cls and not same_column and not f.password and not used_enter:
                 # Left and Right move the cursor inside a text box; the keyboard's Next moves on.
+                used_enter = True
                 self.press("enter", wait=0.8)
                 self.hide_ime()
+                prev = None
+                continue
+            if f is not None and "EditText" in f.cls and not same_column:
+                # Next did not get there (e.g. the last box in a column): leave the box vertically,
+                # through the row above, and come back down into the other column.
+                self.press("up", wait=0.5)
+                self.notes.append(f"left a text box with Up to reach {label!r} in the other column")
                 continue
             key = ("down" if dy > 0 else "up") if (abs(dy) > 30 or same_column) else ("right" if dx > 0 else "left")
             self.press(key, wait=0.4)

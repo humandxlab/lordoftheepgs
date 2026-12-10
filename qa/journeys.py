@@ -118,6 +118,13 @@ class Gate:
         except (Blocked, OverBudget) as e:
             # The driver could not get there: the journey was not tested. Never a silent pass or fail.
             self.cur["status"], self.cur["detail"] = "NOT TESTED", str(e)
+            try:
+                self.tv.dump()
+                f = self.tv.focused()
+                self.step(f"last keys: {' '.join(getattr(self.tv, 'trace', [])[-25:])}; focus ended on "
+                          f"'{f.all_text()[:50] if f else 'nothing'}' {(f.l, f.t, f.r, f.b) if f else ''}")
+            except Exception:  # noqa: BLE001
+                pass
         except Exception as e:  # noqa: BLE001
             self.cur["status"], self.cur["detail"] = "NOT TESTED", f"gate error: {e}\n{traceback.format_exc()[-800:]}"
         finally:
@@ -175,7 +182,11 @@ class Gate:
         self.step(f"chose {name}")
 
     def fill(self, label, value, secret=False):
+        self.tv.dump()
+        self.tv.dismiss_system_prompt()
         err = self.tv.type_into(label, value)
+        if err and self.tv.dismiss_system_prompt():
+            err = self.tv.type_into(label, value)
         if err:
             raise Blocked(err)
         self.step(f"typed {label}: {'***' if secret else value}")
