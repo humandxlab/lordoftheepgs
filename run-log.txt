@@ -1,0 +1,62 @@
+gate self-test: ok
+== J00 Release key and version
+    signer: V2 Signer: certificate DN: O=humandx, CN=MatriArch TV
+V2 Signer: certificate SHA-256 digest: 2a48c9abc06cce280394e976ba8b676e196874c15f6580a2b77254d14c834eca
+    versionCode 146, last release none
+    ok: the APK is signed with the release key (not the debug fallback)
+    no earlier release recorded, so the versionCode check starts with this build
+   PASS 
+== J01 First run: Welcome screen and remote focus
+    ok: remote reaches 'Add playlist' on Welcome
+    ok: remote reaches 'Set up from your phone' on Welcome
+    ok: remote reaches 'free channels|sample channels' on Welcome
+   PASS 
+== J02 Xtream login with an https server URL (the case from the real box)
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: https://matriarch-qa-mock.humandxlab.workers.dev/qa-mock
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: Xtream with an https server URL: channels from the mock provider are on screen
+    https server https://matriarch-qa-mock.humandxlab.workers.dev/qa-mock keeps no request log; channels on screen are the evidence
+   PASS 
+== J08 Phone QR setup from Add playlist
+    Add playlist form open
+    chose ^Xtream Codes$
+    QR code opens https://matriarch.humandx.ca/pair?c=875PK25S#k=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYduXmz4YViUwVp5ihXvmNzKrrb-Gy9Lnbf8b-nZos9JbmK0dQGY7mXaVycj2P9XsTm69UonmdYyjqL-opqcl7g
+    phone filled: ['selected Xtream Codes (server, username, password)', 'password -> password   password  Password', 'username -> username     Username', 'server -> server https://iptv.humandx.ca    Server address', 'clicked Send to TV']
+    phone page problems: ['console error: Loading the script \'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\' violates the following Content Security Policy directive: "script-src \'self\'". Note that \'script-src-elem\' was not explicitly set, so \'script-src\' is used as a fallback. The action has been blocked.', "no field for name; fields: [' server https://iptv.humandx.ca    Server address', ' username     Username', ' password   password  Password', ' epg     Guide (EPG) link optional']"]
+    phone page after sending: Sign in to MatriArch TV
+
+Code on your TV: 875P-K25S
+
+Your details are encrypted on this phone and can only be read by your TV.
+
+Sent. Your TV will sign in withi
+    ok: the TV loaded channels from the phone's login and stayed open
+   PASS 
+== J08b Phone QR setup from the Welcome screen
+    QR code opens https://matriarch.humandx.ca/pair?c=JX4VY3NG#k=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVBOGYjou1hSgtqgZQWeNYPGtiHmkcFkiqFL5N0rfLZq7RQ3vX7NIT0OZ7-4vOKnn2ktvm65xIb0cUV51uab1kQ
+    phone filled: ['selected Xtream Codes (server, username, password)', 'password -> password   password  Password', 'username -> username     Username', 'server -> server https://iptv.humandx.ca    Server address', 'clicked Send to TV']
+    phone page problems: ['console error: Loading the script \'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\' violates the following Content Security Policy directive: "script-src \'self\'". Note that \'script-src-elem\' was not explicitly set, so \'script-src\' is used as a fallback. The action has been blocked.', "no field for name; fields: [' server https://iptv.humandx.ca    Server address', ' username     Username', ' password   password  Password', ' epg     Guide (EPG) link optional']"]
+    phone page after sending: Sign in to MatriArch TV
+
+Code on your TV: JX4V-Y3NG
+
+Your details are encrypted on this phone and can only be read by your TV.
+
+Sent. Your TV will sign in withi
+    ok: the TV loaded channels from the phone's login and stayed open
+   PASS 
+== J22 Name reads MatriArch TV
+    launcher name from the APK: MatriArch TV
+    ok: the Welcome screen says MatriArch TV
+    ok: no old names or wrong capitalisation on Welcome
+    ok: the launcher name is MatriArch TV (APK says MatriArch TV)
+    the moth logo is checked by eye from the welcome and launcher screenshots
+   PASS 
+== J37 Arrow keys leave every text box on Add playlist
+    Add playlist form open
+    chose ^M3U URL$
