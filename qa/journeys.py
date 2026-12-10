@@ -279,9 +279,9 @@ class Gate:
                 failures.append(f"{how} ({url}): {e}")
                 self.shot("variant-failed")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j04_xtream_errors(self):
         cases = [("wrong password", dict(pw="wrong"), r"password|login|username|sign", r"reach|connection"),
@@ -307,9 +307,9 @@ class Gate:
             except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j05_m3u(self):
         failures, untested = [], []
@@ -344,9 +344,9 @@ class Gate:
             except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j06_stalker(self):
         failures, untested = [], []
@@ -371,9 +371,9 @@ class Gate:
             except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j07_local_file(self):
         tv = self.tv
@@ -527,7 +527,7 @@ class Gate:
         # until the focused cell is the live one.
         for _ in range(3):
             f = tv.focused()
-            if f and re.search(r"Live", f.all_text()) and not re.search(CHANNEL, f.all_text()):
+            if f and f.l >= 520 and re.search(r"Live", f.all_text()):
                 break
             tv.press("right", wait=1)
         f = tv.focused()
@@ -539,7 +539,7 @@ class Gate:
         self.shot("past-airing")
         f = tv.focused()
         txt = f.all_text() if f else ""
-        self.check(not re.search(CHANNEL, txt), f"Left from the live airing stays in the guide grid (focus: {txt[:60]})")
+        self.check(f is not None and f.l >= 520, f"Left from the live airing stays in the guide grid (focus: {txt[:60]})")
         self.check(txt and not re.search(r"Live", txt),
                    f"Left from the live airing reaches the previous airing (focus is still on: {txt[:60]})")
         tv.press("ok", wait=3)
@@ -788,9 +788,9 @@ class Gate:
         self.check(tv.has(r"Custom"), "a Custom colour option is offered")
         self.step(f"themes found: {found}")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j24_layout_sweep(self):
         """Every main screen in every preset theme, at normal and large system text."""
@@ -944,9 +944,9 @@ class Gate:
         else:
             failures.append("no setting to turn channel logos off")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     def j22_name(self):
         tv = self.tv
@@ -1129,7 +1129,9 @@ class Gate:
             raise Blocked("could not focus the test channel in the guide")
         for _ in range(3):
             f = tv.focused()
-            if f is not None and not re.search(CHANNEL, f.all_text()):
+            # Programme cells start right of the channel column (x >= 520 at 1080p); their
+            # accessibility text can include the channel name, so position decides, not text.
+            if f is not None and f.l >= 520:
                 return f
             tv.press("right", wait=1)
         raise Blocked("could not move focus from the channel name onto a programme cell")
@@ -1173,9 +1175,9 @@ class Gate:
             else:
                 self.step(f"ok: {mode}: live video plays at the top left")
         if failures:
-            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
-        if untested:
-            raise Blocked("; ".join(untested))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(locals()['untested'])})" if locals().get("untested") else ""))
+        if locals().get("untested"):
+            raise Blocked("; ".join(locals()["untested"]))
 
     # G2
     def j27_g2_back_panel(self):
@@ -1545,7 +1547,7 @@ class Gate:
         f = None
         for _ in range(3):
             f = tv.focused()
-            if f and re.search(r"Live", f.all_text()) and not re.search(CHANNEL, f.all_text()):
+            if f and f.l >= 520 and re.search(r"Live", f.all_text()):
                 break
             tv.press("right", wait=1)
         f = tv.focused()
