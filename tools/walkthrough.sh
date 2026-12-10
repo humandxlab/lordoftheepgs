@@ -322,6 +322,8 @@ adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true
 if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 "Process: $PKG" "$OUT/crash.txt"; exit 1; fi
+# Native crashes (the render thread, the allocator) are logged differently.
+if grep -q ">>> $PKG <<<" "$OUT/crash.txt"; then echo "App crashed (native)"; grep -B2 -A6 ">>> $PKG <<<" "$OUT/crash.txt" | head -20; exit 1; fi
 # Key screens must all differ from each other and from Settings and Welcome; identical files mean a step never
 # happened (a playlist that didn't load, a key that went nowhere).
 key_shots="26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 63-series"

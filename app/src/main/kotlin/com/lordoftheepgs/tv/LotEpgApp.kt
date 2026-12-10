@@ -254,6 +254,12 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         }
         app.channelMenu?.let { id -> app.channel(id)?.let { c -> ChannelMenuHost(app, c) } }
         if (app.sideMenu && app.screen == Screen.Guide) SideMenu(app, actions)
+        LaunchedEffect(app.screen) {
+            if (app.pausedForVod && (app.screen == Screen.Guide || app.screen == Screen.Player)) {
+                app.pausedForVod = false
+                runCatching { app.exoPlayer?.play() }
+            }
+        }
         // After a crash, offer the report once on the next launch; Settings > About > Problem report shows it any time.
         LaunchedEffect(Unit) { if (app.graph.crashLog.pending()) app.showCrashReport() }
         app.crashReport?.let { report ->

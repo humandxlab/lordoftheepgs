@@ -121,6 +121,8 @@ class AppState(
     var addPrefill: com.lordoftheepgs.feature.onboarding.PlaylistForm? by mutableStateOf(null)
     var menuOpen: Boolean by mutableStateOf(false)
     var catchupPlaying: Boolean by mutableStateOf(false)
+    /** Live video paused because Movies and Shows opened; resumed on the way back to the guide or player. */
+    var pausedForVod = false
     var sleepTimer: SleepTimer? by mutableStateOf(null)
     /** Multiview slot waiting for a channel pick, if any. */
     var pickTile: Int? by mutableStateOf(null)
@@ -273,6 +275,11 @@ class AppState(
         if (to == screen) return
         if (screen !is Screen.Pin) backStack.addLast(screen)
         if (backStack.size > 20) backStack.removeFirst()
+        // Live video has nowhere to show on Movies and Shows; pause it rather than keep a stream loading behind
+        // the posters (on 32-bit boxes that ran the process out of address space). Tuning again resumes it.
+        if (to == Screen.Vod || to is Screen.Movie || to is Screen.SeriesDetails) {
+            runCatching { val p = exoPlayer; if (!catchupPlaying && p != null && p.isPlaying) { p.pause(); pausedForVod = true } }
+        }
         screen = to
     }
 
