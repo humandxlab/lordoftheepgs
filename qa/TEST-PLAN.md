@@ -58,6 +58,7 @@ the mock's request log). The workflow never fails a run.
 | J34 | UI G9: guide header | The header shows the focused live cell's title with minutes left, never "Listings unavailable", and follows after Right (the 100 ms limit cannot be timed) |
 | J35 | UI G10: Movies | Hero text (year, rating, synopsis) changes with each focused poster; Left reaches a groups column |
 | J36 | UI G11: text size | At 150% text (the app's Text size if it has one, else system font scale, restored after) the guide has no layout flags and at least 5 full rows |
+| J37 | Leave text boxes | On the M3U, Stalker and Xtream forms, with the keyboard closed, Down or Up moves focus out of every text box (a box that traps the remote fails) |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.

@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - shard: a
-            only: J00,J01,J02,J08,J08b,J22
+            only: J00,J01,J02,J08,J08b,J22,J37
           - shard: b
             only: J03
           - shard: c

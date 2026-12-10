@@ -389,6 +389,8 @@ class Gate:
         with open("/tmp/qa-local.m3u", "w") as f:
             f.write(body)
         tv.adb("push /tmp/qa-local.m3u /sdcard/Download/qa-local.m3u")
+        # Download/ sits below the fold of the file list; Documents/ is on its first screen.
+        tv.adb("push /tmp/qa-local.m3u /sdcard/Documents/qa-local.m3u")
         self.fresh()
         self.open_add_playlist()
         self.tab(r"^Local file$")
@@ -406,8 +408,17 @@ class Gate:
             if tv.has(r"qa-local\.m3u"):
                 found = True
                 break
+            if tv.has(r"^Documents/?$"):
+                if not tv.select(r"^Documents/?$"):
+                    raise Blocked("Documents/ is on screen but the remote could not reach it")
+                time.sleep(2)
+                continue
             if tv.has(r"^Downloads?/?$"):
                 tv.select(r"^Downloads?/?$")
+                time.sleep(2)
+                continue
+            if tv.has(r"^Drive: 0$|/storage/emulated/0$|emulated|Internal storage"):
+                tv.select(r"^Drive: 0$|/storage/emulated/0$|Internal storage")
                 time.sleep(2)
                 continue
             tv.press("down", wait=0.6)
@@ -613,7 +624,8 @@ class Gate:
         self.check(tv.wait_for(r"The Moth|Harbour Lights", 30), "the provider's movies are listed")
         self.shot("movies")
         since = self.mark()
-        tv.select(r"The Moth")
+        if not tv.select(r"^The Moth"):
+            raise Blocked("could not move focus to The Moth with the remote")
         time.sleep(2)
         if tv.has(r"^Play$|^Watch$|Resume"):
             tv.select(r"^Play$|^Watch$|Resume")
@@ -1662,6 +1674,43 @@ class Gate:
             p = p.parent
 
     # G11
+    def j37_leave_text_boxes(self):
+        """A remote user can leave every text box on the Add playlist form with the arrow keys."""
+        tv = self.tv
+        stuck = []
+        for tab, boxes in ((r"^M3U URL$", (r"^Name$", r"^Playlist URL$|^M3U URL$|^URL$", r"^EPG|XMLTV")),
+                           (r"^Stalker portal$", (r"^Name$", r"Portal|Server URL|URL", r"MAC")),
+                           (r"^Xtream Codes$", (r"^Name$", r"Server URL", r"Username", r"Password"))):
+            self.fresh()
+            self.open_add_playlist()
+            self.tab(tab)
+            for label in boxes:
+                box = tv.field_for(label)
+                if box is None:
+                    continue
+                self.fill(label, "qa")  # the same D-pad route the other journeys use to reach a box
+                if tv.ime_shown():
+                    tv.press("back", wait=1)
+                f0 = tv.focused()
+                if not (f0 and "EditText" in f0.cls):
+                    raise Blocked(f"focus is not in the {label} box after typing into it")
+                start = (f0.l, f0.t) if f0 else None
+                moved = []
+                for key in ("down", "up"):
+                    tv.press(key, wait=0.8)
+                    f = tv.focused()
+                    if f and (f.l, f.t) != start:
+                        moved.append(key)
+                        tv.press("up" if key == "down" else "down", wait=0.8)
+                        break
+                name = tab.strip("^$").replace("\\", "")
+                self.step(f"{name} / {label}: {'left the box with ' + moved[0] if moved else 'Down and Up both stayed in the box'}")
+                if not moved:
+                    stuck.append(f"{name}: {label}")
+            self.shot(tab.strip("^$").lower().replace(" ", "-"))
+        if stuck:
+            raise Fail(f"with the keyboard closed, Down and Up do not leave these text boxes: {stuck}")
+
     def j36_g11_text_size(self):
         tv = self.tv
         used = ""
@@ -1741,6 +1790,7 @@ class Gate:
         R("J34", "UI G9: guide header follows the focused cell", self.j34_g9_header, "UI review 01 G9")
         R("J35", "UI G10: Movies hero follows focus; groups column", self.j35_g10_movies, "UI review 01 G10")
         R("J36", "UI G11: guide at 150% text size", self.j36_g11_text_size, "UI review 01 G11")
+        R("J37", "Arrow keys leave every text box on Add playlist", self.j37_leave_text_boxes, "remote focus on forms")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
