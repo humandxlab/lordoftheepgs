@@ -1,5 +1,8 @@
 package com.lordoftheepgs.tv
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
@@ -1084,7 +1087,9 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
 private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: () -> Unit) {
     androidx.tv.material3.Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
+        // The glyph alone says nothing to TalkBack or a test driver, so every item carries its name.
+        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp)
+            .semantics { contentDescription = label },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -1095,7 +1100,7 @@ private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: (
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = LotSpace.m, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(glyph, style = LotType.BodyStrong, modifier = Modifier.width(28.dp), maxLines = 1)
+            Text(glyph, style = LotType.BodyStrong, modifier = Modifier.width(28.dp).clearAndSetSemantics { }, maxLines = 1)
             if (expanded) Text(label, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
