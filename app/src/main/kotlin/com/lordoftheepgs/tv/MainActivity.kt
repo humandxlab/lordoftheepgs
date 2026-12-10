@@ -51,9 +51,11 @@ class MainActivity : ComponentActivity(), ActivityActions {
             LotEpgTheme(accent = st.accent.name, fontScale = st.fontScale, theme = st.theme, custom = st.customColors) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.lordoftheepgs.feature.guide.LocalLogoPrefs provides com.lordoftheepgs.feature.guide.LogoPrefs(st.showLogos, st.logoStyle),
-                ) { LotEpgApp(app, this) }
+                ) { NoSuggestions { LotEpgApp(app, this) } }
             }
         }
+        // No autofill offers in any field: the app never suggests servers, logins or guides (DS, 10 Dec).
+        if (Build.VERSION.SDK_INT >= 26) window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -258,4 +260,28 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     @Suppress("unused")
     private fun exactAlarmsAllowed() = RecordingScheduler.canScheduleExact(this)
+}
+
+/**
+ * Every text field in the app asks the keyboard for no suggestions and no learning, so the TV's keyboard never
+ * offers server addresses or logins typed elsewhere, and doesn't remember the ones typed here.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@androidx.compose.runtime.Composable
+private fun NoSuggestions(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val interceptor = androidx.compose.runtime.remember {
+        androidx.compose.ui.platform.PlatformTextInputInterceptor { request, next ->
+            next.startInputMethod(object : androidx.compose.ui.platform.PlatformTextInputMethodRequest {
+                override fun createInputConnection(outAttributes: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection {
+                    val connection = request.createInputConnection(outAttributes)
+                    outAttributes.imeOptions = outAttributes.imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                    if (outAttributes.inputType and android.text.InputType.TYPE_MASK_CLASS == android.text.InputType.TYPE_CLASS_TEXT) {
+                        outAttributes.inputType = outAttributes.inputType or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    }
+                    return connection
+                }
+            })
+        }
+    }
+    androidx.compose.ui.platform.InterceptPlatformTextInput(interceptor, content)
 }

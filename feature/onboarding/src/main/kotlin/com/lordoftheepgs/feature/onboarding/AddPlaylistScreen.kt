@@ -154,7 +154,7 @@ fun AddPlaylistScreen(
                 PlaylistType.Xtream -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
-                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com:8080")
+                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://your-provider.com:8080")
                     },
                     right = {
                         LabelledField("Username", username, { username = it })
@@ -164,7 +164,7 @@ fun AddPlaylistScreen(
                 PlaylistType.M3u -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
-                        LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/playlist.m3u")
+                        LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://your-provider.com/playlist.m3u")
                     },
                     right = {
                         LabelledField("EPG URL (optional)", epgUrl, { epgUrl = it }, keyboardType = KeyboardType.Uri, last = true, onDone = ::submit)
@@ -173,7 +173,7 @@ fun AddPlaylistScreen(
                 PlaylistType.Stalker -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
-                        LabelledField("Portal URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/c/")
+                        LabelledField("Portal URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://your-provider.com/c/")
                     },
                     right = {
                         LabelledField("MAC address", mac, { mac = it }, hint = "00:1A:79:12:34:56", last = true, onDone = ::submit)
