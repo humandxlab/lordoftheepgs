@@ -214,5 +214,5 @@ private fun playerBarItems(app: AppState, actions: ActivityActions): List<BarIte
     }
     add(BarItem("\u2197", "External player", close { actions.openExternal() }))
     add(BarItem("\u2699", "Settings", close { app.go(Screen.Settings) }))
-    add(BarItem("\u23FB", "Exit", close { app.go(Screen.ExitConfirm) }))
+    add(BarItem("\u00D7", "Exit", close { app.go(Screen.ExitConfirm) }))
 }

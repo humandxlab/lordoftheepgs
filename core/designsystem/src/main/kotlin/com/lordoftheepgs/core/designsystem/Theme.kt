@@ -102,7 +102,8 @@ val LocalGuideColors = staticCompositionLocalOf { GuideColors() }
 internal fun focusedCellFor(palette: Palette): Color {
     if (palette.isLight) return palette.primary
     val neighbour = maxOf(palette.surface.luminance(), palette.surfaceRaised.luminance())
-    val target = 3.03f * (neighbour + 0.05f) - 0.05f
+    // 3.25 leaves room for anti-aliased edges: QA measured 2.87 to 2.94:1 on a wide "Listings unavailable" cell at 3.03.
+    val target = 3.25f * (neighbour + 0.05f) - 0.05f
     var c = palette.primary
     var t = 0f
     while (c.luminance() < target && t < 0.6f) {
