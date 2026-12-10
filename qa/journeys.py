@@ -1531,9 +1531,24 @@ class Gate:
         items = {"Audio": r"^Audio", "Subtitles": r"Subtitle|^CC$", "Sleep": r"Sleep", "Aspect": r"Aspect|Zoom|Ratio",
                  "Favourite": r"Favou?rite", "Multiview": r"Multi-?view", "PiP": r"PiP|Picture.in.Picture",
                  "External player": r"External", "Settings": r"^Settings$", "Exit": r"^Exit"}
+        # The bar scrolls: walk to its end and remember every item seen on the way.
+        seen = {re.sub(r"^\W+", "", n.text.strip()): n for n in tv.nodes if n.text and n.t > 700}  # drop glyph prefixes like "♫ "
+        prev = None
+        for _ in range(25):
+            tv.press("right", wait=0.5)
+            f = tv.focused()
+            pos = (f.l, f.t, f.all_text()) if f else None
+            for n in tv.nodes:
+                if n.text and n.t > 700:
+                    seen.setdefault(re.sub(r"^\W+", "", n.text.strip()), n)
+            if pos is None or pos == prev:
+                break
+            prev = pos
+        self.shot("menu-bar-end")
+        self.step(f"menu bar items seen: {list(seen)[:30]}")
         absent, out = [], []
         for k, rx in items.items():
-            hits = tv.find(rx, fresh=False)
+            hits = [n for t, n in seen.items() if re.search(rx, t, re.I)]
             if not hits:
                 absent.append(k)
             elif not any(self.inside(h, self.SAFE) for h in hits):
@@ -1623,7 +1638,8 @@ class Gate:
             for _ in range(20):
                 tv.press(axis, wait=0.5)
                 lastf = tv.focused()
-                pos = (lastf.l, lastf.t, lastf.r, lastf.b) if lastf else None
+                # A scrolling bar can keep focus at the same spot on screen: compare the label too.
+                pos = (lastf.l, lastf.t, lastf.r, lastf.b, lastf.all_text()) if lastf else None
                 if pos is None or pos == prev:
                     break
                 prev = pos
