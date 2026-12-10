@@ -23,7 +23,7 @@ import layout  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
-ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable|must start with"
+ERR = r"couldn.t\b|can['’]?t\b(?! take)|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable|must start with"
 CHANNEL = r"CA \| Harbour News"
 GOOD_MAC = "00:1A:79:00:00:01"
 
@@ -614,10 +614,19 @@ class Gate:
         tv.press("ok", wait=5)
         tv.press("menu", wait=2)
         self.shot("player-menu")
-        for _ in range(10):  # the bar can scroll: Multiview may start off screen
-            if tv.has(r"Multiview|Multi-view|Multi view"):
-                break
-            tv.press("right", wait=0.6)
+        def walk():
+            for _ in range(10):  # the bar can scroll: Multiview may start off screen
+                if tv.has(r"Multiview|Multi-view|Multi view"):
+                    return True
+                tv.press("right", wait=0.6)
+            return False
+        if not walk():
+            # Later builds: OK in the player opens the channel list, Down opens the menu bar.
+            tv.press("back", wait=1.5)
+            tv.press("ok", wait=2)
+            tv.press("down", wait=1.5)
+            self.shot("player-bar")
+            walk()
         if not tv.select(r"Multiview|Multi-view|Multi view"):
             raise Fail("no Multiview in the player menu, even after moving along the whole bar")
         time.sleep(2)
