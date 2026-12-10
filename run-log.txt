@@ -1,0 +1,28 @@
+gate self-test: ok
+== J24 Layout: no cut-off focus or overlaps, all themes and text sizes
+    -- system text size 1.0
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    theme purple
+    theme teal
+    theme high-contrast
+    theme deep-blue
+    theme light-lavender
+    -- system text size 1.3
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    theme purple
+    theme teal
+    theme high-contrast
+    theme deep-blue
+    theme light-lavender
