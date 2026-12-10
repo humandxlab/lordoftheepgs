@@ -58,17 +58,17 @@ fun LotButtonBase(
         glow = ButtonDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
         shape = ButtonDefaults.shape(shape = LotShape.Pill),
         colors = ButtonDefaults.colors(
-            // Only the focused button is filled, so exactly one button ever looks selected (N13). The main action
-            // is marked at rest by an accent outline instead of a fill.
+            // Only the focused button is filled or tinted, so exactly one button ever looks selected (N13).
+            // The main action is marked by its place (first) and by taking focus first, not by colour.
             containerColor = LotSurface.Ink.copy(alpha = 0.08f),
-            contentColor = if (primary) LotPalette.current.accent else Purple.TextPrimary,
+            contentColor = Purple.TextPrimary,
             focusedContainerColor = LotPalette.current.primary,
             focusedContentColor = LotPalette.current.onPrimary,
             pressedContainerColor = Purple.Primary,
             pressedContentColor = LotSurface.OnPrimary,
         ),
         border = ButtonDefaults.border(
-            border = if (primary) Border(BorderStroke(2.dp, LotPalette.current.accent.copy(alpha = 0.7f)), shape = LotShape.Pill) else Border.None,
+            border = Border.None,
             focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Pill),
         ),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),

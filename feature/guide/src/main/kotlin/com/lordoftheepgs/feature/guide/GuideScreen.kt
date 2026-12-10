@@ -111,7 +111,7 @@ private class FocusedCell(val channel: Channel, val cell: GuideCell)
  * Focus and playback are independent: moving focus never tunes; Select on a cell tunes its channel.
  * [hero] receives the focused programme (null on a gap or before focus lands) and its channel.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GuideScreen(
     channels: List<Channel>,
@@ -203,6 +203,28 @@ fun GuideScreen(
                 )
             }
             // A little room above the first row so its focus scale never slides under the time ruler.
+            // TV lists keep the focused item at a pivot by default, which leaves the top row half under the ruler.
+            // The guide scrolls in whole rows instead, only as far as needed to show the focused row; cells inside
+            // each row keep the default behaviour for their own horizontal scrolling.
+            val parentSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+            val rowPx = with(localDensity) { spec.rowSlot.toPx() }
+            val rowSpec = remember(rowPx) {
+                object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+                    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                        val d = when {
+                            offset < 0f -> offset
+                            offset + size > containerSize -> offset + size - containerSize
+                            else -> 0f
+                        }
+                        return when {
+                            d > 0f -> kotlin.math.ceil(d / rowPx) * rowPx
+                            d < 0f -> kotlin.math.floor(d / rowPx) * rowPx
+                            else -> 0f
+                        }
+                    }
+                }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 12.dp),
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
@@ -211,6 +233,7 @@ fun GuideScreen(
                     val cells = remember(channel.id, window, schedules[channel.id]) {
                         GuideLayout.row(channel.id, schedules[channel.id].orEmpty(), window)
                     }
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides parentSpec) {
                     GuideRow(
                         channel = channel,
                         cells = cells,
@@ -226,7 +249,9 @@ fun GuideScreen(
                         onSelect = { cell -> onSelect(channel.id, cell) },
                         onChannel = onChannel?.let { cb -> { cb(channel.id) } },
                     )
+                    }
                 }
+            }
             }
             // Soft fade so the row cut by the bottom safe area reads as "more below".
             Box(

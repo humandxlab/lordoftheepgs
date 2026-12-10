@@ -185,7 +185,7 @@ private fun playerBarItems(app: AppState, actions: ActivityActions): List<BarIte
     add(BarItem("\u25B6", "Movies & Series", close { app.openVod() }))
     add(BarItem("\u25C9", "Recordings", close { app.go(Screen.Recordings) }))
     add(BarItem("\u229E", "Multiview", close { openMultiview(app) }))
-    add(BarItem("\u29C9", "Picture-in-picture", close { actions.enterPip() }))
+    add(BarItem("\u29C9", "Picture in picture", close { actions.enterPip() }))
     add(BarItem("\u266B", "Audio and subtitles") { app.trackPicker = true })
     add(BarItem("CC", if (app.settings.captionsOn) "Captions on" else "Captions off") { app.toggleCaptions() })
     val choices = listOf(0) + AppSettings.SLEEP_CHOICES
