@@ -646,6 +646,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 onChannel = { id -> if (!app.sample) app.channelMenu = id else app.say("Channel options work once you add a playlist") },
                 density = app.settings.guideDensity,
                 refocus = app.guideRefocus,
+                holdFocus = app.sideMenu,
                 onSelect = { channelId, cell ->
                     val channel = app.channel(channelId) ?: return@GuideScreen
                     val airing = (cell as? GuideCell.Programme)?.airing
@@ -781,29 +782,12 @@ private fun VodBody(app: AppState) {
     val sourceId = app.vodSourceId ?: return
     val entries by app.graph.vodRepository.observeContinueWatching().collectAsState(initial = emptyList())
     val cont = remember(entries, catalog) { VodBrowser.continueWatching(entries, catalog.movies, app.vodEpisodes) }
-    val recentRows by app.graph.database.viewer().observeRecents(20).collectAsState(initial = emptyList())
-    val unified = remember(recentRows, cont, app.channels) {
-        val recent = recentRows.mapNotNull { r ->
-            app.channel(com.lordoftheepgs.core.model.ChannelId(r.channelId))?.let { c ->
-                com.lordoftheepgs.core.ingest.RecentChannel(c.id, c.name, c.displayNumber, c.logoUrl, r.watchedAtEpochSec * 1000)
-            }
-        }
-        com.lordoftheepgs.core.ingest.ContinueRow.merge(recent, cont, emptyList())
-    }
-    if (unified.any { it is com.lordoftheepgs.core.ingest.ContinueEntry.Channel }) {
-        com.lordoftheepgs.feature.vod.ContinueRow(unified, onOpen = { e ->
-            when (e) {
-                is com.lordoftheepgs.core.ingest.ContinueEntry.Channel -> app.channel(e.recent.id)?.let { app.watch(it, SystemClock.uptimeMillis()) }
-                is com.lordoftheepgs.core.ingest.ContinueEntry.Movie -> app.playMovie(sourceId, e.item.movie, e.item.point.positionMs)
-                is com.lordoftheepgs.core.ingest.ContinueEntry.Episode -> app.playEpisode(sourceId, e.item.ref.series, e.item.ref.episode, e.item.point.positionMs)
-                is com.lordoftheepgs.core.ingest.ContinueEntry.Recording -> Unit
-            }
-        })
-    }
+    // TiviMate keeps Movies and Shows to categories plus posters; a big row of recent live channels on top
+    // pushed the posters off a TV screen, so recent channels stay on the guide.
     VodHomeScreen(
         movies = catalog.movies, series = catalog.series,
         movieCategories = catalog.movieCategories, seriesCategories = catalog.seriesCategories,
-        continueWatching = if (unified.any { it is com.lordoftheepgs.core.ingest.ContinueEntry.Channel }) emptyList() else cont,
+        continueWatching = cont,
         onMovie = { app.go(Screen.Movie(sourceId, it)) },
         onSeries = { app.go(Screen.SeriesDetails(sourceId, it)) },
         onContinue = { item ->

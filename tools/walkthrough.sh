@@ -215,11 +215,11 @@ shot 62c-movies-categories 1
 key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 shot 63-series 3
 # Settings scrolled to the last row: it must be fully visible.
-open settings; sleep 2
-adb shell input keyevent $(printf 'KEYCODE_DPAD_DOWN %.0s' $(seq 1 30))
+open settings; sleep 3
+for i in $(seq 1 16); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
 shot 64-settings-last-row 2
 key KEYCODE_DPAD_RIGHT
-adb shell input keyevent $(printf 'KEYCODE_DPAD_DOWN %.0s' $(seq 1 30))
+for i in $(seq 1 30); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
 shot 64b-settings-about-end 2
 key KEYCODE_BACK
 adb shell run-as $PKG ls -l files files/playlists >> "$OUT/sources.txt" 2>&1
@@ -289,7 +289,7 @@ shot 84-large-text-settings 3
 open add_playlist_real
 shot 85-large-text-add-playlist 3
 adb shell am start -n $PKG/.MainActivity --es font_scale 1.0 > /dev/null
-open guide
+open guide; sleep 3
 key KEYCODE_BACK
 shot 86-back-menu-normal 2
 key KEYCODE_DPAD_LEFT

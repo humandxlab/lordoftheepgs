@@ -127,7 +127,10 @@ fun GuideScreen(
     onChannel: ((ChannelId) -> Unit)? = null,
     /** Bump after an overlay over the guide closes (the Back panel): focus goes back to the cell it left. */
     refocus: Int = 0,
+    /** True while an overlay over the guide (the Back panel) holds focus: the guide never pulls it back. */
+    holdFocus: Boolean = false,
 ) {
+    val holding = androidx.compose.runtime.rememberUpdatedState(holdFocus)
     val spec = density.spec()
     val baseWindow = GuideWindow.around(now, slots = WindowSlots)
     // Day jump: minutes added to the base window, always within the span of the loaded listings.
@@ -225,7 +228,7 @@ fun GuideScreen(
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 12.dp),
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = spec.rowSlot + 12.dp),
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
             ) {
@@ -274,7 +277,7 @@ fun GuideScreen(
         if (!hasChannels) return@LaunchedEffect
         if (!gridFocused.value) listState.scrollToItem(targetIndex)
         repeat(40) {
-            if (gridFocused.value) return@LaunchedEffect
+            if (gridFocused.value || holding.value) return@LaunchedEffect
             runCatching { initialFocus.requestFocus() }
             kotlinx.coroutines.delay(50)
         }
@@ -283,7 +286,7 @@ fun GuideScreen(
     LaunchedEffect(refocus) {
         if (refocus == 0) return@LaunchedEffect
         repeat(40) {
-            if (gridFocused.value) return@LaunchedEffect
+            if (gridFocused.value || holding.value) return@LaunchedEffect
             runCatching { lastFocus.requestFocus() }
             if (!gridFocused.value) runCatching { gridRequester.requestFocus() }
             kotlinx.coroutines.delay(30)
@@ -297,7 +300,10 @@ fun GuideScreen(
             kotlinx.coroutines.delay(120)
             val first = listState.firstVisibleItemIndex
             val off = listState.firstVisibleItemScrollOffset
-            if (off == 0 || !listState.canScrollForward) return@collectLatest
+            if (off == 0) return@collectLatest
+            // At the end of the list the last row is bottom-aligned; step back to a whole row instead. The bottom
+            // padding (one row) leaves room, so the focused last row stays fully visible.
+            if (!listState.canScrollForward) { listState.scrollToItem(first); return@collectLatest }
             val focusedIndex = focused.value?.let { f -> channels.indexOfFirst { it.id == f.channel.id } } ?: -1
             listState.scrollToItem(if (focusedIndex == first) first else first + 1)
         }
@@ -311,7 +317,7 @@ fun GuideScreen(
         kotlinx.coroutines.delay(50)
         val f = focused.value
         val stale = f == null || (f.channel.id == targetId && (f.cell !is GuideCell.Programme || !f.cell.end.isAfter(now)))
-        if (stale) runCatching { initialFocus.requestFocus() }
+        if (stale && !holding.value) runCatching { initialFocus.requestFocus() }
     }
 }
 
