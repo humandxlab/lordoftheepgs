@@ -209,10 +209,12 @@ key KEYCODE_BACK
 # header follows the focused poster.
 open vod; sleep 6
 shot 62-movies 1
+# Focus starts on the first category; Right goes into its posters, Left comes back to the same category.
 key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 62b-movies-poster-focus 2
-key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
 shot 62c-movies-categories 1
+# Up from the first category reaches the Movies tab; Right then OK opens Series.
 key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 shot 63-series 3
 # Settings scrolled to the last row: it must be fully visible.
@@ -326,7 +328,7 @@ if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 
 if grep -q ">>> $PKG <<<" "$OUT/crash.txt"; then echo "App crashed (native)"; grep -B2 -A6 ">>> $PKG <<<" "$OUT/crash.txt" | head -20; exit 1; fi
 # Key screens must all differ from each other and from Settings and Welcome; identical files mean a step never
 # happened (a playlist that didn't load, a key that went nowhere).
-key_shots="26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 63-series"
+key_shots="26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 62b-movies-poster-focus 62c-movies-categories 63-series"
 dups=$(cd "$OUT" && for f in $key_shots; do [ -f "$f.png" ] && echo "$(md5sum < "$f.png" | cut -c1-32) $f"; done | sort | awk '{ if ($1 == p) print pf" = "$2; p = $1; pf = $2 }')
 [ -n "$dups" ] && gate "identical key screens: $(echo $dups)"
 for f in $key_shots; do [ -f "$OUT/$f.png" ] || gate "missing screen $f"; done

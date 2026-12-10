@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -123,10 +124,18 @@ fun VodHomeScreen(
         else buildHero(tab, movies, series, continueWatching, sort, onMovie, onSeries, onContinue)
     }
 
+    // Explicit links so the remote always lands somewhere sensible: Right from a category goes into that
+    // category's posters (not up to the search bar), Up from the first category goes to the current tab.
+    val tabFocus = remember { FocusRequester() }
+    val gridFocus = remember { FocusRequester() }
+
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LotSpace.l)) {
         Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s), verticalAlignment = Alignment.CenterVertically) {
             VodTab.entries.forEach { t ->
-                TextPill(t.label, selected = t == tab, onClick = { tab = t })
+                TextPill(
+                    t.label, selected = t == tab, onClick = { tab = t },
+                    modifier = if (t == tab) Modifier.focusRequester(tabFocus) else Modifier,
+                )
             }
             SearchField(query, { query = it }, "Search ${tab.label}", Modifier.weight(1f).padding(horizontal = LotSpace.m))
             TextPill(
@@ -162,22 +171,38 @@ fun VodHomeScreen(
                             onClick = { selected = i },
                             modifier = Modifier.fillMaxWidth()
                                 .then(if (i == selected) Modifier.focusRequester(catFocus) else Modifier)
+                                .focusProperties {
+                                    right = gridFocus
+                                    if (i == 0) up = tabFocus
+                                }
                                 .onFocusChanged { if (it.isFocused) { selected = i; focusedItem = null } },
                         )
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
                     DetailsHeader(focusedItem ?: rail.items.firstOrNull(), rail.title)
+                    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                    LaunchedEffect(selected, tab, query) { gridState.scrollToItem(0) }
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        state = gridState,
                         columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(130.dp),
-                        modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
+                        modifier = Modifier.weight(1f).fillMaxWidth().focusRequester(gridFocus).focusRestorer(),
                         contentPadding = PaddingValues(LotSpace.m),
                         horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
                         verticalArrangement = Arrangement.spacedBy(LotSpace.m),
                     ) {
                         items(rail.items.size, key = { rail.items[it].key }) { i ->
                             val it = rail.items[i]
-                            Box(Modifier.onFocusChanged { f -> if (f.hasFocus) focusedItem = it }) {
+                            Box(
+                                Modifier
+                                    // Left from the first column goes back to the category being shown, not to
+                                    // whichever category happens to sit level with the poster.
+                                    .focusProperties {
+                                        val col = gridState.layoutInfo.visibleItemsInfo.firstOrNull { v -> v.index == i }?.column
+                                        if (col == 0) left = catFocus
+                                    }
+                                    .onFocusChanged { f -> if (f.hasFocus) focusedItem = it },
+                            ) {
                                 PosterCard(it.title, it.art, onClick = it.open, progress = it.progress)
                                 it.rating?.let { r ->
                                     Text(
