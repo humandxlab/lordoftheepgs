@@ -1,0 +1,114 @@
+{
+ "verdict": "INCOMPLETE",
+ "build": "matriarch-tv.apk sha256 6a8d95f16a8003f137e780c1720d6ba569baffbae2554d823a01091a241a1ac3, from a311bac, published 2026-12-10T17:41:19Z",
+ "results": [
+  {
+   "id": "J05",
+   "title": "M3U URL with XMLTV",
+   "covers": "M3U URL; XMLTV .gz; I1 messy M3U",
+   "status": "NOT TESTED",
+   "steps": [
+    "-- M3U with a gzipped XMLTV",
+    "Add playlist form open",
+    "chose ^M3U URL$",
+    "-- messy M3U (BOM, CRLF, broken lines, accents)",
+    "Add playlist form open",
+    "chose ^M3U URL$",
+    "typed ^Name$: QA M3U",
+    "typed ^Playlist URL$|^M3U URL$|^URL$: http://10.0.2.2:8080/m3u/messy.m3u",
+    "pressed Add playlist",
+    "ok: messy M3U (BOM, CRLF, broken lines, accents): imported without crashing (none)",
+    "ok: the usable rows imported",
+    "-- URL that returns a web page, not a playlist",
+    "Add playlist form open",
+    "chose ^M3U URL$",
+    "typed ^Name$: QA M3U",
+    "typed ^Playlist URL$|^M3U URL$|^URL$: http://10.0.2.2:8080/m3u/html.m3u",
+    "pressed Add playlist",
+    "message: Some details look wrong. Check the address.",
+    "ok: URL that returns a web page, not a playlist: a clear message (Some details look wrong. Check the address.)",
+    "ok: URL that returns a web page, not a playlist: the app stays open on the form",
+    "last keys: down up down ok right ok down ok back down ok back down ok ok right ok down ok back down ok back down ok; focus ended on 'Add playlist' (96, 768, 536, 864)",
+    "usability: left a text box with Up to reach '^EPG|XMLTV' in the other column"
+   ],
+   "shots": [
+    "J05-01-messy.png",
+    "J05-02-after-add.png",
+    "J05-03-end.png"
+   ],
+   "detail": "M3U with a gzipped XMLTV: could not move focus to '^EPG|XMLTV'",
+   "requests": [
+    "GET http://10.0.2.2:8080/m3u/messy.m3u -> 200 ",
+    "GET http://10.0.2.2:8080/m3u/messy.m3u -> 200 ",
+    "GET http://10.0.2.2:8080/stream/101.ts -> 200 live",
+    "GET http://10.0.2.2:8080/m3u/html.m3u -> 200 "
+   ],
+   "budget": 900,
+   "layout": [
+    "J05-02-after-add: focus highlight on 'Add playlist' is missing on the left, right side (cut off?)",
+    "J05-03-end: focus highlight on 'Add playlist' is missing on the left, right side (cut off?)"
+   ],
+   "notes": [
+    "left a text box with Up to reach '^EPG|XMLTV' in the other column"
+   ],
+   "seconds": 343
+  },
+  {
+   "id": "J06",
+   "title": "Stalker portal",
+   "covers": "Stalker / MAG portal login",
+   "status": "NOT TESTED",
+   "steps": [
+    "-- registered MAC",
+    "Add playlist form open",
+    "chose ^Stalker portal$",
+    "-- unregistered MAC",
+    "Add playlist form open",
+    "chose ^Stalker portal$",
+    "last keys: ok right right ok down enter back up down up down up down up down up down up down up down up down up down; focus ended on 'Optional, such as Living room' (128, 389, 904, 485)",
+    "usability: left a text box with Up to reach 'MAC' in the other column"
+   ],
+   "shots": [
+    "J06-01-end.png"
+   ],
+   "detail": "registered MAC: could not move focus to 'MAC'; unregistered MAC: could not move focus to 'MAC'",
+   "requests": [],
+   "budget": 900,
+   "notes": [
+    "left a text box with Up to reach 'MAC' in the other column"
+   ],
+   "seconds": 200
+  },
+  {
+   "id": "J19",
+   "title": "Free demo lineup plays real channels",
+   "covers": "demo lineup",
+   "status": "PASS",
+   "steps": [
+    "on screen: All channels | Favorites | Recents | 5:58 PM | Focus on Africa | 5:30 PM \u2013 6:00 PM | 2 min | 1 BBC News \u00b7 News | A presentation of the biggest stories from all over Africa and around the world, led by the BBC team. | 5:00 PM | 5:30 PM | 6:30 PM | Now | 1 | BN | BBC News | Verified Live | Verified Li",
+    "ok: the demo shows a real free lineup, not made-up placeholder channels",
+    "ok: the guide opens on a live programme (focus is on: Focus on Africa, BBC News, 5:30 PM to 6:00 PM, live Focus on)",
+    "picture change over 3 s: 135.91",
+    "ok: a demo channel actually plays video in the guide preview",
+    "picture change over 3 s: 142.85",
+    "ok: the demo channel plays full screen",
+    "picture change over 3 s: 109.42",
+    "ok: Channel up plays the next demo channel",
+    "ok: Back returns to the guide"
+   ],
+   "shots": [
+    "J19-01-demo-guide.png",
+    "J19-02-demo-preview-a.png",
+    "J19-03-demo-preview-b.png",
+    "J19-04-demo-full-a.png",
+    "J19-05-demo-full-b.png",
+    "J19-06-demo-chup-a.png",
+    "J19-07-demo-chup-b.png"
+   ],
+   "detail": "",
+   "requests": [],
+   "budget": 900,
+   "seconds": 122
+  }
+ ]
+}
