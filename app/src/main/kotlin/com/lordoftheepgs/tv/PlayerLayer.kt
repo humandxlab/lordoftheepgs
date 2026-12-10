@@ -76,6 +76,12 @@ fun PlayerLayer(app: AppState, actions: ActivityActions, chrome: Boolean = true)
             if (channel != null && t < app.bannerUntil && !app.miniGuide && !app.menuOpen) PlayerTopBanner(app, channel)
         }
         com.lordoftheepgs.feature.player.CaptionsToast(app.captionsEvent, Modifier.align(Alignment.TopCenter).padding(top = 48.dp))
+        // Mute icon while the TV's sound is off (checked as the clock ticks).
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        app.now
+        val muted = remember(ctx) { ctx.getSystemService(android.media.AudioManager::class.java) }
+            ?.let { am -> runCatching { am.isStreamMute(android.media.AudioManager.STREAM_MUSIC) || am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0 }.getOrDefault(false) } == true
+        if (muted) MutedBadge(Modifier.align(Alignment.TopEnd).padding(top = if (t < app.bannerUntil) 110.dp else 27.dp, end = 48.dp))
         if (app.settings.showStatsOverlay) app.stats()?.let { st ->
             app.now
             com.lordoftheepgs.feature.player.StatsOverlay(st, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
@@ -214,5 +220,5 @@ private fun playerBarItems(app: AppState, actions: ActivityActions): List<BarIte
     }
     add(BarItem("\u2197", "External player", close { actions.openExternal() }))
     add(BarItem("\u2699", "Settings", close { app.go(Screen.Settings) }))
-    add(BarItem("\u00D7", "Exit", close { app.go(Screen.ExitConfirm) }))
+    add(BarItem("\u00D7", "Exit", close { app.askExit() }))
 }

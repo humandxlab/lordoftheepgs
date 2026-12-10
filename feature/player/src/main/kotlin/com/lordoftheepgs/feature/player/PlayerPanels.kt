@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -145,11 +146,16 @@ fun TuneFailedActions(
     onNextChannel: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Why, in plain words (e.g. the provider's one-stream limit). Media3 error codes are not shown. */
+    detail: String? = null,
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     GlassToast(modifier) {
         Text("Couldn't play $channelName", style = LotType.Headline, color = LotSurface.TextPrimary)
+        detail?.takeIf { it.isNotBlank() && !it.startsWith("ERROR_CODE") }?.let {
+            Text(it, Modifier.widthIn(max = 560.dp), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 3)
+        }
         Row(Modifier.padding(top = LotSpace.xs), horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
             LotButton("Retry", onRetry, Modifier.focusRequester(focus), primary = true)
             LotButton("Next channel", onNextChannel)

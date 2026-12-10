@@ -47,7 +47,7 @@ class GuideStore(private val db: GuideDatabase) {
         GuideSnapshot(
             channels = model,
             schedules = airings.groupBy { ChannelId(it.channelId) }.mapValues { (id, list) ->
-                list.map { Airing(it.id, id, it.title, Instant.ofEpochSecond(it.startEpochSec), Instant.ofEpochSecond(it.endEpochSec), it.description) }
+                list.map { Airing(it.id, id, it.title, Instant.ofEpochSecond(it.startEpochSec), Instant.ofEpochSecond(it.endEpochSec), it.description, it.subTitle) }
             },
             streamUrls = channels.associate { ChannelId(it.id) to it.streamUrl },
             favorites = favorites.map { ChannelId(it.channelId) },

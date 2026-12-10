@@ -264,7 +264,11 @@ private fun ChannelScheduleColumn(app: AppState, channel: Channel) {
     }
 }
 
-/** TiviMate 1546: the banner across the top on a channel change or Info, and the programme bar along the bottom. */
+/**
+ * The info banner TiviMate shows along the bottom when a channel starts (and on OK, Up or Info): channel on the
+ * left; programme title with season and episode, times, progress, minutes left and group in the middle; a
+ * two-line synopsis and what's next below. The clock sits at the top right.
+ */
 @Composable
 fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifier) {
     val now = app.clock
@@ -272,6 +276,10 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
     val list = app.schedules[channel.id].orEmpty()
     val cur = list.firstOrNull { it.covers(now) }
     val next = cur?.let { c -> list.firstOrNull { !it.start.isBefore(c.end) } } ?: list.firstOrNull { it.start.isAfter(now) }
+    // The guide's read leaves out synopses to save memory; load this one on its own.
+    val description by androidx.compose.runtime.produceState(cur?.description, cur?.id) {
+        if (value == null && cur != null) value = app.airingDescription(cur.id)
+    }
     val stats = app.stats()
     val badges = buildList {
         stats?.videoFormat?.split(' ')?.forEach { part ->
@@ -282,84 +290,72 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
         if (channel.catchup != null) add("CATCH-UP")
     }
     Box(modifier.fillMaxSize()) {
+        // Clock, top right, large, with the date under it.
+        Column(Modifier.align(Alignment.TopEnd).padding(horizontal = 48.dp, vertical = 27.dp)
+            .background(Color.Black.copy(alpha = 0.45f), LotShape.Card).padding(horizontal = LotSpace.m, vertical = LotSpace.xs),
+            horizontalAlignment = Alignment.End) {
+            Text(TimeLabels.clock(now, zone), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1)
+            Text(DateTimeFormatter.ofPattern("EEE, MMM d").format(now.atZone(zone).toLocalDate()),
+                style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
+        }
         Row(
-            Modifier.align(Alignment.TopCenter).padding(horizontal = 48.dp, vertical = 27.dp).fillMaxWidth()
-                .background(LotSurface.Glass, LotShape.Panel).padding(horizontal = LotSpace.xl, vertical = LotSpace.m),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.92f))))
+                .padding(start = 48.dp, end = 48.dp, top = LotSpace.xl, bottom = 27.dp),
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(LotSpace.xl),
         ) {
-            Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
-                    Text(channel.displayNumber.orEmpty(), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1)
-                    ChannelLogo(channel.logoUrl, channel.name, 48.dp, seed = channel.id.value)
-                }
-                Text(channel.name, style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Left: number, logo and name.
+            Column(Modifier.width(180.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
+                ChannelLogo(channel.logoUrl, channel.name, 64.dp, seed = channel.id.value)
+                Text(listOfNotNull(channel.displayNumber, channel.name).joinToString("  "), style = LotType.Label, color = LotSurface.TextPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(cur?.title ?: channel.name, style = LotType.Headline, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+                    Text(cur?.title ?: channel.name, Modifier.weight(1f, fill = false), style = LotType.Headline, color = LotSurface.TextPrimary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    cur?.episode?.let { Text(it, style = LotType.BodyStrong, color = Purple.Accent, maxLines = 1) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
                     if (cur != null) {
                         Text("${TimeLabels.clock(cur.start, zone)} – ${TimeLabels.clock(cur.end, zone)}", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
-                        Bar(progress(cur, now), Modifier.width(72.dp))
+                        Bar(progress(cur, now), Modifier.width(160.dp), color = Purple.Accent)
                         Text("${minutesLeft(cur, now)} min left", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
-                    } else Text("No listings", style = LotType.Label, color = LotSurface.TextSecondary)
-                    channel.groups.firstOrNull()?.let { Text("· $it", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    badges.forEach { b ->
-                        Text(b, Modifier.background(Purple.Focused.copy(alpha = 0.35f), LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
-                            style = LotType.Caption, color = LotSurface.TextPrimary, maxLines = 1)
+                    } else Text("No listings for this channel", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
+                    channel.groups.firstOrNull()?.let {
+                        Text(it, Modifier.background(Purple.Focused.copy(alpha = 0.35f), LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
+                            style = LotType.Caption, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    badges.take(3).forEach { b ->
+                        Text(b, Modifier.background(Color.White.copy(alpha = 0.12f), LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
+                            style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1)
                     }
                 }
-                if (next != null) Text("${TimeLabels.clock(next.start, zone)} – ${TimeLabels.clock(next.end, zone)}   ${next.title}",
-                    style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            // The clock on its own line, large, with the date under it (TiviMate's top-right corner).
-            Column(horizontalAlignment = Alignment.End) {
-                Text(TimeLabels.clock(now, zone), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1)
-                Text(DateTimeFormatter.ofPattern("EEE, MMM d").format(now.atZone(zone).toLocalDate()),
-                    style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
-            }
-        }
-        // TiviMate's logo strip: the channels either side of this one, so a zap shows where you are in the list.
-        val lineup = app.visibleChannels
-        val at = lineup.indexOfFirst { it.id == channel.id }
-        val strip = if (at < 0) emptyList() else (-3..3).mapNotNull { d -> lineup.getOrNull(at + d)?.let { d to it } }
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                .padding(horizontal = 48.dp, vertical = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(LotSpace.s),
-        ) {
-            if (strip.size > 1) Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(LotSpace.l, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                strip.forEach { (d, c) ->
-                    val here = d == 0
-                    Column(
-                        Modifier.width(96.dp)
-                            .background(if (here) Purple.Focused.copy(alpha = 0.55f) else Color.Transparent, LotShape.Card)
-                            .padding(vertical = LotSpace.xs),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        ChannelLogo(c.logoUrl, c.name, if (here) 48.dp else 36.dp, seed = c.id.value)
-                        Text(c.displayNumber ?: c.name, style = LotType.Caption,
-                            color = if (here) LotSurface.TextPrimary else LotSurface.TextSecondary,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-            }
-            if (cur != null) {
-            Bar(progress(cur, now), Modifier.fillMaxWidth(), color = Purple.Accent)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(TimeLabels.clock(cur.start, zone), style = LotType.Label, color = LotSurface.TextPrimary)
-                Spacer(Modifier.weight(1f))
-                Text("LIVE", Modifier.background(Purple.Live, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp), style = LotType.Caption, color = Color.White)
-                Spacer(Modifier.width(LotSpace.m))
-                Text(TimeLabels.clock(cur.end, zone), style = LotType.Label, color = LotSurface.TextPrimary)
-            }
+                if (next != null) Text(
+                    "Next  ${TimeLabels.clock(next.start, zone)}  ${next.title}" + (next.episode?.let { "  $it" } ?: ""),
+                    style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
+    }
+}
+
+/** A speaker with a slash, top right on the player while the TV's sound is muted. */
+@Composable
+fun MutedBadge(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(36.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(8.dp)) {
+        val w = size.width; val h = size.height
+        val speaker = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.05f, h * 0.35f); lineTo(w * 0.28f, h * 0.35f); lineTo(w * 0.55f, h * 0.1f)
+            lineTo(w * 0.55f, h * 0.9f); lineTo(w * 0.28f, h * 0.65f); lineTo(w * 0.05f, h * 0.65f); close()
+        }
+        drawPath(speaker, Color.White)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.32f), androidx.compose.ui.geometry.Offset(w * 0.98f, h * 0.68f), strokeWidth = w * 0.09f)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(w * 0.98f, h * 0.32f), androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.68f), strokeWidth = w * 0.09f)
     }
 }
 

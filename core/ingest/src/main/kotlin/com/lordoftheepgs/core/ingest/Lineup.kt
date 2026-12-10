@@ -93,7 +93,7 @@ class AiringCollector(
                 val end = p.stop ?: sorted.getOrNull(i + 1)?.start ?: return@forEachIndexed
                 val last = built.lastOrNull()
                 if (!end.isAfter(p.start) || (last != null && p.start.isBefore(last.end))) return@forEachIndexed
-                built += Airing("${p.channelId}@${p.start.epochSecond}", ChannelId("xmltv:${p.channelId}"), cleanTitle(p.title), p.start, end, p.description)
+                built += Airing("${p.channelId}@${p.start.epochSecond}", ChannelId("xmltv:${p.channelId}"), cleanTitle(p.title), p.start, end, p.description, com.lordoftheepgs.core.model.EpisodeLabel.of(p.episode))
             }
             for (channelId in byEpgId.getValue(key)) {
                 out.getOrPut(channelId) { mutableListOf() } += built.map { it.copy(id = "${channelId.value}@${it.start.epochSecond}", channelId = channelId) }

@@ -75,7 +75,7 @@ object SettingsCodec {
 
     /** Returns null only when [json] is not a JSON object. */
     /** Bumped when default values change in a way that should move viewers who never chose them. */
-    const val DEFAULTS_VERSION = 2
+    const val DEFAULTS_VERSION = 3
 
     fun decode(json: String): AppSettings? {
         val o = try {
@@ -86,7 +86,10 @@ object SettingsCodec {
         val d = AppSettings()
         // Settings saved before the smaller defaults hold the old middle text size and Regular rows even when the
         // viewer never touched them, so those two values move to the new defaults once. Other choices stay.
-        val legacy = (o.int("defaultsV") ?: 1) < DEFAULTS_VERSION
+        val savedDefaults = o.int("defaultsV") ?: 1
+        val legacy = savedDefaults < 2
+        // v3: "Open on" moved from TV Guide to Last channel.
+        val beforeOpenOn = savedDefaults < 3
         val parental = o.obj("parental")?.let { p ->
             val salt = p.str("salt")
             val hash = p.str("hash")
@@ -106,7 +109,8 @@ object SettingsCodec {
             customColors = o.str("customColors") ?: d.customColors,
             logoStyle = o.str("logoStyle")?.let { enumOrNull<LogoStyle>(it) } ?: d.logoStyle,
             startOnBoot = o.bool("startOnBoot") ?: d.startOnBoot,
-            openOn = o.str("openOn")?.let { enumOrNull<OpenOn>(it) } ?: d.openOn,
+            openOn = o.str("openOn")?.let { enumOrNull<OpenOn>(it) }
+                ?.let { v -> if (beforeOpenOn && v == OpenOn.TvGuide) d.openOn else v } ?: d.openOn,
             parentalLock = parental,
             lockedGroups = o.strings("lockedGroups")?.toSet() ?: d.lockedGroups,
             hideAdultContent = o.bool("hideAdultContent") ?: d.hideAdultContent,

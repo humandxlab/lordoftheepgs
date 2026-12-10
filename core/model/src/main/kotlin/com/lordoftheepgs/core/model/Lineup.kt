@@ -39,6 +39,8 @@ data class Airing(
     val start: Instant,
     val end: Instant,
     val description: String? = null,
+    /** Season and episode as shown on screen, e.g. "S9 E1" (see [EpisodeLabel]). */
+    val episode: String? = null,
 ) {
     init {
         require(end.isAfter(start)) { "Airing $id must end after it starts" }

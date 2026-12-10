@@ -197,7 +197,10 @@ class PlayerEngine(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                handleDrop(error.errorCodeName)
+                val status = httpStatus(error)
+                // A provider at its connection limit refuses every retry, so say why at once instead of hammering it.
+                val refusal = com.lordoftheepgs.core.model.StreamRefusal.message(status)
+                handleDrop(refusal ?: error.errorCodeName, giveUp = com.lordoftheepgs.core.model.StreamRefusal.isConnectionLimit(status))
             }
         })
         player.addAnalyticsListener(object : AnalyticsListener {
@@ -218,8 +221,22 @@ class PlayerEngine(
         handler.postDelayed(watchdog, WATCHDOG_MS)
     }
 
-    private fun handleDrop(reason: String) {
+    /** The HTTP status in [error]'s cause chain, when the server answered with one. Never logs the URL. */
+    private fun httpStatus(error: PlaybackException): Int? {
+        var c: Throwable? = error
+        repeat(6) {
+            if (c is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) return (c as androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException).responseCode
+            c = c?.cause ?: return null
+        }
+        return null
+    }
+
+    private fun handleDrop(reason: String, giveUp: Boolean = false) {
         val id = target ?: return
+        if (giveUp && arbiter.pending != id) {
+            onState(TuneState.Failed(id, reason, null))
+            return
+        }
         if (arbiter.pending == id) {
             arbiter.onResult(token, id, success = false)
             val back = arbiter.playing

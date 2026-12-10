@@ -43,7 +43,8 @@ class GuideRepository(private val db: GuideDatabase) {
                     id = a.id,
                     channelId = id.value,
                     title = a.title,
-                    subTitle = null,
+                    // Holds the short season and episode label ("S9 E1"); the guide read keeps it.
+                    subTitle = a.episode,
                     description = a.description,
                     category = null,
                     iconUrl = null,

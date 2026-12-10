@@ -65,7 +65,8 @@ data class AppSettings(
     /** Channel logos in the guide and lists; off shows the channel's initials instead. */
     val showLogos: Boolean = true,
     val startOnBoot: Boolean = false,
-    val openOn: OpenOn = OpenOn.TvGuide,
+    /** TiviMate opens straight into the last channel, full screen (DS, 10 Dec). */
+    val openOn: OpenOn = OpenOn.LastChannel,
     val parentalLock: ParentalLock? = null,
     val lockedGroups: Set<String> = emptySet(),
     val hideAdultContent: Boolean = false,

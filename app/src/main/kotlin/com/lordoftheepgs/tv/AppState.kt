@@ -335,9 +335,18 @@ class AppState(
         restored = true
         scope.launch {
             // First run with a new playlist: no last channel yet, so preview the first channel, as TiviMate does.
-            val id = store.lastChannel()?.takeIf { channel(it) != null } ?: s.channels.firstOrNull { !locked(it) }?.id ?: return@launch
-            if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel) {
-                channel(id)?.let { tune(it, 0L, record = false); screen = Screen.Player }
+            // The last channel can belong to a playlist whose channels arrive a moment later: wait for it briefly
+            // rather than opening on the first channel in the list.
+            val saved = store.lastChannel()
+            if (saved != null && channel(saved) == null) {
+                kotlinx.coroutines.withTimeoutOrNull(8_000) { while (channel(saved) == null) kotlinx.coroutines.delay(250) }
+            }
+            val id = saved?.takeIf { channel(it) != null && !locked(channel(it)!!) }
+                ?: channels.firstOrNull { !locked(it) }?.id ?: return@launch
+            if (playing != null) return@launch
+            if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel && screen == Screen.Guide && !sideMenu) {
+                // TiviMate: open straight into the last channel, full screen, with the info banner.
+                channel(id)?.let { launchTuneId = it.id; tune(it, android.os.SystemClock.uptimeMillis(), record = false); screen = Screen.Player }
             } else if (settings.guidePreview && playing == null) {
                 // Like TiviMate, the guide opens with the last channel already playing in the preview.
                 channel(id)?.takeIf { !locked(it) }?.let { tune(it, 0L, record = false) }
@@ -614,7 +623,52 @@ class AppState(
 
     // ---- playback ----
 
-    fun onTuneState(state: TuneState) { tune = state }
+    /** The channel the app opened on by itself; if it fails, the viewer lands on the guide, not a dead screen. */
+    private var launchTuneId: ChannelId? = null
+    /** The toast text of the last playback error, so it can be cleared when the viewer moves on. */
+    private var failToast: String? = null
+    private var lastGuideFocus: ChannelId? = null
+
+    fun onTuneState(state: TuneState) {
+        tune = state
+        if (state is TuneState.Playing && state.channelId == launchTuneId) launchTuneId = null
+        if (state is TuneState.Failed) {
+            // Playback errors are a toast that hides on its own (6 s), never a panel over the menus or the guide.
+            val name = channel(state.channelId)?.name ?: "this channel"
+            val why = state.reason.takeIf { it.isNotBlank() && !it.startsWith("ERROR_CODE") }
+            val text = if (why != null) "Couldn't play $name. $why" else "Couldn't play $name. Try again, or pick another channel."
+            failToast = text
+            say(text)
+            if (state.channelId == launchTuneId) {
+                launchTuneId = null
+                if (screen == Screen.Player) home()
+            }
+        }
+    }
+
+    /** Clears a playback error once the viewer moves on (menu opened, focus left the channel, Back). */
+    fun clearTuneError() {
+        if (toast != null && toast == failToast) toast = null
+        failToast = null
+        if (tune is TuneState.Failed) tune = TuneState.Idle
+    }
+
+    /** The guide's focused channel changed: an error about another channel no longer applies. */
+    fun onGuideFocus(id: ChannelId?) {
+        val prev = lastGuideFocus
+        lastGuideFocus = id
+        val failed = tune as? TuneState.Failed
+        if (prev != null && id != prev && (failed == null || failed.channelId != id) && failToast != null) clearTuneError()
+    }
+
+    /** "Exit the app?" with nothing else on screen: one overlay at a time. */
+    fun askExit() {
+        clearTuneError()
+        toast = null
+        sideMenu = false; channelMenu = null; miniGuide = false; menuOpen = false; trackPicker = false
+        bannerUntil = 0L
+        go(Screen.ExitConfirm)
+    }
 
     fun showBanner(nowMillis: Long) { bannerUntil = nowMillis + settings.bannerTimeoutSeconds * 1_000L }
 
@@ -637,7 +691,7 @@ class AppState(
         catchupPlaying = false
         if (sample) {
             if (channel.id in Fixtures.failingChannels) {
-                tune = TuneState.Failed(channel.id, "Sample channel set to fail", sampleChannel)
+                onTuneState(TuneState.Failed(channel.id, "Sample channel set to fail", sampleChannel))
             } else {
                 sampleChannel = channel.id
                 tune = TuneState.Playing(channel.id)
@@ -649,7 +703,7 @@ class AppState(
             val playable = try {
                 graph.playUrlResolver.resolvePlayUrl(sourceOf(channel.id), url)
             } catch (e: Exception) {
-                tune = TuneState.Failed(channel.id, "Couldn't get a link for this channel", playing); return@launch
+                onTuneState(TuneState.Failed(channel.id, "Couldn't get a link for this channel", playing)); return@launch
             }
             currentUrl = playable
             engine?.tune(channel.id, playable)

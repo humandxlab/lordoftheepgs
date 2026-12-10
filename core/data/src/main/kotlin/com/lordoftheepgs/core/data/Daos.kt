@@ -169,7 +169,7 @@ interface AiringDao {
      * of thousands of channels fits in memory on a 2 GB box. The header loads the focused synopsis by [description].
      */
     @Query(
-        "SELECT id, channelId, title, NULL AS subTitle, NULL AS description, NULL AS category, " +
+        "SELECT id, channelId, title, subTitle, NULL AS description, NULL AS category, " +
             "NULL AS iconUrl, startEpochSec, endEpochSec, generationId FROM airings " +
             "WHERE startEpochSec < :toSec AND endEpochSec > :fromSec ORDER BY channelId, startEpochSec",
     )

@@ -114,4 +114,12 @@ class SettingsCodecTest {
         val picked = AppSettings(fontScale = 1.0f, guideDensity = com.lordoftheepgs.core.model.GuideDensity.Regular)
         assertEquals(picked, SettingsCodec.decode(SettingsCodec.encode(picked)))
     }
+
+    @Test fun openOnMovesToLastChannelOnce() {
+        val old = SettingsCodec.decode("""{"openOn":"TvGuide","defaultsV":2,"fontScale":1.0}""")!!
+        assertEquals(com.lordoftheepgs.core.model.OpenOn.LastChannel, old.openOn)
+        assertEquals(1.0f, old.fontScale) // v2 settings keep their text size
+        val picked = AppSettings(openOn = com.lordoftheepgs.core.model.OpenOn.TvGuide)
+        assertEquals(picked, SettingsCodec.decode(SettingsCodec.encode(picked)))
+    }
 }

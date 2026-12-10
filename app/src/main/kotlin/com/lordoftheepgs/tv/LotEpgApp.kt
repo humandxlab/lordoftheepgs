@@ -46,6 +46,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -332,21 +333,17 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 SleepTimerBadge(timer.remaining(nowMs), Modifier.align(Alignment.TopStart).padding(48.dp, 27.dp))
             }
         }
+        // A failed tune is reported by the toast below (it hides on its own); the state clears after 8 s.
         val failed = app.tune as? TuneState.Failed
-        if (failed != null && (app.screen == Screen.Player || app.screen == Screen.Guide)) {
-            Box(Modifier.align(Alignment.BottomEnd).padding(48.dp, 27.dp)) {
-                if (app.sample) TuneFailedPanel(app.channel(failed.channelId)?.name ?: "this channel", failed.stillPlaying?.let { app.channel(it)?.name })
-                else com.lordoftheepgs.feature.player.TuneFailedActions(
-                    channelName = app.channel(failed.channelId)?.name ?: "this channel",
-                    onRetry = { app.retry() },
-                    onNextChannel = { app.tune = TuneState.Idle; app.channelUp(SystemClock.uptimeMillis()) },
-                    onBack = { app.tune = TuneState.Idle },
-                )
-            }
-            LaunchedEffect(failed) { delay(if (app.sample) 6_000 else 20_000); if (app.tune == failed) app.tune = TuneState.Idle }
+        if (failed != null) LaunchedEffect(failed) { delay(8_000); if (app.tune == failed) app.clearTuneError() }
+        // Opening a menu or the channel list means the viewer has moved on from the error.
+        LaunchedEffect(app.sideMenu, app.menuOpen, app.miniGuide, app.channelMenu) {
+            if (app.sideMenu || app.menuOpen || app.miniGuide || app.channelMenu != null) app.clearTuneError()
         }
+        // One overlay at a time: the update notice waits until nothing else is open.
         val update = app.updateNotice
-        if (update != null && app.screen != Screen.Player) UpdateNotice(update, onDismiss = { app.dismissUpdate() })
+        val othersOpen = app.sideMenu || app.channelMenu != null || app.crashReport != null || app.confirmStartOver || app.confirmSignOut
+        if (update != null && app.screen != Screen.Player && app.screen != Screen.ExitConfirm && !othersOpen) UpdateNotice(update, onDismiss = { app.dismissUpdate() })
         val status = app.busy ?: app.toast
         if (status != null) {
             // Long jobs (a big guide) get a reassurance line after 20 seconds, so a slow step never looks frozen.
@@ -360,8 +357,8 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
             ) {
                 if (app.busy != null) com.lordoftheepgs.core.designsystem.Spinner()
-                Column {
-                    Text(status, style = LotType.BodyStrong, color = LotSurface.TextPrimary)
+                Column(Modifier.widthIn(max = 1000.dp)) {
+                    Text(status, style = LotType.BodyStrong, color = LotSurface.TextPrimary, maxLines = 3)
                     if (app.busy != null && slow) {
                         Text("Still working. Big TV Guides can take a minute or two.", style = LotType.Caption, color = LotSurface.TextSecondary)
                     }
@@ -390,7 +387,16 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
     val typing = app.screen is Screen.Search || app.screen is Screen.AddPlaylist || app.screen is Screen.Pin || app.screen is Screen.Settings
     if ((app.sideMenu || app.confirmStartOver || app.confirmSignOut || app.crashReport != null) && key != Key.Back) return false
     val mapped = mappedAction(app, key)
+    val nowMs = app.now.toEpochMilli()
     return when {
+        // Back closes the top overlay first, before any navigation and before "Exit the app?".
+        key == Key.Back && app.crashReport != null -> { app.closeCrashReport(); true }
+        key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
+        key == Key.Back && app.confirmSignOut -> { app.confirmSignOut = false; true }
+        key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
+        key == Key.Back && app.sleepTimer?.warning(nowMs) == true -> { app.extendSleep(); true }
+        key == Key.Back && app.updateNotice != null && app.screen != Screen.Player && !app.sideMenu -> { app.dismissUpdate(); true }
+        key == Key.Back && app.toast != null && app.busy == null -> { app.clearTuneError(); app.toast = null; true }
         digit != null && !typing -> { app.digit(digit, t); true }
         mapped != null -> { runAction(app, actions, mapped, t); true }
         key == Key.ChannelUp -> { app.channelUp(t); true }
@@ -405,21 +411,17 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
             if (app.pickTile != null) app.pickTile = null else { app.multiview?.release(); app.exoPlayer?.play(); app.back() }
             true
         }
-        key == Key.Back && app.channelMenu != null -> { app.channelMenu = null; true }
-        key == Key.Back && app.crashReport != null -> { app.closeCrashReport(); true }
-        key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
-        key == Key.Back && app.confirmSignOut -> { app.confirmSignOut = false; true }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
         // Back in the panel only closes it. Back again straight away (within 3 s) asks to exit; later it reopens the panel.
         key == Key.Back && app.sideMenu -> { app.sideMenu = false; app.panelClosedAt = t; app.guideRefocus++; true }
         key == Key.Back && app.screen == Screen.Guide && t - app.panelClosedAt < 3_000 -> {
             app.panelClosedAt = 0L
-            if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true } else false
+            if (app.settings.confirmOnExit) { app.askExit(); true } else false
         }
         key == Key.Back && app.screen == Screen.Guide -> { app.sideMenu = true; true }
         key == Key.Back -> {
             if (app.back()) true
-            else if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true }
+            else if (app.settings.confirmOnExit) { app.askExit(); true }
             else false
         }
         else -> false
@@ -487,19 +489,28 @@ private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (key == K
     else -> false
 } else when (key) {
     Key.DirectionRight, Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
-    Key.DirectionUp -> { if (!app.catchupPlaying) app.channelUp(t); !app.catchupPlaying }
+    // TiviMate: Up with the banner hidden brings it back; with it showing, Up changes channel.
+    Key.DirectionUp -> {
+        if (t >= app.bannerUntil) { app.showBanner(t); true }
+        else { if (!app.catchupPlaying) app.channelUp(t); !app.catchupPlaying }
+    }
     Key.DirectionDown -> { if (!app.catchupPlaying) app.channelDown(t); !app.catchupPlaying }
     // TiviMate: OK opens the channel list; Info shows the banner.
+    // OK with the banner hidden shows it (DS: "OK or Up shows it again"); OK again opens the channel list.
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-        if (app.numberEntry.digits.isNotEmpty()) app.commitNumber(t) else if (!app.catchupPlaying && !app.menuOpen) app.miniGuide = true
-        (!app.catchupPlaying && !app.menuOpen) || app.numberEntry.digits.isNotEmpty()
+        if (app.numberEntry.digits.isNotEmpty()) { app.commitNumber(t); true }
+        else if (t >= app.bannerUntil && !app.catchupPlaying) { app.showBanner(t); true }
+        else { if (!app.catchupPlaying && !app.menuOpen) app.miniGuide = true; !app.catchupPlaying && !app.menuOpen }
     }
     Key.MediaPlayPause, Key.MediaPause, Key.MediaPlay -> { if (app.catchupPlaying) false else { app.togglePauseLive(); true } }
     Key.Menu -> { app.trackPicker = false; app.menuOpen = !app.menuOpen; true }
     Key.Captions -> { app.toggleCaptions(); true }
     Key.MediaStop -> { app.menuOpen = false; app.leavePlayer(); app.back(); true }
     Key.Back -> {
-        if (app.menuOpen) { app.menuOpen = false; app.trackPicker = false } else { app.leavePlayer(); app.back() }
+        // The banner is an overlay too: Back hides it before leaving the video.
+        if (app.menuOpen) { app.menuOpen = false; app.trackPicker = false }
+        else if (t < app.bannerUntil) app.bannerUntil = 0L
+        else { app.leavePlayer(); app.back() }
         true
     }
     Key.Info -> { app.showBanner(t); true }
@@ -631,6 +642,8 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                     // While the Back panel is open it covers the left of the screen, so the preview moves to the right
                     // and stays in view (TiviMate keeps the guide visible behind its panel).
                     val previewRight = app.sideMenu
+                    // A playback error about another channel goes away once focus moves on.
+                    LaunchedEffect(channel?.id) { app.onGuideFocus(channel?.id) }
                     val preview: @Composable () -> Unit = {
                         if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
                         else Box(
@@ -1078,7 +1091,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 if (!app.sample && app.playlists.isNotEmpty()) RailItem("\u21E5", "Sign out", railFocused) { pick { app.confirmSignOut = true } }
                 RailItem("\u21BA", "Start over", railFocused) { pick { app.confirmStartOver = true } }
                 RailItem("\u21BB", "Restart app", railFocused) { pick { actions.restart() } }
-                RailItem("\u00D7", "Exit", railFocused) { pick { app.go(Screen.ExitConfirm) } }
+                RailItem("\u00D7", "Exit", railFocused) { pick { app.askExit() } }
             }
             // The guide's groups.
             androidx.compose.foundation.lazy.LazyColumn(
