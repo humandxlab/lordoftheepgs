@@ -39,6 +39,12 @@ jobs:
           - shard: i
             only: J25
             ram: 2048M
+          - shard: j
+            only: J26,J27,J28,J29
+          - shard: k
+            only: J30,J31,J32
+          - shard: l
+            only: J33,J34,J35,J36
     steps:
       - uses: actions/checkout@v4
       - name: Is this shard in the re-check
@@ -158,9 +164,9 @@ jobs:
         continue-on-error: true
         run: |
           R="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          for s in a b c d e f g h i; do git clone -q --depth 1 -b qa-shard-$s "$R" /tmp/shards/$s || mkdir -p /tmp/shards/$s; done
+          for s in a b c d e f g h i j k l; do git clone -q --depth 1 -b qa-shard-$s "$R" /tmp/shards/$s || mkdir -p /tmp/shards/$s; done
           pip install -q pillow
-          python3 qa/merge.py qa-out /tmp/shards/a /tmp/shards/b /tmp/shards/c /tmp/shards/d /tmp/shards/e /tmp/shards/f /tmp/shards/g /tmp/shards/h /tmp/shards/i
+          python3 qa/merge.py qa-out /tmp/shards/a /tmp/shards/b /tmp/shards/c /tmp/shards/d /tmp/shards/e /tmp/shards/f /tmp/shards/g /tmp/shards/h /tmp/shards/i /tmp/shards/j /tmp/shards/k /tmp/shards/l
           cd qa-out
           git init -q
           git config user.name DS
