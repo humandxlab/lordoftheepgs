@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.tv.material3.MaterialTheme
@@ -93,6 +94,24 @@ data class GuideColors(
 
 val LocalGuideColors = staticCompositionLocalOf { GuideColors() }
 
+/**
+ * The focused programme's fill. On dark themes the plain accent can sit under 3:1 against the cells beside
+ * it (WCAG 1.4.11), so it is lifted toward white until it clears 3:1 against a cell up to luminance 0.02,
+ * while white text on it stays at 4.5:1 or better.
+ */
+internal fun focusedCellFor(palette: Palette): Color {
+    if (palette.isLight) return palette.primary
+    var c = palette.primary
+    var t = 0f
+    while (c.luminance() < 0.16f && t < 0.5f) {
+        t += 0.02f
+        val next = androidx.compose.ui.graphics.lerp(palette.primary, Color.White, t)
+        if (1.05f / (next.luminance() + 0.05f) < 4.5f) break
+        c = next
+    }
+    return c
+}
+
 private fun schemeFor(p: Palette) = (if (p.isLight) androidx.tv.material3.lightColorScheme() else darkColorScheme()).copy(
     primary = p.primary,
     onPrimary = p.onPrimary,
@@ -132,7 +151,7 @@ fun LotEpgTheme(
             live = palette.live, stale = palette.stale, catchUp = palette.catchUp, nowLine = palette.accent,
             focusRing = palette.focusRing, channelColumn = palette.channelColumn, pastCell = palette.surfaceSunken,
             // TiviMate-style: the focused programme is a solid accent fill, the rest of its row a muted tint.
-            cell = if (palette.isLight) palette.surfaceRaised else palette.surface, focusedCell = palette.primary, gapOutline = palette.outline,
+            cell = if (palette.isLight) palette.surfaceRaised else palette.surface, focusedCell = focusedCellFor(palette), gapOutline = palette.outline,
             onFocusedCell = palette.onPrimary, focusedRow = palette.focused,
         ),
         LocalDensity provides scaled,

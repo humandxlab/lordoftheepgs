@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -215,8 +216,18 @@ private fun ChannelScheduleColumn(app: AppState, channel: Channel) {
             Text("No listings for this channel", Modifier.padding(LotSpace.l), style = LotType.Body, color = LotSurface.TextSecondary)
             return@Column
         }
+        fun dayLabel(day: java.time.LocalDate) =
+            when (day) { today -> "Today"; today.plusDays(1) -> "Tomorrow"; today.minusDays(1) -> "Yesterday"; else -> dayFmt.format(day) }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = (firstLive - 2).coerceAtLeast(0))
+        // The day of the top visible airing stays pinned above the list, so "Today" never scrolls away
+        // half-cut; later days still get a "Tomorrow" divider inside the list.
+        val topDay by remember(airings, zone) {
+            derivedStateOf { airings.getOrNull(listState.firstVisibleItemIndex)?.start?.atZone(zone)?.toLocalDate() ?: today }
+        }
+        Text(dayLabel(topDay), Modifier.padding(start = LotSpace.l, top = LotSpace.xs, bottom = LotSpace.xs),
+            style = LotType.Label, color = Purple.Accent)
         LazyColumn(
-            state = rememberLazyListState(initialFirstVisibleItemIndex = (firstLive - 2).coerceAtLeast(0)),
+            state = listState,
             contentPadding = PaddingValues(horizontal = LotSpace.m),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -225,8 +236,8 @@ private fun ChannelScheduleColumn(app: AppState, channel: Channel) {
                 val day = a.start.atZone(zone).toLocalDate()
                 val prevDay = airings.getOrNull(i - 1)?.let { it.start.atZone(zone).toLocalDate() }
                 Column {
-                    if (prevDay != day) Text(
-                        when (day) { today -> "Today"; today.plusDays(1) -> "Tomorrow"; today.minusDays(1) -> "Yesterday"; else -> dayFmt.format(day) },
+                    if (prevDay != null && prevDay != day) Text(
+                        dayLabel(day),
                         Modifier.padding(start = LotSpace.m, top = LotSpace.s, bottom = 2.dp),
                         style = LotType.Label, color = Purple.Accent,
                     )
@@ -287,7 +298,7 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
                     if (cur != null) {
                         Text("${TimeLabels.clock(cur.start, zone)} – ${TimeLabels.clock(cur.end, zone)}", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
                         Bar(progress(cur, now), Modifier.width(72.dp))
-                        Text("${minutesLeft(cur, now)} min", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
+                        Text("${minutesLeft(cur, now)} min left", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
                     } else Text("No listings", style = LotType.Label, color = LotSurface.TextSecondary)
                     channel.groups.firstOrNull()?.let { Text("· $it", style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     badges.forEach { b ->
@@ -298,8 +309,12 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
                 if (next != null) Text("${TimeLabels.clock(next.start, zone)} – ${TimeLabels.clock(next.end, zone)}   ${next.title}",
                     style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(DateTimeFormatter.ofPattern("EEE, MMM d").format(now.atZone(zone).toLocalDate()) + ", " + TimeLabels.clock(now, zone),
-                style = LotType.BodyStrong, color = LotSurface.TextPrimary, maxLines = 1)
+            // The clock on its own line, large, with the date under it (TiviMate's top-right corner).
+            Column(horizontalAlignment = Alignment.End) {
+                Text(TimeLabels.clock(now, zone), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1)
+                Text(DateTimeFormatter.ofPattern("EEE, MMM d").format(now.atZone(zone).toLocalDate()),
+                    style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1)
+            }
         }
         // TiviMate's logo strip: the channels either side of this one, so a zap shows where you are in the list.
         val lineup = app.visibleChannels

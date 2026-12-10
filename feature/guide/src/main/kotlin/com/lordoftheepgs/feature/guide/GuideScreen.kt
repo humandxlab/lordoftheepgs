@@ -91,9 +91,9 @@ private class DensitySpec(
 }
 
 private fun GuideDensity.spec(): DensitySpec = when (this) {
-    // About 8 rows at Regular on a 540 dp tall TV screen (TiviMate shows about 8).
+    // Seven full rows at Regular under the hero on a 540 dp tall TV screen (QA J29).
     GuideDensity.Compact -> DensitySpec(32.dp, LotType.Label, LotType.Caption, LotType.Caption, LotType.Label, 2.dp)
-    GuideDensity.Regular -> DensitySpec(36.dp, LotType.BodyStrong, LotType.Label, LotType.Label, LotType.BodyStrong, 2.dp)
+    GuideDensity.Regular -> DensitySpec(34.dp, LotType.BodyStrong, LotType.Label, LotType.Label, LotType.BodyStrong, 2.dp)
     GuideDensity.Large -> DensitySpec(60.dp, LotType.Headline, LotType.Label, LotType.Label, LotType.Headline, 4.dp, twoLines = true)
 }
 
