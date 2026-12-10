@@ -540,14 +540,17 @@ class Gate:
         if not (f and re.search(r"Live", f.all_text())):
             raise Blocked(f"could not put focus on the live airing (focus: {f.all_text()[:60] if f else 'none'})")
         self.shot("live-airing")
+        live = (f.l, f.all_text())
         since = self.mark()
         tv.press("left", wait=1.5)
         self.shot("past-airing")
         f = tv.focused()
         txt = f.all_text() if f else ""
         self.check(f is not None and f.l >= 520, f"Left from the live airing stays in the guide grid (focus: {txt[:60]})")
-        self.check(txt and not re.search(r"Live", txt),
-                   f"Left from the live airing reaches the previous airing (focus is still on: {txt[:60]})")
+        moved = f is not None and f.l < live[0] - 20 and txt != live[1]
+        self.check(moved and not re.search(r"Live", txt),
+                   f"Left from the live airing reaches the previous airing (live cell at x={live[0]} '{live[1][:40]}'; "
+                   f"after Left focus at x={f.l if f else '-'} '{txt[:40]}')")
         tv.press("ok", wait=3)
         self.shot("after-ok")
         if tv.has(r"Catch-up|Start over|Play from start|Watch from start|Replay"):

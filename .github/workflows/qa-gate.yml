@@ -144,6 +144,7 @@ jobs:
           mkdir -p qa-out
           [ -f qa-out/verdict.txt ] || echo "NOT RUN" > qa-out/verdict.txt
           cp /tmp/mock.out /tmp/tunnel.out qa-out/ 2>/dev/null || true
+          echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > qa-out/run-id.txt
           cd qa-out
           git init -q
           git config user.name DS
@@ -151,7 +152,11 @@ jobs:
           git checkout -q -b qa-shard-${{ matrix.shard }}
           git add -A
           git commit -qm "QA shard ${{ matrix.shard }} on ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shard-${{ matrix.shard }}
+          for i in 1 2 3 4; do
+            git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shard-${{ matrix.shard }} && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
 
   report:
     name: Join the report
@@ -166,7 +171,7 @@ jobs:
           R="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           for s in a b c d e f g h i j k l; do git clone -q --depth 1 -b qa-shard-$s "$R" /tmp/shards/$s || mkdir -p /tmp/shards/$s; done
           pip install -q pillow
-          python3 qa/merge.py qa-out /tmp/shards/a /tmp/shards/b /tmp/shards/c /tmp/shards/d /tmp/shards/e /tmp/shards/f /tmp/shards/g /tmp/shards/h /tmp/shards/i /tmp/shards/j /tmp/shards/k /tmp/shards/l
+          QA_RUN="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" python3 qa/merge.py qa-out /tmp/shards/a /tmp/shards/b /tmp/shards/c /tmp/shards/d /tmp/shards/e /tmp/shards/f /tmp/shards/g /tmp/shards/h /tmp/shards/i /tmp/shards/j /tmp/shards/k /tmp/shards/l
           cd qa-out
           git init -q
           git config user.name DS

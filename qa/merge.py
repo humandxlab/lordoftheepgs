@@ -13,6 +13,11 @@ for d in shards:
     if not os.path.exists(f):
         missing.append(os.path.basename(d))
         continue
+    want, rid = os.environ.get("QA_RUN", ""), os.path.join(d, "run-id.txt")
+    got = open(rid).read().strip() if os.path.exists(rid) else ""
+    if want and got != want:
+        missing.append(os.path.basename(d) + f" (stale: from run {got or 'unknown'}, not {want})")
+        continue
     data = json.load(open(f))
     build = build or data.get("build", "")
     for r in data["results"]:
