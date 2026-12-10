@@ -1595,12 +1595,13 @@ class Gate:
         self.shot("light-no-listings")
         if f is None or not re.search(r"Listings unavailable", f.all_text()):
             raise Blocked(f"could not focus the Listings unavailable cell (focus: {f.all_text()[:60] if f else 'none'})")
-        chan = [n for n in tv.nodes if n.text and re.search(r"City Culture", n.text) and n.l < 700]
+        # Only the channel name's own text node in the guide's channel column (not a row container or the header).
+        chan = [n for n in tv.nodes if n.text and re.match(r"^(\d+\s+)?US \| City Culture$", n.text.strip()) and n.l < 700]
         # The grid's left edge on that row is where the channel column ends: the right edge of the
         # channel name's own box (not the whole row, which spans the screen).
         edge = max([c.r for c in chan], default=0)
         row = [c for c in chan if c.t > 400]
-        words = [n for n in tv.nodes if n.text and re.search(r"istings unavailable", n.text)
+        words = [n for n in tv.nodes if n.text and re.match(r"^\W*(Listings|istings) unavailable", n.text.strip())
                  and (any(not (n.b < c.t or n.t > c.b) for c in row) if row else n.t > 400)]
         if not words or not any(re.search(r"Listings unavailable", n.text) for n in words):
             problems.append(f"the words 'Listings unavailable' are not complete in the tree: {[n.text for n in words]}")
