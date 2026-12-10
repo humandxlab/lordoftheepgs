@@ -1,0 +1,5 @@
+tool	rep	journey	result	seconds	detail
+maestro	5	J01	PASS	53	
+maestro	5	J04	FAIL	176	 wrongpw: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401https: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401http: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); noserver: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58);
+maestro	5	J10	FAIL	130	Assert that ".*Harbour News.*" is visible... FAILED Assertion is false: ".*Harbour News.*" is visible
+maestro	5	J18	FAIL	130	Assert that ".*Harbour News.*" is visible... FAILED Assertion is false: ".*Harbour News.*" is visible
