@@ -54,7 +54,16 @@ internal fun ChannelLogoTile(channel: Channel) {
     var loaded by remember(channel.logoUrl) { mutableStateOf(false) }
     Box(
         Modifier.size(width = 48.dp, height = 32.dp)
-            .background(if (plate && loaded) Color(0xFFF2F0F6) else LotSurface.Raised, RoundedCornerShape(6.dp)),
+            // Light themes put loaded logos on a dark plate: most channel logos are drawn for dark screens, and a
+            // white logo on a pale tile vanishes (R-48). Dark single-colour logos are still inverted on it.
+            .background(
+                when {
+                    plate && loaded -> Color(0xFFF2F0F6)
+                    light && loaded -> Color(0xFF2A2236)
+                    else -> LotSurface.Raised
+                },
+                RoundedCornerShape(6.dp),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (!loaded) Text(initials, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1)
@@ -64,8 +73,8 @@ internal fun ChannelLogoTile(channel: Channel) {
             val request = remember(url, light, prefs.style) {
                 val tf = when (prefs.style) {
                     LogoStyle.Plain, LogoStyle.LightPlate -> null
-                    LogoStyle.Inverted -> LogoContrast(darkTile = !light, always = true)
-                    LogoStyle.Auto -> LogoContrast(darkTile = !light, always = false)
+                    LogoStyle.Inverted -> LogoContrast(darkTile = true, always = true)
+                    LogoStyle.Auto -> LogoContrast(darkTile = true, always = false)
                 }
                 ImageRequest.Builder(context).data(url).apply { if (tf != null) transformations(tf) }.build()
             }

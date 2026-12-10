@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -147,6 +149,7 @@ fun GuideScreen(
     val focused = remember { mutableStateOf<FocusedCell?>(null) }
     val gridFocused = remember { mutableStateOf(false) }
     val gridRequester = remember { FocusRequester() }
+    val lastFocus = remember { FocusRequester() }
     val localDensity = LocalDensity.current
     val targetIndex = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
     val targetId = channels.getOrNull(targetIndex)?.id
@@ -217,6 +220,8 @@ fun GuideScreen(
                         scroll = scroll,
                         focusRequester = if (channel.id == targetId) initialFocus else null,
                         onFocused = { cell -> focused.value = FocusedCell(channel, cell) },
+                        lastCell = focused.value?.takeIf { it.channel.id == channel.id }?.cell,
+                        lastFocus = if (focused.value?.channel?.id == channel.id) lastFocus else null,
                         onSelect = { cell -> onSelect(channel.id, cell) },
                         onChannel = onChannel?.let { cb -> { cb(channel.id) } },
                     )
@@ -253,20 +258,22 @@ fun GuideScreen(
         if (refocus == 0) return@LaunchedEffect
         repeat(40) {
             if (gridFocused.value) return@LaunchedEffect
-            runCatching { gridRequester.requestFocus() }
-            if (!gridFocused.value) runCatching { initialFocus.requestFocus() }
+            runCatching { lastFocus.requestFocus() }
+            if (!gridFocused.value) runCatching { gridRequester.requestFocus() }
             kotlinx.coroutines.delay(30)
         }
     }
     // Rows snap to whole rows when scrolling settles, so the top row is never half hidden under the ruler.
     LaunchedEffect(listState) {
-        androidx.compose.runtime.snapshotFlow { listState.isScrollInProgress }.collect { moving ->
-            if (moving) return@collect
+        // Keyed on the offset too: an instant scroll (opening on the playing channel) never reports "in progress".
+        androidx.compose.runtime.snapshotFlow { listState.isScrollInProgress to listState.firstVisibleItemScrollOffset }.collectLatest { (moving, _) ->
+            if (moving) return@collectLatest
+            kotlinx.coroutines.delay(120)
             val first = listState.firstVisibleItemIndex
             val off = listState.firstVisibleItemScrollOffset
-            if (off == 0 || !listState.canScrollForward) return@collect
+            if (off == 0 || !listState.canScrollForward) return@collectLatest
             val focusedIndex = focused.value?.let { f -> channels.indexOfFirst { it.id == f.channel.id } } ?: -1
-            listState.animateScrollToItem(if (focusedIndex == first) first else first + 1)
+            listState.scrollToItem(if (focusedIndex == first) first else first + 1)
         }
     }
     // Listings often arrive after the guide opens (free channels, a fresh sync). When the playing channel's
@@ -304,6 +311,8 @@ fun GuideHero(
     // Laid out like TiviMate's guide header: title, then times with a progress line and minutes left, then a
     // few lines of synopsis; the channel and its group sit on the right of the time line.
     val channelLabel = channel?.let { "${it.displayNumber.orEmpty()} ${it.name}".trim() }.orEmpty()
+    val right = listOfNotNull(channelLabel.takeIf { it.isNotEmpty() }, channel?.groups?.firstOrNull()).joinToString(" · ")
+    val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Top) {
         Text(airing?.title ?: channel?.name.orEmpty(), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = LotSpace.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
@@ -328,9 +337,15 @@ fun GuideHero(
             } else {
                 Text(if (channel != null) "Listings unavailable" else "", style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
             }
-            Spacer(Modifier.weight(1f))
-            val right = listOfNotNull(channelLabel.takeIf { it.isNotEmpty() }, channel?.groups?.firstOrNull()).joinToString(" · ")
-            Text(right, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!bigText) {
+                Spacer(Modifier.weight(1f).widthIn(min = LotSpace.l))
+                Text(right, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(2f, fill = false))
+            }
+        }
+        // At large text sizes the channel and group get their own line instead of colliding with the times.
+        if (bigText && right.isNotEmpty()) {
+            Text(right, Modifier.padding(top = LotSpace.xs), style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!description.isNullOrBlank()) {
             Text(description, Modifier.padding(top = LotSpace.s), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -384,6 +399,9 @@ private fun GuideRow(
     scroll: androidx.compose.foundation.ScrollState,
     focusRequester: FocusRequester?,
     onFocused: (GuideCell) -> Unit,
+    /** The cell that last had focus in this row, and a requester for it, to return to after an overlay. */
+    lastCell: GuideCell? = null,
+    lastFocus: FocusRequester? = null,
     onSelect: (GuideCell) -> Unit,
     onChannel: (() -> Unit)? = null,
 ) {
@@ -450,6 +468,7 @@ private fun GuideRow(
                     hasCatchup = channel.catchup != null,
                     modifier = (if (cell == focusTarget && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                         .focusRequester(cellFocus[index])
+                        .then(if (lastFocus != null && cell == lastCell) Modifier.focusRequester(lastFocus) else Modifier)
                         .then(if (index > 0) Modifier.focusProperties { left = cellFocus[index - 1] } else Modifier)
                         .then(if (index < cells.lastIndex) Modifier.focusProperties { right = cellFocus[index + 1] } else Modifier),
                     onFocused = { onFocused(cell) },

@@ -38,6 +38,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.heightIn
@@ -1037,7 +1039,14 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
         Row(
             Modifier.fillMaxHeight()
                 .background(LotSurface.Raised)
-                .onFocusChanged { if (it.hasFocus) entered = true else if (entered) app.sideMenu = false },
+                .onFocusChanged { if (it.hasFocus) entered = true else if (entered) app.sideMenu = false }
+                // The guide is still composed under the panel; Left from a group must reach the rail, never a
+                // guide cell beneath, so focus can't leave the panel by the D-pad (Back and picks close it).
+                .focusProperties {
+                    @Suppress("DEPRECATION")
+                    exit = { androidx.compose.ui.focus.FocusRequester.Cancel }
+                }
+                .focusGroup(),
         ) {
             // Main menu rail.
             Column(
@@ -1065,8 +1074,8 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
                 if (!app.sample && app.playlists.isNotEmpty()) RailItem("\u21E5", "Sign out", railFocused) { pick { app.confirmSignOut = true } }
                 RailItem("\u21BA", "Start over", railFocused) { pick { app.confirmStartOver = true } }
-                RailItem("\u27F3", "Restart app", railFocused) { pick { actions.restart() } }
-                RailItem("\u23FB", "Exit", railFocused) { pick { app.go(Screen.ExitConfirm) } }
+                RailItem("\u21BB", "Restart app", railFocused) { pick { actions.restart() } }
+                RailItem("\u00D7", "Exit", railFocused) { pick { app.go(Screen.ExitConfirm) } }
             }
             // The guide's groups.
             androidx.compose.foundation.lazy.LazyColumn(

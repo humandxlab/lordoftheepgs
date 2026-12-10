@@ -149,9 +149,8 @@ sleep 1
 adb shell input keyevent KEYCODE_MOVE_END
 adb shell input text 3
 shot 53-remote-typed 1
-key KEYCODE_BACK KEYCODE_DPAD_DOWN
-shot 54-remote-add-focus 1
-key KEYCODE_DPAD_CENTER
+# Done on the password field submits the form.
+key KEYCODE_ENTER
 shot 55-xtream-loading 10
 for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 20; crashed && break; done
 shot 56-xtream-added 1
@@ -196,9 +195,11 @@ key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_D
 shot 63-series 3
 # Settings scrolled to the last row: it must be fully visible.
 open settings; sleep 2
-key KEYCODE_DPAD_RIGHT
-for i in $(seq 1 30); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
+adb shell input keyevent $(printf 'KEYCODE_DPAD_DOWN %.0s' $(seq 1 30))
 shot 64-settings-last-row 2
+key KEYCODE_DPAD_RIGHT
+adb shell input keyevent $(printf 'KEYCODE_DPAD_DOWN %.0s' $(seq 1 30))
+shot 64b-settings-about-end 2
 key KEYCODE_BACK
 adb shell run-as $PKG ls -l files files/playlists >> "$OUT/sources.txt" 2>&1
 adb shell run-as $PKG cat files/crash.log > "$OUT/app-crash-log.txt" 2>/dev/null || true

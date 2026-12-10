@@ -109,6 +109,12 @@ internal fun LabelledField(
                         return@onPreviewKeyEvent true
                     }
                     if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    // Not typing: Left and Right move between fields like any other control, not the caret.
+                    if (!wantKeyboard) when (e.key) {
+                        androidx.compose.ui.input.key.Key.DirectionLeft -> return@onPreviewKeyEvent focusManager.moveFocus(FocusDirection.Left)
+                        androidx.compose.ui.input.key.Key.DirectionRight -> return@onPreviewKeyEvent focusManager.moveFocus(FocusDirection.Right)
+                        else -> {}
+                    }
                     when (e.key) {
                         androidx.compose.ui.input.key.Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
                         androidx.compose.ui.input.key.Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)

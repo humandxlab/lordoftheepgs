@@ -110,10 +110,14 @@ fun ChannelListOverlay(app: AppState, modifier: Modifier = Modifier) {
     var showGroups by remember { mutableStateOf(false) }
     var showSchedule by remember { mutableStateOf(false) }
     // Back from the schedule or the groups returns focus to the list.
+    // A request can "succeed" before the row is laid out without moving focus, so keep asking until the list
+    // (or the groups column) really has it; otherwise Right, Left and Back reach nothing.
+    var listFocused by remember { mutableStateOf(false) }
+    var groupsFocused by remember { mutableStateOf(false) }
     LaunchedEffect(showSchedule, showGroups) {
-        if (!showSchedule && !showGroups) repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; withFrameNanos { } }
+        if (!showSchedule && !showGroups) repeat(40) { if (listFocused) return@LaunchedEffect; runCatching { first.requestFocus() }; withFrameNanos { } }
     }
-    LaunchedEffect(showGroups) { if (showGroups) repeat(12) { if (runCatching { groupFocus.requestFocus() }.isSuccess) return@LaunchedEffect; withFrameNanos { } } }
+    LaunchedEffect(showGroups) { if (showGroups) repeat(40) { if (groupsFocused) return@LaunchedEffect; runCatching { groupFocus.requestFocus() }; withFrameNanos { } } }
     Row(
         modifier.fillMaxHeight()
             .background(Brush.horizontalGradient(listOf(LotSurface.Surface.copy(alpha = 0.96f), LotSurface.Surface.copy(alpha = 0.85f))))
@@ -131,7 +135,7 @@ fun ChannelListOverlay(app: AppState, modifier: Modifier = Modifier) {
             val filters = app.guideFilters
             val current = filters.indexOf(app.filter).coerceAtLeast(0)
             LazyColumn(
-                Modifier.width(320.dp).fillMaxHeight(),
+                Modifier.width(320.dp).fillMaxHeight().onFocusChanged { groupsFocused = it.hasFocus },
                 state = rememberLazyListState(initialFirstVisibleItemIndex = (current - 4).coerceAtLeast(0)),
                 contentPadding = PaddingValues(LotSpace.l),
                 verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
@@ -151,6 +155,7 @@ fun ChannelListOverlay(app: AppState, modifier: Modifier = Modifier) {
                 style = LotType.Label, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             LazyColumn(
+                Modifier.onFocusChanged { listFocused = it.hasFocus },
                 state = listState,
                 contentPadding = PaddingValues(horizontal = LotSpace.m, vertical = LotSpace.xs),
                 verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
