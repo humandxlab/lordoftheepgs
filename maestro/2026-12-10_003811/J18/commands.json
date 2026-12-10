@@ -1,0 +1,3224 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "OUT" : "/home/runner/work/lordoftheepgs/lordoftheepgs/out",
+        "TUNNEL" : "https://correct-entity-culture-musician.trycloudflare.com",
+        "LOCAL" : "http://10.0.2.2:8080",
+        "MAESTRO_FILENAME" : "J18",
+        "MAESTRO_DEVICE_UDID" : "emulator-5554",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863099591,
+    "duration" : 13,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "OUT" : "/home/runner/work/lordoftheepgs/lordoftheepgs/out",
+          "TUNNEL" : "https://correct-entity-culture-musician.trycloudflare.com",
+          "LOCAL" : "http://10.0.2.2:8080",
+          "MAESTRO_FILENAME" : "J18",
+          "MAESTRO_DEVICE_UDID" : "emulator-5554",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863099612,
+    "duration" : 5,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "defineVariablesCommand" : {
+          "env" : {
+            "NAME" : "QA Xtream",
+            "SERVER" : "${TUNNEL}",
+            "USER" : "qa_user",
+            "PASS" : "qa_pass"
+          },
+          "optional" : false
+        }
+      }, {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "clearStateCommand" : {
+          "appId" : "com.lordoftheepgs.tv",
+          "optional" : false
+        }
+      }, {
+        "launchAppCommand" : {
+          "appId" : "com.lordoftheepgs.tv",
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "Welcome",
+              "optional" : false
+            }
+          },
+          "timeout" : "30000",
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "defineVariablesCommand" : {
+              "env" : {
+                "LABEL" : "Add playlist"
+              },
+              "optional" : false
+            }
+          }, {
+            "applyConfigurationCommand" : {
+              "config" : {
+                "appId" : "com.lordoftheepgs.tv"
+              },
+              "optional" : false
+            }
+          }, {
+            "repeatCommand" : {
+              "times" : "10",
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "commands" : [ {
+                "pressKeyCommand" : {
+                  "code" : "REMOTE_UP",
+                  "optional" : false
+                }
+              } ],
+              "optional" : false
+            }
+          }, {
+            "runFlowCommand" : {
+              "commands" : [ {
+                "repeatCommand" : {
+                  "times" : "16",
+                  "condition" : {
+                    "notVisible" : {
+                      "containsDescendants" : [ {
+                        "textRegex" : "${LABEL}",
+                        "optional" : false
+                      } ],
+                      "optional" : false,
+                      "focused" : true
+                    }
+                  },
+                  "commands" : [ {
+                    "pressKeyCommand" : {
+                      "code" : "REMOTE_DOWN",
+                      "optional" : false
+                    }
+                  } ],
+                  "optional" : false
+                }
+              } ],
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "optional" : false
+            }
+          }, {
+            "assertConditionCommand" : {
+              "condition" : {
+                "visible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "optional" : false
+            }
+          } ],
+          "sourceDescription" : "focus-up-down.yaml",
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_CENTER",
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "Xtream Codes",
+              "optional" : false
+            }
+          },
+          "timeout" : "10000",
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "defineVariablesCommand" : {
+              "env" : {
+                "LABEL" : "Xtream Codes"
+              },
+              "optional" : false
+            }
+          }, {
+            "applyConfigurationCommand" : {
+              "config" : {
+                "appId" : "com.lordoftheepgs.tv"
+              },
+              "optional" : false
+            }
+          }, {
+            "repeatCommand" : {
+              "times" : "10",
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "commands" : [ {
+                "pressKeyCommand" : {
+                  "code" : "REMOTE_UP",
+                  "optional" : false
+                }
+              } ],
+              "optional" : false
+            }
+          }, {
+            "runFlowCommand" : {
+              "commands" : [ {
+                "repeatCommand" : {
+                  "times" : "16",
+                  "condition" : {
+                    "notVisible" : {
+                      "containsDescendants" : [ {
+                        "textRegex" : "${LABEL}",
+                        "optional" : false
+                      } ],
+                      "optional" : false,
+                      "focused" : true
+                    }
+                  },
+                  "commands" : [ {
+                    "pressKeyCommand" : {
+                      "code" : "REMOTE_LEFT",
+                      "optional" : false
+                    }
+                  } ],
+                  "optional" : false
+                }
+              } ],
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "optional" : false
+            }
+          }, {
+            "assertConditionCommand" : {
+              "condition" : {
+                "visible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "optional" : false
+            }
+          } ],
+          "sourceDescription" : "focus-up-left.yaml",
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_CENTER",
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_DOWN",
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "${NAME}",
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "${NAME}",
+              "below" : {
+                "textRegex" : "Name",
+                "optional" : false
+              },
+              "above" : {
+                "textRegex" : "Server URL",
+                "optional" : false
+              },
+              "leftOf" : {
+                "textRegex" : "Username",
+                "optional" : false
+              },
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "ENTER",
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "${SERVER}",
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : ".*${SERVER.split('//').pop().split('/')[0].split(':')[0]}.*",
+              "below" : {
+                "textRegex" : "Server URL",
+                "optional" : false
+              },
+              "leftOf" : {
+                "textRegex" : "Password",
+                "optional" : false
+              },
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "ENTER",
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "${USER}",
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "${USER}",
+              "below" : {
+                "textRegex" : "Username",
+                "optional" : false
+              },
+              "above" : {
+                "textRegex" : "Password",
+                "optional" : false
+              },
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "ENTER",
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "${PASS}",
+          "optional" : false
+        }
+      }, {
+        "takeScreenshotCommand" : {
+          "path" : "form-filled",
+          "optional" : false
+        }
+      }, {
+        "pressKeyCommand" : {
+          "code" : "ENTER",
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "add_xtream.yaml",
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863099620,
+    "duration" : 38400,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "defineVariablesCommand" : {
+            "env" : {
+              "NAME" : "QA Xtream",
+              "SERVER" : "${TUNNEL}",
+              "USER" : "qa_user",
+              "PASS" : "qa_pass"
+            },
+            "optional" : false
+          }
+        }, {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "clearStateCommand" : {
+            "appId" : "com.lordoftheepgs.tv",
+            "optional" : false
+          }
+        }, {
+          "launchAppCommand" : {
+            "appId" : "com.lordoftheepgs.tv",
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "Welcome",
+                "optional" : false
+              }
+            },
+            "timeout" : "30000",
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "defineVariablesCommand" : {
+                "env" : {
+                  "LABEL" : "Add playlist"
+                },
+                "optional" : false
+              }
+            }, {
+              "applyConfigurationCommand" : {
+                "config" : {
+                  "appId" : "com.lordoftheepgs.tv"
+                },
+                "optional" : false
+              }
+            }, {
+              "repeatCommand" : {
+                "times" : "10",
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "commands" : [ {
+                  "pressKeyCommand" : {
+                    "code" : "REMOTE_UP",
+                    "optional" : false
+                  }
+                } ],
+                "optional" : false
+              }
+            }, {
+              "runFlowCommand" : {
+                "commands" : [ {
+                  "repeatCommand" : {
+                    "times" : "16",
+                    "condition" : {
+                      "notVisible" : {
+                        "containsDescendants" : [ {
+                          "textRegex" : "${LABEL}",
+                          "optional" : false
+                        } ],
+                        "optional" : false,
+                        "focused" : true
+                      }
+                    },
+                    "commands" : [ {
+                      "pressKeyCommand" : {
+                        "code" : "REMOTE_DOWN",
+                        "optional" : false
+                      }
+                    } ],
+                    "optional" : false
+                  }
+                } ],
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "optional" : false
+              }
+            }, {
+              "assertConditionCommand" : {
+                "condition" : {
+                  "visible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "optional" : false
+              }
+            } ],
+            "sourceDescription" : "focus-up-down.yaml",
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_CENTER",
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "Xtream Codes",
+                "optional" : false
+              }
+            },
+            "timeout" : "10000",
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "defineVariablesCommand" : {
+                "env" : {
+                  "LABEL" : "Xtream Codes"
+                },
+                "optional" : false
+              }
+            }, {
+              "applyConfigurationCommand" : {
+                "config" : {
+                  "appId" : "com.lordoftheepgs.tv"
+                },
+                "optional" : false
+              }
+            }, {
+              "repeatCommand" : {
+                "times" : "10",
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "commands" : [ {
+                  "pressKeyCommand" : {
+                    "code" : "REMOTE_UP",
+                    "optional" : false
+                  }
+                } ],
+                "optional" : false
+              }
+            }, {
+              "runFlowCommand" : {
+                "commands" : [ {
+                  "repeatCommand" : {
+                    "times" : "16",
+                    "condition" : {
+                      "notVisible" : {
+                        "containsDescendants" : [ {
+                          "textRegex" : "${LABEL}",
+                          "optional" : false
+                        } ],
+                        "optional" : false,
+                        "focused" : true
+                      }
+                    },
+                    "commands" : [ {
+                      "pressKeyCommand" : {
+                        "code" : "REMOTE_LEFT",
+                        "optional" : false
+                      }
+                    } ],
+                    "optional" : false
+                  }
+                } ],
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "optional" : false
+              }
+            }, {
+              "assertConditionCommand" : {
+                "condition" : {
+                  "visible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "optional" : false
+              }
+            } ],
+            "sourceDescription" : "focus-up-left.yaml",
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_CENTER",
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_DOWN",
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "${NAME}",
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "${NAME}",
+                "below" : {
+                  "textRegex" : "Name",
+                  "optional" : false
+                },
+                "above" : {
+                  "textRegex" : "Server URL",
+                  "optional" : false
+                },
+                "leftOf" : {
+                  "textRegex" : "Username",
+                  "optional" : false
+                },
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "ENTER",
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "${SERVER}",
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : ".*${SERVER.split('//').pop().split('/')[0].split(':')[0]}.*",
+                "below" : {
+                  "textRegex" : "Server URL",
+                  "optional" : false
+                },
+                "leftOf" : {
+                  "textRegex" : "Password",
+                  "optional" : false
+                },
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "ENTER",
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "${USER}",
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "${USER}",
+                "below" : {
+                  "textRegex" : "Username",
+                  "optional" : false
+                },
+                "above" : {
+                  "textRegex" : "Password",
+                  "optional" : false
+                },
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "ENTER",
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "${PASS}",
+            "optional" : false
+          }
+        }, {
+          "takeScreenshotCommand" : {
+            "path" : "form-filled",
+            "optional" : false
+          }
+        }, {
+          "pressKeyCommand" : {
+            "code" : "ENTER",
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "add_xtream.yaml",
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "NAME" : "QA Xtream",
+        "SERVER" : "${TUNNEL}",
+        "USER" : "qa_user",
+        "PASS" : "qa_pass"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863099634,
+    "duration" : 781,
+    "sequenceNumber" : 3,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "NAME" : "QA Xtream",
+          "SERVER" : "https://correct-entity-culture-musician.trycloudflare.com",
+          "USER" : "qa_user",
+          "PASS" : "qa_pass"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863100418,
+    "duration" : 1,
+    "sequenceNumber" : 4,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "clearStateCommand" : {
+      "appId" : "com.lordoftheepgs.tv",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863100421,
+    "duration" : 1123,
+    "sequenceNumber" : 5,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "clearStateCommand" : {
+        "appId" : "com.lordoftheepgs.tv",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "launchAppCommand" : {
+      "appId" : "com.lordoftheepgs.tv",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863101550,
+    "duration" : 1135,
+    "sequenceNumber" : 6,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "launchAppCommand" : {
+        "appId" : "com.lordoftheepgs.tv",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Welcome",
+          "optional" : false
+        }
+      },
+      "timeout" : "30000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863102695,
+    "duration" : 3745,
+    "sequenceNumber" : 7,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Welcome",
+            "optional" : false
+          }
+        },
+        "timeout" : "30000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "defineVariablesCommand" : {
+          "env" : {
+            "LABEL" : "Add playlist"
+          },
+          "optional" : false
+        }
+      }, {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "repeatCommand" : {
+          "times" : "10",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_UP",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "repeatCommand" : {
+              "times" : "16",
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "commands" : [ {
+                "pressKeyCommand" : {
+                  "code" : "REMOTE_DOWN",
+                  "optional" : false
+                }
+              } ],
+              "optional" : false
+            }
+          } ],
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "focus-up-down.yaml",
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863106442,
+    "duration" : 3364,
+    "sequenceNumber" : 8,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "defineVariablesCommand" : {
+            "env" : {
+              "LABEL" : "Add playlist"
+            },
+            "optional" : false
+          }
+        }, {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "repeatCommand" : {
+            "times" : "10",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_UP",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "repeatCommand" : {
+                "times" : "16",
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "commands" : [ {
+                  "pressKeyCommand" : {
+                    "code" : "REMOTE_DOWN",
+                    "optional" : false
+                  }
+                } ],
+                "optional" : false
+              }
+            } ],
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "focus-up-down.yaml",
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "LABEL" : "Add playlist"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863106444,
+    "duration" : 1,
+    "sequenceNumber" : 9,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "LABEL" : "Add playlist"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863106447,
+    "duration" : 0,
+    "sequenceNumber" : 10,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "repeatCommand" : {
+      "times" : "10",
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "commands" : [ {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_UP",
+          "optional" : false
+        }
+      } ],
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "SKIPPED",
+    "timestamp" : 1796863106449,
+    "duration" : 3239,
+    "sequenceNumber" : 11,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "repeatCommand" : {
+        "times" : "10",
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "${LABEL}",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "commands" : [ {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_UP",
+            "optional" : false
+          }
+        } ],
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "repeatCommand" : {
+          "times" : "16",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_DOWN",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      } ],
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "SKIPPED",
+    "timestamp" : 1796863109689,
+    "duration" : 53,
+    "sequenceNumber" : 12,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "repeatCommand" : {
+            "times" : "16",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_DOWN",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        } ],
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "Add playlist",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863109743,
+    "duration" : 62,
+    "sequenceNumber" : 13,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "Add playlist",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_CENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863109808,
+    "duration" : 945,
+    "sequenceNumber" : 14,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_CENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Xtream Codes",
+          "optional" : false
+        }
+      },
+      "timeout" : "10000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863110755,
+    "duration" : 92,
+    "sequenceNumber" : 15,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Xtream Codes",
+            "optional" : false
+          }
+        },
+        "timeout" : "10000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "defineVariablesCommand" : {
+          "env" : {
+            "LABEL" : "Xtream Codes"
+          },
+          "optional" : false
+        }
+      }, {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "repeatCommand" : {
+          "times" : "10",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_UP",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "repeatCommand" : {
+              "times" : "16",
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "commands" : [ {
+                "pressKeyCommand" : {
+                  "code" : "REMOTE_LEFT",
+                  "optional" : false
+                }
+              } ],
+              "optional" : false
+            }
+          } ],
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "focus-up-left.yaml",
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863110849,
+    "duration" : 7097,
+    "sequenceNumber" : 16,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "defineVariablesCommand" : {
+            "env" : {
+              "LABEL" : "Xtream Codes"
+            },
+            "optional" : false
+          }
+        }, {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "repeatCommand" : {
+            "times" : "10",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_UP",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "repeatCommand" : {
+                "times" : "16",
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "commands" : [ {
+                  "pressKeyCommand" : {
+                    "code" : "REMOTE_LEFT",
+                    "optional" : false
+                  }
+                } ],
+                "optional" : false
+              }
+            } ],
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "focus-up-left.yaml",
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "LABEL" : "Xtream Codes"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863110850,
+    "duration" : 1,
+    "sequenceNumber" : 17,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "LABEL" : "Xtream Codes"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863110852,
+    "duration" : 1,
+    "sequenceNumber" : 18,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "repeatCommand" : {
+      "times" : "10",
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "commands" : [ {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_UP",
+          "optional" : false
+        }
+      } ],
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "SKIPPED",
+    "timestamp" : 1796863110854,
+    "duration" : 6903,
+    "sequenceNumber" : 19,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "repeatCommand" : {
+        "times" : "10",
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "${LABEL}",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "commands" : [ {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_UP",
+            "optional" : false
+          }
+        } ],
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "repeatCommand" : {
+          "times" : "16",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_LEFT",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      } ],
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "SKIPPED",
+    "timestamp" : 1796863117758,
+    "duration" : 91,
+    "sequenceNumber" : 20,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "repeatCommand" : {
+            "times" : "16",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_LEFT",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        } ],
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "Xtream Codes",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863117849,
+    "duration" : 97,
+    "sequenceNumber" : 21,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "Xtream Codes",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_CENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863117947,
+    "duration" : 832,
+    "sequenceNumber" : 22,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_CENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_DOWN",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863118779,
+    "duration" : 1081,
+    "sequenceNumber" : 23,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_DOWN",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "${NAME}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863119861,
+    "duration" : 2685,
+    "sequenceNumber" : 24,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "QA Xtream",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${NAME}",
+          "below" : {
+            "textRegex" : "Name",
+            "optional" : false
+          },
+          "above" : {
+            "textRegex" : "Server URL",
+            "optional" : false
+          },
+          "leftOf" : {
+            "textRegex" : "Username",
+            "optional" : false
+          },
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863122547,
+    "duration" : 125,
+    "sequenceNumber" : 25,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "QA Xtream",
+            "below" : {
+              "textRegex" : "Name",
+              "optional" : false
+            },
+            "above" : {
+              "textRegex" : "Server URL",
+              "optional" : false
+            },
+            "leftOf" : {
+              "textRegex" : "Username",
+              "optional" : false
+            },
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "ENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863122673,
+    "duration" : 969,
+    "sequenceNumber" : 26,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "ENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "${SERVER}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863123643,
+    "duration" : 8547,
+    "sequenceNumber" : 27,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "https://correct-entity-culture-musician.trycloudflare.com",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : ".*${SERVER.split('//').pop().split('/')[0].split(':')[0]}.*",
+          "below" : {
+            "textRegex" : "Server URL",
+            "optional" : false
+          },
+          "leftOf" : {
+            "textRegex" : "Password",
+            "optional" : false
+          },
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863132191,
+    "duration" : 116,
+    "sequenceNumber" : 28,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : ".*correct-entity-culture-musician.trycloudflare.com.*",
+            "below" : {
+              "textRegex" : "Server URL",
+              "optional" : false
+            },
+            "leftOf" : {
+              "textRegex" : "Password",
+              "optional" : false
+            },
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "ENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863132308,
+    "duration" : 985,
+    "sequenceNumber" : 29,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "ENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "${USER}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863133294,
+    "duration" : 1290,
+    "sequenceNumber" : 30,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "qa_user",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "${USER}",
+          "below" : {
+            "textRegex" : "Username",
+            "optional" : false
+          },
+          "above" : {
+            "textRegex" : "Password",
+            "optional" : false
+          },
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863134585,
+    "duration" : 121,
+    "sequenceNumber" : 31,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "qa_user",
+            "below" : {
+              "textRegex" : "Username",
+              "optional" : false
+            },
+            "above" : {
+              "textRegex" : "Password",
+              "optional" : false
+            },
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "ENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863134707,
+    "duration" : 991,
+    "sequenceNumber" : 32,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "ENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "${PASS}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863135699,
+    "duration" : 1047,
+    "sequenceNumber" : 33,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "qa_pass",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "takeScreenshotCommand" : {
+      "path" : "form-filled",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863136746,
+    "duration" : 279,
+    "sequenceNumber" : 34,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "takeScreenshotCommand" : {
+        "path" : "form-filled",
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "TAKE_SCREENSHOT",
+      "path" : "takeScreenshot/form-filled.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "ENTER",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863137026,
+    "duration" : 993,
+    "sequenceNumber" : 35,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "ENTER",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : ".*Harbour News.*",
+          "optional" : false
+        }
+      },
+      "timeout" : "90000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863138020,
+    "duration" : 1390,
+    "sequenceNumber" : 36,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : ".*Harbour News.*",
+            "optional" : false
+          }
+        },
+        "timeout" : "90000",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "defineVariablesCommand" : {
+          "env" : {
+            "LABEL" : "TV Guide"
+          },
+          "optional" : false
+        }
+      }, {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "com.lordoftheepgs.tv"
+          },
+          "optional" : false
+        }
+      }, {
+        "repeatCommand" : {
+          "times" : "10",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_UP",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "repeatCommand" : {
+              "times" : "16",
+              "condition" : {
+                "notVisible" : {
+                  "containsDescendants" : [ {
+                    "textRegex" : "${LABEL}",
+                    "optional" : false
+                  } ],
+                  "optional" : false,
+                  "focused" : true
+                }
+              },
+              "commands" : [ {
+                "pressKeyCommand" : {
+                  "code" : "REMOTE_UP",
+                  "optional" : false
+                }
+              } ],
+              "optional" : false
+            }
+          } ],
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "focus-up-up.yaml",
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "FAILED",
+    "timestamp" : 1796863139411,
+    "duration" : 63220,
+    "error" : {
+      "message" : "Assertion is false: Contains descendants: [\"TV Guide\"], focused is visible",
+      "debugMessage" : "Assertion 'Contains descendants: [\"TV Guide\"], focused is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.\n\nPossible causes:\n- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.\n- Element may be temporarily unavailable due to loading state\n- This could be a real regression that needs to be addressed"
+    },
+    "sequenceNumber" : 37,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "defineVariablesCommand" : {
+            "env" : {
+              "LABEL" : "TV Guide"
+            },
+            "optional" : false
+          }
+        }, {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "com.lordoftheepgs.tv"
+            },
+            "optional" : false
+          }
+        }, {
+          "repeatCommand" : {
+            "times" : "10",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_UP",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "repeatCommand" : {
+                "times" : "16",
+                "condition" : {
+                  "notVisible" : {
+                    "containsDescendants" : [ {
+                      "textRegex" : "${LABEL}",
+                      "optional" : false
+                    } ],
+                    "optional" : false,
+                    "focused" : true
+                  }
+                },
+                "commands" : [ {
+                  "pressKeyCommand" : {
+                    "code" : "REMOTE_UP",
+                    "optional" : false
+                  }
+                } ],
+                "optional" : false
+              }
+            } ],
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "focus-up-up.yaml",
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "SCREENSHOT",
+      "path" : "screenshots/step-038-runFlow.png"
+    } ]
+  }
+}, {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "LABEL" : "TV Guide"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863139412,
+    "duration" : 0,
+    "sequenceNumber" : 38,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "LABEL" : "TV Guide"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "com.lordoftheepgs.tv"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863139413,
+    "duration" : 0,
+    "sequenceNumber" : 39,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "com.lordoftheepgs.tv"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "repeatCommand" : {
+      "times" : "10",
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "commands" : [ {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_UP",
+          "optional" : false
+        }
+      } ],
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863139414,
+    "duration" : 16948,
+    "sequenceNumber" : 40,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "repeatCommand" : {
+        "times" : "10",
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "${LABEL}",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "commands" : [ {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_UP",
+            "optional" : false
+          }
+        } ],
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863140103,
+    "duration" : 1003,
+    "sequenceNumber" : 41,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863141759,
+    "duration" : 981,
+    "sequenceNumber" : 42,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863143375,
+    "duration" : 976,
+    "sequenceNumber" : 43,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863144941,
+    "duration" : 977,
+    "sequenceNumber" : 44,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863146602,
+    "duration" : 975,
+    "sequenceNumber" : 45,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863148296,
+    "duration" : 984,
+    "sequenceNumber" : 46,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863149921,
+    "duration" : 939,
+    "sequenceNumber" : 47,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863151533,
+    "duration" : 984,
+    "sequenceNumber" : 48,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863153161,
+    "duration" : 943,
+    "sequenceNumber" : 49,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863154759,
+    "duration" : 940,
+    "sequenceNumber" : 50,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "repeatCommand" : {
+          "times" : "16",
+          "condition" : {
+            "notVisible" : {
+              "containsDescendants" : [ {
+                "textRegex" : "${LABEL}",
+                "optional" : false
+              } ],
+              "optional" : false,
+              "focused" : true
+            }
+          },
+          "commands" : [ {
+            "pressKeyCommand" : {
+              "code" : "REMOTE_UP",
+              "optional" : false
+            }
+          } ],
+          "optional" : false
+        }
+      } ],
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863156364,
+    "duration" : 28361,
+    "sequenceNumber" : 51,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "repeatCommand" : {
+            "times" : "16",
+            "condition" : {
+              "notVisible" : {
+                "containsDescendants" : [ {
+                  "textRegex" : "${LABEL}",
+                  "optional" : false
+                } ],
+                "optional" : false,
+                "focused" : true
+              }
+            },
+            "commands" : [ {
+              "pressKeyCommand" : {
+                "code" : "REMOTE_UP",
+                "optional" : false
+              }
+            } ],
+            "optional" : false
+          }
+        } ],
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "TV Guide",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "repeatCommand" : {
+      "times" : "16",
+      "condition" : {
+        "notVisible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "commands" : [ {
+        "pressKeyCommand" : {
+          "code" : "REMOTE_UP",
+          "optional" : false
+        }
+      } ],
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863157056,
+    "duration" : 27668,
+    "sequenceNumber" : 52,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "repeatCommand" : {
+        "times" : "16",
+        "condition" : {
+          "notVisible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "${LABEL}",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "commands" : [ {
+          "pressKeyCommand" : {
+            "code" : "REMOTE_UP",
+            "optional" : false
+          }
+        } ],
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863157682,
+    "duration" : 935,
+    "sequenceNumber" : 53,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863159213,
+    "duration" : 988,
+    "sequenceNumber" : 54,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863160811,
+    "duration" : 976,
+    "sequenceNumber" : 55,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863162461,
+    "duration" : 1018,
+    "sequenceNumber" : 56,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863164134,
+    "duration" : 984,
+    "sequenceNumber" : 57,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863165755,
+    "duration" : 984,
+    "sequenceNumber" : 58,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863167405,
+    "duration" : 996,
+    "sequenceNumber" : 59,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863169139,
+    "duration" : 1035,
+    "sequenceNumber" : 60,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863170918,
+    "duration" : 1023,
+    "sequenceNumber" : 61,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863172682,
+    "duration" : 988,
+    "sequenceNumber" : 62,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863174353,
+    "duration" : 996,
+    "sequenceNumber" : 63,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863176076,
+    "duration" : 994,
+    "sequenceNumber" : 64,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863177791,
+    "duration" : 1020,
+    "sequenceNumber" : 65,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863179560,
+    "duration" : 1059,
+    "sequenceNumber" : 66,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863181319,
+    "duration" : 1062,
+    "sequenceNumber" : 67,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "REMOTE_UP",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1796863183082,
+    "duration" : 991,
+    "sequenceNumber" : 68,
+    "depth" : 3,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "REMOTE_UP",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "containsDescendants" : [ {
+            "textRegex" : "${LABEL}",
+            "optional" : false
+          } ],
+          "optional" : false,
+          "focused" : true
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "FAILED",
+    "timestamp" : 1796863184725,
+    "duration" : 17323,
+    "error" : {
+      "message" : "Assertion is false: Contains descendants: [\"TV Guide\"], focused is visible",
+      "debugMessage" : "Assertion 'Contains descendants: [\"TV Guide\"], focused is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.\n\nPossible causes:\n- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.\n- Element may be temporarily unavailable due to loading state\n- This could be a real regression that needs to be addressed"
+    },
+    "sequenceNumber" : 69,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "containsDescendants" : [ {
+              "textRegex" : "TV Guide",
+              "optional" : false
+            } ],
+            "optional" : false,
+            "focused" : true
+          }
+        },
+        "optional" : false
+      }
+    },
+    "artifacts" : [ {
+      "type" : "SCREEN_HIERARCHY",
+      "path" : "screen-hierarchy/step-070-assertCondition-Contains_descendants_[${.json"
+    }, {
+      "type" : "SCREENSHOT",
+      "path" : "screenshots/step-070-assertCondition-Contains_descendants_[${.png"
+    } ]
+  }
+} ]

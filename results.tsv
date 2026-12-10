@@ -1,0 +1,5 @@
+tool	rep	journey	result	seconds	detail
+maestro	4	J01	PASS	57	
+maestro	4	J04	FAIL	206	 wrongpw: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401https: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401http: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); noserver: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58);
+maestro	4	J10	FAIL	77	Assert that Contains descendants: [".*· Live"], focused is visible... FAILED Assertion is false: Contains descendants: [".*· Live"], focused is visible
+maestro	4	J18	FAIL	114	Assert that Contains descendants: ["${LABEL}"], focused is visible... FAILED Run focus-up-up.yaml... FAILED
