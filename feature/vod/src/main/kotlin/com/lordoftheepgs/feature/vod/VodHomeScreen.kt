@@ -256,7 +256,7 @@ private fun buildRails(
             "continue", "Continue watching",
             contForTab.map { c ->
                 val (title, art) = continueTitle(c)
-                RailItem("c:" + continueKey(c), title, art, c.point.positionMs.toFloat() / c.point.durationMs.coerceAtLeast(1L)) { onContinue(c) }
+                RailItem("c:" + continueKey(c), title, art, c.point.positionMs.toFloat() / c.point.durationMs.coerceAtLeast(1L), open = { onContinue(c) })
             },
         )
     }
