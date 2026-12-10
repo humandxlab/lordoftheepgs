@@ -11,7 +11,14 @@ adb shell wm size | tee "$OUT/screen-size.txt"
 adb shell input keyevent KEYCODE_WAKEUP
 adb install -r "$APK" || exit 1
 adb logcat -c
-shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
+shot() {
+  sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"
+  # Address space, heap and thread count of the app after every shot: a 32-bit box dies near 4 GB VmSize.
+  local pid; pid=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r')
+  if [ -n "$pid" ]; then
+    echo "$1 $(adb shell "grep -E '^(VmSize|VmRSS|Threads):' /proc/$pid/status" 2>/dev/null | tr -s ' \t\r\n' ' ')" >> "$OUT/memory.txt"
+  else echo "$1 (no process)" >> "$OUT/memory.txt"; fi
+}
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.7; done; }
 open() { adb shell am start -n $PKG/.MainActivity --es open_screen "$1" > /dev/null; }
 # Gate: the run must prove what it claims. Records problems in gate.txt; any line there fails the walkthrough.

@@ -103,8 +103,8 @@ private val DpPerMinute = 4.dp
 // Chip row (about 54 dp) + title + time line + two synopsis lines, so the synopsis never runs under the ruler.
 private val HeroHeight = 184.dp
 private val RulerHeight = 28.dp
-private const val WindowSlots = 17 // 8.5 h from 2.5 h back, scrolled so that now - 30 min starts at the left edge
-private const val BackSlots = 5 // earlier airings stay reachable with Left (catch-up), off screen at first
+private const val WindowSlots = 15 // 7.5 h from 1.5 h back, scrolled so that now - 30 min starts at the left edge
+private const val BackSlots = 3 // earlier airings stay reachable with Left (catch-up), off screen at first
 
 private class FocusedCell(val channel: Channel, val cell: GuideCell)
 
