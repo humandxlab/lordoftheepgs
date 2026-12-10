@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -78,19 +80,24 @@ import java.time.ZoneId
 private val ChannelColumnWidth = 220.dp
 
 /** Row sizes per density. The slot is the row plus 3dp above and below so scale and glow are not clipped. */
-private class DensitySpec(val rowHeight: Dp, val title: TextStyle, val sub: TextStyle, val channelNumber: TextStyle, val channelName: TextStyle, val cellPadding: Dp) {
-    val rowSlot: Dp get() = rowHeight + 6.dp
+private class DensitySpec(
+    val rowHeight: Dp, val title: TextStyle, val sub: TextStyle, val channelNumber: TextStyle, val channelName: TextStyle, val cellPadding: Dp,
+    /** Two-line cells (title and time) only where the row is tall enough; TiviMate shows the title alone. */
+    val twoLines: Boolean = false,
+) {
+    val rowSlot: Dp get() = rowHeight + 4.dp
 }
 
 private fun GuideDensity.spec(): DensitySpec = when (this) {
-    GuideDensity.Compact -> DensitySpec(44.dp, LotType.Label, LotType.Caption, LotType.Caption, LotType.Label, 2.dp)
-    GuideDensity.Regular -> DensitySpec(52.dp, LotType.BodyStrong, LotType.Label, LotType.Label, LotType.BodyStrong, 6.dp)
-    GuideDensity.Large -> DensitySpec(64.dp, LotType.Headline, LotType.Label, LotType.Label, LotType.Headline, 6.dp)
+    // About 8 rows at Regular on a 540 dp tall TV screen (TiviMate shows about 8).
+    GuideDensity.Compact -> DensitySpec(32.dp, LotType.Label, LotType.Caption, LotType.Caption, LotType.Label, 2.dp)
+    GuideDensity.Regular -> DensitySpec(36.dp, LotType.BodyStrong, LotType.Label, LotType.Label, LotType.BodyStrong, 2.dp)
+    GuideDensity.Large -> DensitySpec(60.dp, LotType.Headline, LotType.Label, LotType.Label, LotType.Headline, 4.dp, twoLines = true)
 }
 
 private const val ReplayGlyph = "\u21BA"
 private val DpPerMinute = 4.dp
-private val HeroHeight = 156.dp
+private val HeroHeight = 150.dp
 private val RulerHeight = 28.dp
 private const val WindowSlots = 13 // 6.5 h, scrolled so that now - 30 min starts at the left edge
 
@@ -186,7 +193,8 @@ fun GuideScreen(
                         .background(colors.nowLine),
                 )
             }
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp), 
+            // A little room above the first row so its focus scale never slides under the time ruler.
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 12.dp),
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRestorer(),
             ) {
@@ -292,7 +300,7 @@ fun GuideHero(
             Text(right, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!description.isNullOrBlank()) {
-            Text(description, Modifier.padding(top = LotSpace.s), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(description, Modifier.padding(top = LotSpace.s), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -347,7 +355,8 @@ private fun GuideRow(
     onChannel: (() -> Unit)? = null,
 ) {
     val colors = LocalGuideColors.current
-    Row(Modifier.fillMaxWidth().height(spec.rowSlot), verticalAlignment = Alignment.CenterVertically) {
+    var rowFocused by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(spec.rowSlot).onFocusChanged { rowFocused = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
       Surface(
         onClick = { onChannel?.invoke() },
         enabled = onChannel != null,
@@ -355,11 +364,11 @@ private fun GuideRow(
             .semantics { contentDescription = "${channel.displayNumber.orEmpty()} ${channel.name}, channel options" },
         shape = ClickableSurfaceDefaults.shape(shape = LotShape.Cell),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = colors.channelColumn,
+            containerColor = if (rowFocused) colors.focusedRow else colors.channelColumn,
             focusedContainerColor = colors.focusedCell,
-            disabledContainerColor = colors.channelColumn,
+            disabledContainerColor = if (rowFocused) colors.focusedRow else colors.channelColumn,
             contentColor = LotSurface.TextPrimary,
-            focusedContentColor = LotSurface.OnFocused,
+            focusedContentColor = colors.onFocusedCell,
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border.None,
@@ -374,17 +383,15 @@ private fun GuideRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
         ) {
+            Text(channel.displayNumber.orEmpty(), style = spec.channelNumber, color = LotSurface.TextTertiary, maxLines = 1)
             ChannelLogoTile(channel)
-            Column {
-                Text(channel.displayNumber.orEmpty(), style = spec.channelNumber, color = LotSurface.TextTertiary, maxLines = 1)
-                Text(
-                    channel.name,
-                    style = spec.channelName,
-                    color = if (isPlaying) LotSurface.TextPrimary else LotSurface.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                channel.name,
+                style = spec.channelName,
+                color = if (rowFocused || isPlaying) Purple.Accent else LotSurface.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
       }
         Spacer(Modifier.width(8.dp))
@@ -446,8 +453,9 @@ private fun GuideCellView(
         isCurrent -> LotSurface.Raised
         else -> colors.cell
     }
-    val titleColor = if (isPast) LotSurface.TextTertiary else LotSurface.TextPrimary
-    val subColor = if (isPast) LotSurface.TextTertiary else LotSurface.TextSecondary
+    var cellFocused by remember { mutableStateOf(false) }
+    val titleColor = if (cellFocused) colors.onFocusedCell else if (isPast) LotSurface.TextTertiary else LotSurface.TextPrimary
+    val subColor = if (cellFocused) colors.onFocusedCell else if (isPast) LotSurface.TextTertiary else LotSurface.TextSecondary
     val range = "${TimeLabels.clock(cell.start, zone)} to ${TimeLabels.clock(cell.end, zone)}"
     val description = when (cell) {
         is GuideCell.Programme -> buildString {
@@ -461,19 +469,16 @@ private fun GuideCellView(
         modifier = modifier
             .width(width - 4.dp)
             .fillMaxHeight()
-            .onFocusChanged { if (it.isFocused) onFocused() }
+            .onFocusChanged { cellFocused = it.isFocused; if (it.isFocused) onFocused() }
             .semantics(mergeDescendants = true) { contentDescription = description },
         shape = ClickableSurfaceDefaults.shape(shape = LotShape.Cell),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = container,
             focusedContainerColor = colors.focusedCell,
             contentColor = LotSurface.TextPrimary,
-            focusedContentColor = LotSurface.OnFocused,
+            focusedContentColor = colors.onFocusedCell,
         ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border.None,
-            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Cell),
-        ),
+        border = ClickableSurfaceDefaults.border(border = Border.None, focusedBorder = Border.None),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
     ) {
@@ -509,11 +514,11 @@ private fun GuideCellView(
                                 if (isCurrent) append(" · Live") else if (replay) append(" · Catch-up")
                             }
                         }
-                        Text(label, style = spec.sub, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (spec.twoLines) Text(label, style = spec.sub, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     is GuideCell.Gap -> {
-                        Text("Listings unavailable", style = spec.title, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Select to watch", style = spec.sub, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Listings unavailable", style = spec.title, color = if (cellFocused) colors.onFocusedCell else LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (spec.twoLines) Text("Select to watch", style = spec.sub, color = LotSurface.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

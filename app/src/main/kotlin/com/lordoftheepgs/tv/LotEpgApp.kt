@@ -3,6 +3,7 @@ package com.lordoftheepgs.tv
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -239,8 +240,8 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     zone = app.displayZone,
                 )
             }
+            // No top tab bar (TiviMate has none): navigation lives in the Back panel's rail.
             else -> Column(Modifier.fillMaxSize().padding(LotSpace.Safe), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
-                TopNav(app)
                 Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
                     Body(app, s, actions, onFinishWizard = { report -> scope.launch { finishWizard(app) } })
                 }
@@ -382,8 +383,10 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         key == Key.Back && app.confirmStartOver -> { app.confirmStartOver = false; true }
         key == Key.Back && app.confirmSignOut -> { app.confirmSignOut = false; true }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
-        key == Key.Back && app.sideMenu -> {
-            app.sideMenu = false
+        // Back in the panel only closes it. Back again straight away (within 3 s) asks to exit; later it reopens the panel.
+        key == Key.Back && app.sideMenu -> { app.sideMenu = false; app.panelClosedAt = t; true }
+        key == Key.Back && app.screen == Screen.Guide && t - app.panelClosedAt < 3_000 -> {
+            app.panelClosedAt = 0L
             if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true } else false
         }
         key == Key.Back && app.screen == Screen.Guide -> { app.sideMenu = true; true }
@@ -589,18 +592,33 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names, onBrowseGuide = { app.home() })
         }
         else -> {
-            val p = app.exoPlayer?.takeIf { app.settings.guidePreview && !app.sample && app.playing != null && !app.catchupPlaying }
+            // TiviMate: the preview region is always there at the top left, black until the channel starts.
+            val p = app.exoPlayer?.takeIf { app.settings.guidePreview && app.playing != null && !app.catchupPlaying }
             GuideScreen(
-                hero = { airing, channel ->
-                    Row(Modifier.fillMaxSize().padding(bottom = LotSpace.s), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
-                        if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
-                        // Groups moved to the Back panel, as in TiviMate, so the header keeps room for the synopsis.
+                hero = { focusedAiring, channel ->
+                    // The header follows the focused cell; on the channel column it shows what's on now.
+                    val airing = focusedAiring ?: channel?.let { c -> app.schedules[c.id]?.firstOrNull { it.covers(app.clock) } }
+                    Row(Modifier.fillMaxSize().padding(bottom = LotSpace.xs), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
+                        if (app.settings.guidePreview) {
+                            if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
+                            else Box(
+                                Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Color.Black, LotShape.Card),
+                                contentAlignment = Alignment.Center,
+                            ) { if (app.sample) Text("Preview plays here once you add a playlist", style = LotType.Caption, color = LotSurface.TextTertiary, modifier = Modifier.padding(LotSpace.m)) }
+                        }
                         val description by androidx.compose.runtime.produceState(airing?.description, airing?.id) {
                             value = airing?.description
                             val id = airing?.id
                             if (id != null && value == null && !app.sample) value = app.airingDescription(id)
                         }
-                        GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f).fillMaxHeight(), description = description)
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
+                            // DS approved the filter chips for the guide (R-20), so they stay above the header.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f)) { FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it }) }
+                                Text(TimeLabels.clock(app.clock, app.displayZone), style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(start = LotSpace.m))
+                            }
+                            GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f).fillMaxWidth(), description = description)
+                        }
                     }
                 },
                 channels = app.visibleChannels,

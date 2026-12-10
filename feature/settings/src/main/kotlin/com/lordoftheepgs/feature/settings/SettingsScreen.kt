@@ -278,7 +278,8 @@ private fun Pane(title: String, content: LazyListScope.() -> Unit) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f).focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(LotSpace.s),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = LotSpace.s),
+            // Extra room at the end so the last row scrolls fully into view, clear of the screen edge.
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = LotSpace.s, bottom = 56.dp),
             content = content,
         )
     }
@@ -313,11 +314,11 @@ private fun PlaylistsPane(
                 title = p.name,
                 value = null,
                 summary = "${p.type} · ${p.channelCount} channels · ${p.status}",
+                // OK shows every action plainly (no hidden long press): Edit, Update EPG, Remove.
                 onLongClick = { dialog = PlaylistDialog.Actions(p.id) },
-                onClick = { onEdit(p.id) },
+                onClick = { dialog = PlaylistDialog.Actions(p.id) },
             )
         }
-        if (playlists.isNotEmpty()) note("hint", "Press and hold OK on a playlist to update its TV Guide or remove it.")
         item(key = "wizard") { SettingRow("EPG Wizard", null, summary = "Tidy your channels and TV Guide step by step", onClick = onWizard) }
         item(key = "rules") { SettingRow("Rules", null, summary = "How channels are matched and sorted", onClick = onRules) }
     }
@@ -329,8 +330,9 @@ private fun PlaylistsPane(
         Dialog(onDismissRequest = { dialog = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             when (d) {
                 is PlaylistDialog.Actions -> GlassDialog(title = row?.name ?: "Playlist", body = row?.let { "Updated ${it.lastUpdated}" }) {
-                    LotButton("Update EPG", { dialog = null; onUpdateEpg(d.id) }, Modifier.fillMaxWidth().focusRequester(first), primary = true)
-                    LotButton("Remove", { dialog = PlaylistDialog.ConfirmRemove(d.id) }, Modifier.fillMaxWidth())
+                    LotButton("Edit", { dialog = null; onEdit(d.id) }, Modifier.fillMaxWidth().focusRequester(first), primary = true)
+                    LotButton("Update EPG", { dialog = null; onUpdateEpg(d.id) }, Modifier.fillMaxWidth())
+                    LotButton("Remove (sign out)", { dialog = PlaylistDialog.ConfirmRemove(d.id) }, Modifier.fillMaxWidth())
                     LotButton("Cancel", { dialog = null }, Modifier.fillMaxWidth())
                 }
                 is PlaylistDialog.ConfirmRemove -> GlassDialog(

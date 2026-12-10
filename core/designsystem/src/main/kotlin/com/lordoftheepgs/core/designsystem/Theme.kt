@@ -85,6 +85,10 @@ data class GuideColors(
     val cell: Color = Purple.Surface,
     val focusedCell: Color = Purple.Focused,
     val gapOutline: Color = Purple.Outline,
+    /** Text on [focusedCell]. */
+    val onFocusedCell: Color = Color.White,
+    /** The focused row's channel cell (TiviMate tints the row of the focused programme). */
+    val focusedRow: Color = Purple.Focused,
 )
 
 val LocalGuideColors = staticCompositionLocalOf { GuideColors() }
@@ -127,7 +131,9 @@ fun LotEpgTheme(
         LocalGuideColors provides GuideColors(
             live = palette.live, stale = palette.stale, catchUp = palette.catchUp, nowLine = palette.accent,
             focusRing = palette.focusRing, channelColumn = palette.channelColumn, pastCell = palette.surfaceSunken,
-            cell = palette.surface, focusedCell = palette.focused, gapOutline = palette.outline,
+            // TiviMate-style: the focused programme is a solid accent fill, the rest of its row a muted tint.
+            cell = palette.surface, focusedCell = palette.primary, gapOutline = palette.outline,
+            onFocusedCell = palette.onPrimary, focusedRow = palette.focused,
         ),
         LocalDensity provides scaled,
     ) {

@@ -307,7 +307,9 @@ class AppState(
         // Re-plan recordings and reminders when the guide changes.
         val key = s.schedules.values.sumOf { it.size } * 31 + s.channels.size
         if (key != lastPlanKey && s.channels.isNotEmpty()) { lastPlanKey = key; DvrBoot.reschedule(context) }
-        if (restored || s.channels.isEmpty()) return
+        // A new lineup after Start over or Sign out previews its first channel again.
+        if (s.channels.isEmpty()) { restored = false; return }
+        if (restored) return
         restored = true
         scope.launch {
             // First run with a new playlist: no last channel yet, so preview the first channel, as TiviMate does.
@@ -322,7 +324,16 @@ class AppState(
     }
 
     fun onPlaylists(list: List<SourceSummary>) {
+        val hadAny = playlists.isNotEmpty()
         playlists = list
+        // Removing the last playlist (from Settings or Sign out) goes back to the welcome screen.
+        if (list.isEmpty() && hadAny && screen != Screen.FirstRun && screen != Screen.AddPlaylist && screen != Screen.PhoneSetup) {
+            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            runCatching { exoPlayer?.stop() }
+            backStack.clear()
+            screen = Screen.FirstRun
+            return
+        }
         if (list.isEmpty() && !prefs.getBoolean(KEY_SAMPLE_OK, false) && screen == Screen.Guide) screen = Screen.FirstRun
     }
 
@@ -340,6 +351,9 @@ class AppState(
             say("All playlists removed")
         }
     }
+
+    /** When the Back panel last closed (uptime ms), so a second Back can ask to exit. */
+    var panelClosedAt = 0L
 
     /** The "Sign out" dialog from the Back menu: pick a playlist to remove with its saved login. */
     var confirmSignOut by mutableStateOf(false)
