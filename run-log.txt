@@ -1,0 +1,38 @@
+gate self-test: ok
+== J09 Guide, preview, playback and zapping
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the TV Guide shows listings from the provider's XMLTV
+    ok: City Culture, which has no listings, says so instead of inventing them
+    ok: OK on a channel starts its stream (mock saw the request)
+    picture change over 3 s: 15.25
+    ok: the channel's video is playing full screen
+    ok: Channel up tunes another stream
+    ok: typing 3 on the remote tunes channel 3
+    ok: Back from the player returns to the app's guide
+   PASS 
+== J10 Catch-up from a past airing
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: Left from the live airing stays in the guide grid (focus: Morning Report, CA | Harbour News HD, 5:30 PM to 6:00 PM, ca)
+    ok: Left from the live airing reaches the previous airing (live cell at x=1006 'City Desk, CA | Harbour News HD, 6:00 PM'; after Left focus at x=888 'Morning Report, CA | Harbour News HD, 5:')
+    ok: Left again reaches an airing two back, an hour or more ago (after the second Left focus is on: Night Desk, CA | Harbour News HD, 5:00 PM to 5:30 PM, catch-)
+    ok: a past airing on an archive channel plays through the provider's catch-up
+   PASS 
+== J11 Picture-in-picture
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
