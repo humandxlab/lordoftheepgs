@@ -188,7 +188,11 @@ class TV:
 
     def focused(self, fresh=True):
         if fresh:
-            self.dump()
+            if not self.dump():
+                time.sleep(2)
+                if not self.dump():
+                    # uiautomator often can't get an idle state while video plays: unknown, not "nothing focused".
+                    raise RuntimeError("uiautomator dump failed twice, so the focused element is unknown")
         f = [n for n in self.nodes if n.focused]
         # The innermost focused node is the one the D-pad is on.
         return f[-1] if f else None

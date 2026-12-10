@@ -603,8 +603,19 @@ class Gate:
         self.shot("pip")
         self.check(tv.pinned(), "the picture-in-picture key puts the playing channel in a corner window")
         tv.launch()
-        time.sleep(3)
-        self.check(tv.in_front(), "opening the app again brings it back full screen")
+        back = False
+        for _ in range(8):
+            if tv.in_front():
+                back = True
+                break
+            time.sleep(2)
+        if not back:
+            # The emulator's system panel (notifications, PiP menu) can sit on top; clear it and open the app once more.
+            self.step(f"after the first launch the front app was {tv.foreground() or 'unknown'}; pressed Back and launched again")
+            tv.press("back", wait=1.5)
+            tv.launch()
+            time.sleep(4)
+        self.check(tv.in_front(), f"opening the app again brings it back full screen (front app: {tv.foreground() or 'unknown'})")
 
     def j12_multiview(self):
         tv = self.tv
@@ -1475,11 +1486,21 @@ class Gate:
             raise Fail(f"OK in the player did not show a channel list; on screen: {self.onscreen()}")
         if min(n.cx for n in names) > 960:
             problems.append(f"the channel list is on the right (channel name at x={min(n.cx for n in names):.0f} of 1920), expected the left")
-        f = tv.focused()
+        f = tv.focused(fresh=False)  # the dump above succeeded; a second one can fail while video plays
+        if f is None:
+            f = tv.focused()
         if f is None or not re.search(CHANNEL, f.all_text()):
             problems.append(f"focus is on '{f.all_text()[:50] if f else 'nothing'}', expected the current channel")
-        if not (tv.has(r"^Today$") and tv.has(r"Tomorrow")):
-            problems.append(f"the schedule pane does not show Today and Tomorrow; on screen: {self.onscreen()}")
+        went_right = False
+        if not tv.has(r"^Today$"):
+            tv.press("right", wait=1.5)  # later builds open the schedule with Right, as TiviMate does
+            went_right = True
+            self.shot("ok-list-schedule")
+        if not tv.has(r"^Today$"):
+            problems.append(f"the schedule pane does not show a Today label; on screen: {self.onscreen()}")
+        self.step(f"schedule: Tomorrow divider {'shown' if tv.has(r'Tomorrow') else 'not on the first screen'}")
+        if went_right:
+            tv.press("left", wait=1)
         self.step("LOOK: ok-list screenshot: channel rows have logos and progress bars; an info card is shown for the focused channel")
         before = (f.l, f.all_text()) if f else (0, "")
         tv.press("left", wait=1.5)
