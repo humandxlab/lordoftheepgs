@@ -87,8 +87,9 @@ fun AddPlaylistScreen(
     var mac by remember(initial) { mutableStateOf((initial as? PlaylistForm.Stalker)?.mac.orEmpty()) }
     var localError by remember { mutableStateOf<String?>(null) }
     val pillFocus = remember { PlaylistType.entries.associateWith { FocusRequester() } }
+    val primaryFocus = remember { FocusRequester() }
 
-    // An empty name is fine: the playlist is named after its server and kind.
+    // An empty name is fine: the playlist gets a friendly default such as "My M3U playlist".
     fun nameOr(kind: String, from: String) = name.trim().ifEmpty { PlaylistNames.suggest(kind, from) }
     fun build(): PlaylistForm = when (type) {
         PlaylistType.Xtream -> PlaylistForm.Xtream(nameOr("Xtream", url), url.trim(), username.trim(), password)
@@ -148,6 +149,7 @@ fun AddPlaylistScreen(
             Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(LotSpace.m),
         ) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalFormPrimary provides primaryFocus) {
             when (type) {
                 PlaylistType.Xtream -> TwoColumns(
                     left = {
@@ -199,13 +201,14 @@ fun AddPlaylistScreen(
                     },
                 )
             }
+            }
             val shown = localError ?: error
             if (shown != null) {
                 Text(shown, style = LotType.Body, color = MaterialTheme.colorScheme.error)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
-            LotButton("Add playlist", ::submit, Modifier.width(220.dp), primary = true)
+            LotButton("Add playlist", ::submit, Modifier.width(220.dp).focusRequester(primaryFocus), primary = true)
             LotButton("Set up from your phone", onPhoneSetup, Modifier.width(300.dp))
             LotButton("Cancel", onCancel, Modifier.width(140.dp))
         }

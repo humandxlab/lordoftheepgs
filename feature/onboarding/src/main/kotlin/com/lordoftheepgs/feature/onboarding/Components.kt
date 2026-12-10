@@ -45,6 +45,9 @@ import com.lordoftheepgs.core.designsystem.LotSurface
 import com.lordoftheepgs.core.designsystem.LotType
 
 /** A labelled single-line text field. Focus shows the light violet border; D-pad Down/Up moves between fields. */
+/** The form's main button (Add playlist): Down from a form's last field, or from any field with nothing below, goes here. */
+internal val LocalFormPrimary = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.focus.FocusRequester?> { null }
+
 @Composable
 internal fun LabelledField(
     label: String,
@@ -62,6 +65,7 @@ internal fun LabelledField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
+    val formPrimary = LocalFormPrimary.current
     val shape = LotShape.Card
     // Password fields get a Show/Hide button to the right, so a typo made with the remote can be checked.
     var revealed by remember { mutableStateOf(false) }
@@ -116,7 +120,13 @@ internal fun LabelledField(
                         else -> {}
                     }
                     when (e.key) {
-                        androidx.compose.ui.input.key.Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                        androidx.compose.ui.input.key.Key.DirectionDown -> {
+                            // A column's last field can sit above empty space (EPG URL, MAC address): go to the
+                            // form's main button rather than nowhere.
+                            val primary = formPrimary
+                            if (last && primary != null) runCatching { primary.requestFocus() }.isSuccess
+                            else focusManager.moveFocus(FocusDirection.Down) || (primary != null && runCatching { primary.requestFocus() }.isSuccess)
+                        }
                         androidx.compose.ui.input.key.Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
                         else -> false
                     }
