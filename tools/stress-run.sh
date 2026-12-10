@@ -32,7 +32,8 @@ else
   PAYLOAD='@env'
 fi
 
-adb shell am start -W -n $PKG/.MainActivity --es open_screen phone_setup > /dev/null
+# Point the update check at nothing so its notice (this debug build has a low version) cannot cover the guide.
+adb shell am start -W -n $PKG/.MainActivity --es update_url http://127.0.0.1:9/none.json --es open_screen phone_setup > /dev/null
 sleep 8
 url=$(adb shell run-as $PKG cat files/pairing.txt | tr -d '\r')
 case "$url" in https://matriarch.humandx.ca/pair\?c=*) ;; *) note "pairing link missing"; exit 0;; esac

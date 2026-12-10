@@ -4,7 +4,13 @@ sizes, field coverage and guide span only. No names, links, hosts or logins are 
 Reads REAL_XTREAM_URL, REAL_XTREAM_USER, REAL_XTREAM_PASS. Usage: provider-shape.py <out.json>"""
 import json, os, re, statistics, sys, time, urllib.parse, urllib.request
 
-base = os.environ["REAL_XTREAM_URL"].rstrip("/")
+base = os.environ["REAL_XTREAM_URL"].strip().rstrip("/")
+if "://" not in base:  # entered as host:port, as many providers write it
+    base = "http://" + base
+# Some providers hand out the full player_api.php or get.php link as the "server".
+for tail in ("/player_api.php", "/get.php", "/xmltv.php"):
+    if base.lower().endswith(tail):
+        base = base[: -len(tail)]
 creds = {"username": os.environ["REAL_XTREAM_USER"], "password": os.environ["REAL_XTREAM_PASS"]}
 UA = {"User-Agent": "MatriArchTV/shape-check"}
 out = {}
