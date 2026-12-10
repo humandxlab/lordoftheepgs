@@ -96,8 +96,11 @@ jobs:
         if: steps.pick.outputs.run == 'yes'
         continue-on-error: true
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools ffmpeg fonts-dejavu-core > /dev/null
-          pip install -q playwright pillow && python -m playwright install --with-deps chromium > /dev/null
+          # Each tool installs on its own, with retries, so one flaky mirror can't take the others down.
+          for i in 1 2 3; do pip install -q pillow playwright && break; sleep $((i * 10)); done
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools ffmpeg fonts-dejavu-core > /dev/null && break; sleep $((i * 15)); done
+          for i in 1 2 3; do python -m playwright install --with-deps chromium > /dev/null && break; sleep $((i * 10)); done
+          python -c "import PIL" || echo "::warning::pillow did not install; this shard will report no results"
       - name: Start the mock provider and its https address
         if: steps.pick.outputs.run == 'yes'
         id: mock

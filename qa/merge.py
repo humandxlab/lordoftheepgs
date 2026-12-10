@@ -58,12 +58,15 @@ if len(builds) > 1:
         f.write("\nNot a release verdict: the shards tested different APKs.\n")
         for r in results:
             f.write(f"- {r['id']}: {r.get('build', '')}\n")
-if (missing or len(results) < len(order)) and verdict != "FAIL":
-    verdict = "INCOMPLETE"
-    with open(os.path.join(out, "verdict.txt"), "w") as f:
-        f.write("INCOMPLETE\n")
+if missing or len(results) < len(order):
+    if verdict != "FAIL":
+        verdict = "INCOMPLETE"
+        with open(os.path.join(out, "verdict.txt"), "w") as f:
+            f.write("INCOMPLETE\n")
+    ran = {r["id"] for r in results}
     with open(os.path.join(out, "report.md"), "a") as f:
-        f.write(f"\nIncomplete run: shards without results: {missing}; {len(results)} of {len(order)} journeys ran.\n")
+        f.write(f"\nIncomplete run: shards without results: {missing}; {len(results)} of {len(order)} journeys ran. "
+                f"Not run (NOT TESTED): {', '.join(j for j in order if j not in ran)}\n")
 with open(os.path.join(out, "report.md"), "a") as f:
     f.write("\nGate self-test per shard: " + "; ".join(selftests) + "\n")
 print(verdict)

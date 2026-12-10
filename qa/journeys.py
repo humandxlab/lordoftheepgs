@@ -327,11 +327,13 @@ class Gate:
                 self.fresh()
                 self.open_add_playlist()
                 self.tab(r"^M3U URL$")
-                self.fill(r"^Name$", "QA M3U")
-                self.fill(r"^Playlist URL$|^M3U URL$|^URL$", self.a.local + path)
+                # The EPG box sits top right; arrow keys could not get from it to Add playlist
+                # (runs 1-3), so it is filled first and the last box typed is next to the buttons.
                 epg = self.tv.field_for(r"^EPG|XMLTV")
                 if epg is not None and ok:
                     self.fill(r"^EPG|XMLTV", self.a.local + "/m3u/epg.xml.gz")
+                self.fill(r"^Name$", "QA M3U")
+                self.fill(r"^Playlist URL$|^M3U URL$|^URL$", self.a.local + path)
                 if ok:
                     self.expect_channels(how)
                     if not self.tv.wait_for(r"Morning Report|City Desk|Late Edition|The Panel|Weather Watch|Headlines|Feature Hour|Night Desk", 60):
@@ -362,9 +364,9 @@ class Gate:
                 self.fresh()
                 self.open_add_playlist()
                 self.tab(r"^Stalker portal$")
+                self.fill(r"MAC", mac)  # top right, like the M3U EPG box: filled first
                 self.fill(r"^Name$", "QA Portal")
                 self.fill(r"Portal|Server URL|URL", self.a.local + "/stalker_portal/c/")
-                self.fill(r"MAC", mac)
                 self.shot("form-filled")
                 since = self.mark()
                 if good:
@@ -398,17 +400,17 @@ class Gate:
         if tv.has(r"Allow|permission"):
             tv.select(r"^Allow$|^ALLOW$")
         found = False
-        for _ in range(5):
+        # The browser opens at /storage/emulated/0 with folders A-Z; Download/ is below the fold,
+        # so walk down the list until it shows, then open it.
+        for _ in range(25):
             if tv.has(r"qa-local\.m3u"):
                 found = True
                 break
             if tv.has(r"^Downloads?/?$"):
                 tv.select(r"^Downloads?/?$")
-            elif tv.has(r"Internal|Drive: 0|emulated|storage"):
-                tv.select(r"Internal|Drive: 0|emulated|storage")
-            else:
-                tv.press("left")
-            time.sleep(2)
+                time.sleep(2)
+                continue
+            tv.press("down", wait=0.6)
         if not found:
             raise Blocked("the file browser opened but the driver could not reach the playlist in Download (app or driver: unproven)")
         tv.select(r"qa-local\.m3u")
