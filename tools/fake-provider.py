@@ -96,6 +96,10 @@ class H(BaseHTTPRequestHandler):
                         yield ("," if i else "") + json.dumps(o)
                     yield "]"
                 return self.stream(vod(), "application/json")
+            if a == "get_vod_info":
+                vid = q.get("vod_id", "0")
+                return self.send(200, json.dumps({"info": {"plot": f"Synopsis for film {vid}: " + DESC[:160], "genre": "Drama", "duration_secs": 5400},
+                                                  "movie_data": {"stream_id": int(vid) if vid.isdigit() else 0, "container_extension": "mp4"}}))
             if a == "get_series":
                 def ser():
                     yield "["
