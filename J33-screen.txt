@@ -1,0 +1,30 @@
+<FrameLayout 'TV Guide Appearance Playback Recordings ' [0,0][1920,1080]>
+<LinearLayout 'TV Guide Appearance Playback Recordings ' [0,0][1920,1080]>
+<FrameLayout 'TV Guide Appearance Playback Recordings ' [0,0][1920,1080]>
+<ComposeView 'TV Guide Appearance Playback Recordings ' [0,0][1920,1080]>
+<View 'TV Guide Appearance Playback Recordings ' [0,0][1920,1080]>
+<View 'TV Guide Appearance Playback Recordings ' [96,54][656,1026]>
+<View 'TV Guide' [96,34][656,130]>
+<TextView 'TV Guide' [128,59][291,106]>
+<View 'Appearance' [96,138][656,234]>
+<TextView 'Appearance' [128,163][341,210]>
+<View 'Playback' [96,242][656,338]>
+<TextView 'Playback' [128,267][289,314]>
+<View 'Recordings' [96,450][656,546]>
+<TextView 'Recordings' [128,475][330,522]>
+<View 'Parental control' [96,554][656,650]>
+<TextView 'Parental control' [128,579][413,626]>
+<View 'Remote buttons' [96,658][656,754]>
+<TextView 'Remote buttons' [128,683][412,730]>
+<View 'Backup and restore' [96,762][656,858]>
+<TextView 'Backup and restore' [128,787][473,834]>
+<View 'About' [96,866][656,962]>
+<TextView 'About' [128,891][234,938]>
+<View 'Channels' [96,346][656,442] F>
+<TextView 'Channels' [121,370][292,419]>
+<TextView 'Channels' [704,54][952,125]>
+<View 'Channels and groups Hide, reorder and re' [704,149][1824,1026]>
+<View 'Channels and groups Hide, reorder and re' [704,165][1824,293]>
+<TextView 'Channels and groups' [752,185][1131,232]>
+<TextView 'Hide, reorder and rename' [752,232][1160,274]>
+<TextView '›' [1762,201][1776,258]>
