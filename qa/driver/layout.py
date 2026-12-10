@@ -135,6 +135,11 @@ def ring(png, f, nodes):
         buckets[k] = buckets.get(k, 0) + 1
     k = max(buckets, key=buckets.get)
     ringc = (k[0] * 16 + 8, k[1] * 16 + 8, k[2] * 16 + 8)
+    # A filled highlight (solid cell, pill row) is not an outline: its rounded or glowing edges read as
+    # gaps. If the middle of the control is the same colour as its edges, skip the outline test.
+    mid = edge([(f.cx + dx, f.cy) for dx in (-20, 0, 20)])
+    if mid and sum(_close(c, ringc) for c in mid) >= 2:
+        return found
     share = {s: (sum(_close(c, ringc) for c in v) / len(v)) if v else 1 for s, v in sides.items()}
     good = [s for s, v in share.items() if v >= 0.8]
     # The bottom edge is left out: live cells draw a progress bar there, which reads as a missing ring.

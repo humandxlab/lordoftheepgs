@@ -623,6 +623,12 @@ class Gate:
         tv = self.tv
         self.setup_xtream()
         self.go_fullscreen()
+        # Clean video first: any list or banner left over would take the Menu press.
+        for _ in range(2):
+            if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3:
+                break
+            tv.press("back", wait=1.5)
+            tv.dump()
         tv.press("menu", wait=2)
         self.shot("player-menu")
         def walk():
@@ -631,13 +637,7 @@ class Gate:
                     return True
                 tv.press("right", wait=0.6)
             return False
-        if not walk():
-            # Later builds: OK in the player opens the channel list, Down opens the menu bar.
-            tv.press("back", wait=1.5)
-            tv.press("ok", wait=2)
-            tv.press("down", wait=1.5)
-            self.shot("player-bar")
-            walk()
+        walk()
         if not tv.select(r"Multiview|Multi-view|Multi view"):
             raise Fail("no Multiview in the player menu, even after moving along the whole bar")
         time.sleep(2)
@@ -1477,12 +1477,16 @@ class Gate:
         tv.press("ok", wait=2)
         self.shot("ok-list")
         tv.dump()
-        if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3:
-            self.step(f"after OK only {self.onscreen(120)} was on screen; pressed OK once more")
-            tv.press("ok", wait=2)
-            self.shot("ok-list-2")
-            tv.dump()
         problems = []
+        if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3:
+            problems.append(f"OK in full-screen video showed {self.onscreen(80)!r}, not the channel list")
+            for key in ("ok", "right"):  # find the list anyway, to check the rest of G6
+                tv.press(key, wait=2)
+                tv.dump()
+                if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) >= 3:
+                    self.step(f"the channel list appeared after {key}")
+                    self.shot("ok-list-2")
+                    break
         if not any(n.text for n in tv.nodes):
             raise Blocked("the accessibility tree has no text during playback, so the driver cannot read the list (app or driver: unproven)")
         names = [n for n in tv.nodes if n.text and re.search(CHANNEL, n.text)]

@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# One gate run at a time: runs share the qa-shard-* and qa-reports branches.
+concurrency:
+  group: qa-gate
+  cancel-in-progress: false
+
 jobs:
   journeys:
     name: Journeys ${{ matrix.shard }}
