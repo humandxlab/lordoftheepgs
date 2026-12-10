@@ -226,7 +226,42 @@ class AppState(
     val loadingChannels: Boolean get() = sample && !sampleChosen
 
     val channels: List<Channel> get() = if (showSample) Fixtures.lineup else snapshot?.channels.orEmpty()
-    val schedules: Map<ChannelId, List<Airing>> get() = if (showSample) Fixtures.schedules() else snapshot?.schedules.orEmpty()
+    val schedules: Map<ChannelId, List<Airing>>
+        get() {
+            val base = if (showSample) Fixtures.schedules() else snapshot?.schedules.orEmpty()
+            val v = shortEpgVersion
+            if (shortEpg.isEmpty()) return base
+            val cachedFor = mergedFor
+            if (cachedFor != null && cachedFor.first === base && cachedFor.second == v) return merged
+            // Short-guide listings only fill channels the full guide left empty.
+            merged = HashMap(base).apply { shortEpg.forEach { (id, list) -> if (this[id].isNullOrEmpty()) put(id, list) } }
+            mergedFor = base to v
+            return merged
+        }
+
+    // ---- Short guide fallback (an Xtream source whose xmltv.php failed) ----
+    private val shortEpg = HashMap<ChannelId, List<Airing>>()
+    private var shortEpgVersion by mutableStateOf(0)
+    private var merged: Map<ChannelId, List<Airing>> = emptyMap()
+    private var mergedFor: Pair<Map<ChannelId, List<Airing>>, Int>? = null
+    private val shortAsked = HashMap<ChannelId, Long>()
+
+    /** Asks the provider's per-channel guide for [ids] that have no listings (at most once a minute each). */
+    fun wantShortEpg(ids: List<ChannelId>) {
+        if (sample) return
+        val base = snapshot?.schedules.orEmpty()
+        val nowMs = System.currentTimeMillis()
+        ids.forEach { id ->
+            if (!base[id].isNullOrEmpty()) return@forEach
+            val last = shortAsked[id]
+            if (last != null && nowMs - last < 60_000) return@forEach
+            shortAsked[id] = nowMs
+            scope.launch {
+                val list = runCatching { graph.shortEpgRepository.listings(id) }.getOrNull()
+                if (!list.isNullOrEmpty() && shortEpg[id] != list) { shortEpg[id] = list; shortEpgVersion++ }
+            }
+        }
+    }
     val favorites: List<ChannelId> get() = snapshot?.favorites.orEmpty()
     val recents: List<ChannelId> get() = snapshot?.recents.orEmpty()
     val clock: Instant get() = if (showSample) Fixtures.now else now
@@ -655,6 +690,12 @@ class AppState(
 
     /** The guide's focused channel changed: an error about another channel no longer applies. */
     fun onGuideFocus(id: ChannelId?) {
+        // The rows around the focused one are what's on screen: fill them from the short guide if needed.
+        if (id != null) {
+            val rows = visibleChannels
+            val at = rows.indexOfFirst { it.id == id }
+            if (at >= 0) wantShortEpg((maxOf(0, at - 3)..minOf(rows.lastIndex, at + 6)).map { rows[it].id })
+        }
         val prev = lastGuideFocus
         lastGuideFocus = id
         val failed = tune as? TuneState.Failed
@@ -688,6 +729,7 @@ class AppState(
     /** Tunes a channel. In sample mode there's no stream, so it only moves the "playing" marker. */
     fun tune(channel: Channel, nowMillis: Long, record: Boolean = true) {
         showBanner(nowMillis)
+        wantShortEpg(listOf(channel.id))
         catchupPlaying = false
         if (sample) {
             if (channel.id in Fixtures.failingChannels) {
