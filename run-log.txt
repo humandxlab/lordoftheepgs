@@ -1,0 +1,60 @@
+gate self-test: ok
+== J30 UI G5: focused guide cell is a solid, contrasting fill in every theme
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    default-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (132, 71, 238), contrast vs neighbours [3.65, 3.38, 3.57], cells with that colour 1, channel-cell colour difference vs other rows 45
+    default-down1: focused 'Late Edition, CA | Northline Sports East' colour (136, 77, 239), contrast vs neighbours [3.83, 3.39, 3.72], cells with that colour 1, channel-cell colour difference vs other rows 53
+    default-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (131, 69, 238), contrast vs neighbours [3.74, 3.32, 3.46], cells with that colour 1, channel-cell colour difference vs other rows 46
+    default-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (126, 66, 231), contrast vs neighbours [2.96, 2.94, 3.51], cells with that colour 1, channel-cell colour difference vs other rows 55
+    LOOK: the focused cell is a solid accent fill (not an outline) in every default-down* screenshot
+    purple-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (132, 71, 238), contrast vs neighbours [3.65, 3.38, 3.57], cells with that colour 1, channel-cell colour difference vs other rows 45
+    purple-down1: focused 'Late Edition, CA | Northline Sports East' colour (136, 77, 239), contrast vs neighbours [3.83, 3.39, 3.72], cells with that colour 1, channel-cell colour difference vs other rows 53
+    purple-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (131, 69, 238), contrast vs neighbours [3.74, 3.32, 3.46], cells with that colour 1, channel-cell colour difference vs other rows 46
+    purple-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (126, 66, 231), contrast vs neighbours [2.96, 2.94, 3.51], cells with that colour 1, channel-cell colour difference vs other rows 55
+    LOOK: the focused cell is a solid accent fill (not an outline) in every purple-down* screenshot
+    teal-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (43, 133, 127), contrast vs neighbours [3.91, 3.54, 3.82], cells with that colour 1, channel-cell colour difference vs other rows 50
+    teal-down1: focused 'Late Edition, CA | Northline Sports East' colour (48, 140, 132), contrast vs neighbours [4.27, 3.5, 4.13], cells with that colour 1, channel-cell colour difference vs other rows 51
+    teal-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (41, 132, 125), contrast vs neighbours [4.13, 3.48, 3.72], cells with that colour 1, channel-cell colour difference vs other rows 52
+    teal-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (38, 127, 121), contrast vs neighbours [2.92, 2.91, 3.86], cells with that colour 1, channel-cell colour difference vs other rows 52
+    LOOK: the focused cell is a solid accent fill (not an outline) in every teal-down* screenshot
+    high-contrast-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (8, 119, 110), contrast vs neighbours [3.68, 3.52, 3.65], cells with that colour 1, channel-cell colour difference vs other rows 100
+    high-contrast-down1: focused 'Late Edition, CA | Northline Sports East' colour (10, 127, 117), contrast vs neighbours [4.03, 3.54, 4.01], cells with that colour 1, channel-cell colour difference vs other rows 87
+    high-contrast-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (5, 117, 109), contrast vs neighbours [3.71, 3.42, 3.51], cells with that colour 1, channel-cell colour difference vs other rows 86
+    high-contrast-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (2, 112, 104), contrast vs neighbours [2.87, 2.89, 3.46], cells with that colour 1, channel-cell colour difference vs other rows 89
+    LOOK: the focused cell is a solid accent fill (not an outline) in every high-contrast-down* screenshot
+    deep-blue-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (56, 112, 236), contrast vs neighbours [3.84, 3.52, 3.74], cells with that colour 1, channel-cell colour difference vs other rows 59
+    deep-blue-down1: focused 'Late Edition, CA | Northline Sports East' colour (62, 117, 237), contrast vs neighbours [4.01, 3.36, 3.88], cells with that colour 1, channel-cell colour difference vs other rows 61
+    deep-blue-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (54, 110, 236), contrast vs neighbours [3.98, 3.42, 3.62], cells with that colour 1, channel-cell colour difference vs other rows 62
+    deep-blue-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (50, 106, 229), contrast vs neighbours [2.89, 2.89, 3.71], cells with that colour 1, channel-cell colour difference vs other rows 63
+    LOOK: the focused cell is a solid accent fill (not an outline) in every deep-blue-down* screenshot
+    light-lavender-down0: focused 'City Desk, CA | Harbour News HD, 5:00 PM' colour (113, 46, 218), contrast vs neighbours [5.78, 5.59, 5.81], cells with that colour 1, channel-cell colour difference vs other rows 31
+    light-lavender-down1: focused 'Late Edition, CA | Northline Sports East' colour (115, 48, 218), contrast vs neighbours [5.67, 5.57, 5.65], cells with that colour 1, channel-cell colour difference vs other rows 32
+    light-lavender-down2: focused 'The Panel, CA | Northline Sports West, 5' colour (111, 44, 217), contrast vs neighbours [6.24, 5.71, 5.9], cells with that colour 1, channel-cell colour difference vs other rows 29
+    light-lavender-down3: focused 'US | City Culture, 4:00 PM to 11:30 PM, ' colour (114, 48, 218), contrast vs neighbours [5.51, 5.59, 5.97], cells with that colour 1, channel-cell colour difference vs other rows 41
+    LOOK: the focused cell is a solid accent fill (not an outline) in every light-lavender-down* screenshot
+   FAIL default theme, Down x3: focused cell colour (126, 66, 231) has only 2.94:1 against its neighbour (needs 3:1); purple theme, Down x3: focused cell colour (126, 66, 231) has only 2.94:1 against its neighbour (needs 3:1); teal theme, Down x3: focused cell colour (38, 127, 121) has only 2.91:1 against i
+== J31 UI G6: player OK opens the left channel list; Menu opens a bottom bar
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    the channel list appeared after ok
+    schedule: Tomorrow divider not on the first screen
+    LOOK: ok-list screenshot: channel rows have logos and progress bars; an info card is shown for the focused channel
+    after Left: focus on 'CNS 3  CA | Northline Sports West The Pa'
+    menu bar items seen: ['', 'Channels list', 'TV Guide', 'Movies & Series', 'Recordings', 'Search', 'Multiview', 'Picture in picture', 'Audio and subtitles', 'Aspect: Fit', 'CC', 'Captions off', 'Sleep timer off', 'Pause live', 'Add to Favorites', 'Channel options', 'External player', 'Settings', 'Exit']
+   FAIL OK in full-screen video showed '1 | CHN | CA | Harbour News HD | City Desk | 6:00 PM – 7:00 PM | 58 min left | ·', not the channel list; Left from the list did not open a groups column (focus on 'CNS 3  CA | Northline Sports West The Pa', on screen: QA Xtream · All channels | CHN | 1  CA | Harbour N
+== J32 UI G7: banner shows minutes left, clock and logo strip
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user

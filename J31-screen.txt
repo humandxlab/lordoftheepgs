@@ -1,0 +1,29 @@
+<FrameLayout '☆ Add to Favorites ⚙ Channel options ↗ E' [0,0][1920,1080]>
+<LinearLayout '☆ Add to Favorites ⚙ Channel options ↗ E' [0,0][1920,1080]>
+<FrameLayout '☆ Add to Favorites ⚙ Channel options ↗ E' [0,0][1920,1080]>
+<ComposeView '☆ Add to Favorites ⚙ Channel options ↗ E' [0,0][1920,1080]>
+<View '☆ Add to Favorites ⚙ Channel options ↗ E' [0,0][1920,1080]>
+<ViewFactoryHolder '' [0,0][1920,1080]>
+<FrameLayout '' [0,0][1920,1080]>
+<FrameLayout '' [0,0][1920,1080]>
+<FrameLayout '' [0,0][1920,1080]>
+<FrameLayout '' [0,0][1920,1080]>
+<View '' [0,0][1920,1080]>
+<FrameLayout '' [0,0][1920,1080]>
+<View '' [0,0][1920,1080]>
+<View '☆ Add to Favorites ⚙ Channel options ↗ E' [96,808][1824,994]>
+<View '☆ Add to Favorites' [95,808][428,994]>
+<TextView '☆' [235,831][289,913]>
+<TextView 'Add to Favorites' [129,936][394,978]>
+<View '⚙ Channel options' [444,808][777,994]>
+<TextView '⚙' [583,831][640,913]>
+<TextView 'Channel options' [479,936][742,978]>
+<View '↗ External player' [793,808][1126,994]>
+<TextView '↗' [938,831][983,913]>
+<TextView 'External player' [840,936][1079,978]>
+<View '⚙ Settings' [1142,808][1475,994]>
+<TextView '⚙' [1281,831][1338,913]>
+<TextView 'Settings' [1242,936][1375,978]>
+<View '⏻ Exit' [1491,808][1824,994] F>
+<TextView '⏻' [1645,837][1672,908]>
+<TextView 'Exit' [1628,936][1687,978]>
