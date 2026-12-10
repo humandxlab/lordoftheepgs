@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     /** Debug builds only: jumps straight to a screen so the emulator check can photograph it. */
     private fun openForCheck(name: String) {
+        app.sideMenu = false; app.miniGuide = false; app.menuOpen = false
         if (name == "phone_setup") { app.go(Screen.PhoneSetup); return }
         if (name == "add_playlist_real") { app.addPrefill = null; app.go(Screen.AddPlaylist); return }
         app.lookAround()

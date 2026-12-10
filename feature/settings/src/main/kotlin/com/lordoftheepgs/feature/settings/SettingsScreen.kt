@@ -332,7 +332,7 @@ private fun PlaylistsPane(
                 is PlaylistDialog.Actions -> GlassDialog(title = row?.name ?: "Playlist", body = row?.let { "Updated ${it.lastUpdated}" }) {
                     LotButton("Edit", { dialog = null; onEdit(d.id) }, Modifier.fillMaxWidth().focusRequester(first), primary = true)
                     LotButton("Update EPG", { dialog = null; onUpdateEpg(d.id) }, Modifier.fillMaxWidth())
-                    LotButton("Remove (sign out)", { dialog = PlaylistDialog.ConfirmRemove(d.id) }, Modifier.fillMaxWidth())
+                    LotButton("Remove playlist", { dialog = PlaylistDialog.ConfirmRemove(d.id) }, Modifier.fillMaxWidth())
                     LotButton("Cancel", { dialog = null }, Modifier.fillMaxWidth())
                 }
                 is PlaylistDialog.ConfirmRemove -> GlassDialog(

@@ -173,6 +173,22 @@ for ch in 1 500 800 901; do
   shot "61-play-$ch" 12
 done
 key KEYCODE_BACK
+# Movies and Series with content from the Xtream provider (300 films, 60 series): categories on the left, the
+# header follows the focused poster.
+open vod; sleep 6
+shot 62-movies 1
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
+shot 62b-movies-poster-focus 2
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT KEYCODE_DPAD_DOWN
+shot 62c-movies-categories 1
+key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+shot 63-series 3
+# Settings scrolled to the last row: it must be fully visible.
+open settings; sleep 2
+key KEYCODE_DPAD_RIGHT
+for i in $(seq 1 30); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
+shot 64-settings-last-row 2
+key KEYCODE_BACK
 adb shell run-as $PKG ls -l files files/playlists >> "$OUT/sources.txt" 2>&1
 adb shell run-as $PKG cat files/crash.log > "$OUT/app-crash-log.txt" 2>/dev/null || true
 grep -c "GET /live/" "$OUT/fake-provider.log" | sed 's/^/stream requests: /' >> "$OUT/sources.txt"
@@ -187,15 +203,26 @@ shot 70-welcome 5
 adb shell am start -n $PKG/.MainActivity --ez free_channels true > /dev/null
 shot 71-free-loading 10
 sleep 80
+# The guide on first open, before any key press: the preview at the top left should already be playing.
 shot 72-free-guide 1
+key KEYCODE_BACK
+shot 72b-free-guide-one-back 2
+key KEYCODE_BACK
+shot 72c-free-guide-panel-closed 1
 key KEYCODE_DPAD_CENTER
 shot 73-free-preview 12
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 74-free-preview-2 12
 key KEYCODE_DPAD_CENTER
 shot 75-free-player 12
-key KEYCODE_DPAD_CENTER
+key KEYCODE_INFO
 shot 76-free-banner 0
+key KEYCODE_DPAD_CENTER
+shot 76b-free-player-ok 2
+key KEYCODE_BACK
+key KEYCODE_MENU
+shot 76c-free-player-menu 2
+key KEYCODE_BACK
 key KEYCODE_BACK KEYCODE_BACK
 for n in 4 9 14 20 25 35; do
   open guide; sleep 2

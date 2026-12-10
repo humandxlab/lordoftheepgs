@@ -1026,7 +1026,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 }
                 top.forEach { (glyph, label, action) -> RailItem(glyph, label, railFocused) { pick(action) } }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.l))
-                RailItem("\u2261", "Playlists", railFocused) { pick { app.go(Screen.Settings) } }
+                RailItem("\u2261", "Switch playlist", railFocused) { pick { app.go(Screen.Settings) } }
                 RailItem("+", "Add playlist", railFocused) { pick { app.addPrefill = null; app.go(Screen.AddPlaylist) } }
                 RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
                 if (!app.sample && app.playlists.isNotEmpty()) RailItem("\u21E5", "Sign out", railFocused) { pick { app.confirmSignOut = true } }
