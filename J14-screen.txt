@@ -1,0 +1,38 @@
+<FrameLayout 'Movies Series Search Movies Recently add' [0,0][1920,1080]>
+<LinearLayout 'Movies Series Search Movies Recently add' [0,0][1920,1080]>
+<FrameLayout 'Movies Series Search Movies Recently add' [0,0][1920,1080]>
+<ComposeView 'Movies Series Search Movies Recently add' [0,0][1920,1080]>
+<View 'Movies Series Search Movies Recently add' [0,0][1920,1080]>
+<View 'Movies' [96,50][306,146]>
+<TextView 'Movies' [136,74][266,121]>
+<View 'Series' [322,50][513,146]>
+<TextView 'Series' [362,74][473,121]>
+<EditText 'Search Movies' [601,50][1382,146]>
+<TextView 'Search Movies' [601,74][864,121]>
+<View 'Recently added' [1470,50][1824,146]>
+<TextView 'Recently added' [1510,74][1784,121]>
+<View 'Movies  6' [96,207][696,991]>
+<View 'Movies  6' [96,199][696,295] F>
+<TextView 'Movies  6' [123,222][305,271]>
+<View '' [1104,173][1824,473]>
+<TextView 'Harbour Lights (2023)' [728,173][1319,244]>
+<TextView '6.4' [740,263][790,305]>
+<TextView 'Movie · 2023' [818,260][1044,307]>
+<TextView 'Harbour Lights is a QA test film about a' [728,323][1473,422]>
+<TextView 'Movies' [728,438][846,473]>
+<View 'Harbour Lights (2023) HL 6.4 Northern Ar' [728,497][1824,1026]>
+<View 'Harbour Lights (2023) HL' [752,521][1052,971]>
+<View 'Harbour Lights (2023)' [752,521][1052,971]>
+<TextView 'HL' [865,711][940,782]>
+<View '' [752,521][1052,971]>
+<TextView '6.4' [780,539][830,581]>
+<View 'Northern Arch (2022) NA' [1112,521][1412,971]>
+<View 'Northern Arch (2022)' [1112,521][1412,971]>
+<TextView 'NA' [1220,711][1304,782]>
+<View '' [1112,521][1412,971]>
+<TextView '8.0' [1140,539][1190,581]>
+<View 'Quiet Grid (2020) QG' [1472,521][1772,971]>
+<View 'Quiet Grid (2020)' [1472,521][1772,971]>
+<TextView 'QG' [1581,711][1663,782]>
+<View '' [1472,521][1772,971]>
+<TextView '7.7' [1500,539][1550,581]>

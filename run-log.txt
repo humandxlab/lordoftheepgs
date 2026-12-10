@@ -1,0 +1,43 @@
+gate self-test: ok
+== J13 Search
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    last keys: down down down down down ok ok down ok back down ok back enter back ok back down ok back down ok back left ok; focus ended on 'Search channels and programmes' (144, 54, 1776, 182)
+   NOT TESTED no text box labelled 'Search|Channel|name'
+== J14 Movies and series
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the provider's movies are listed
+    last keys: back left ok ok ok down ok back down ok back enter back ok back down ok back down ok back left down down ok; focus ended on 'Movies  6' (96, 199, 696, 295)
+   NOT TESTED could not move focus to The Moth with the remote
+== J15 Recording
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the recording shows in Recordings
+   PASS 
+== J16 EPG Wizard
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the EPG Wizard runs through its steps with the remote
+   PASS 
+INCOMPLETE
