@@ -39,8 +39,13 @@ android {
     }
 
     buildTypes {
+        // Published builds are release builds: not debuggable (ART compiles them properly), shrunk and
+        // optimised by R8. Our own classes are kept whole and names aren't obfuscated, so crash reports stay
+        // readable and nothing found by reflection or by name can go missing.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (stableKeystore != null) signingConfig = signingConfigs.getByName("stable")
         }
         debug {
@@ -84,5 +89,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.media3.session)
+    // Applies the bundled baseline profiles (ours and the Compose/Media3 libraries') on a sideloaded install,
+    // where Play's cloud profiles never arrive.
+    implementation(libs.androidx.profileinstaller)
     debugImplementation(libs.compose.ui.tooling)
 }

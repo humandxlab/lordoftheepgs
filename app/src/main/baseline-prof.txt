@@ -1,0 +1,10 @@
+# Startup, the TV Guide and channel zapping: compile the app's own code ahead of time on install.
+# Compose, Media3 and Coil ship their own profiles, which profileinstaller merges in.
+HSPLcom/lordoftheepgs/tv/**->**(**)**
+HSPLcom/lordoftheepgs/feature/guide/**->**(**)**
+HSPLcom/lordoftheepgs/feature/player/**->**(**)**
+HSPLcom/lordoftheepgs/core/model/**->**(**)**
+HSPLcom/lordoftheepgs/core/data/**->**(**)**
+HSPLcom/lordoftheepgs/core/designsystem/**->**(**)**
+HSPLcom/lordoftheepgs/core/ingest/**->**(**)**
+Lcom/lordoftheepgs/**;
