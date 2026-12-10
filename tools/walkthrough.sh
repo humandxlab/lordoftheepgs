@@ -67,6 +67,11 @@ shot 32-player 10
 # shows that channel's schedule, Left the groups; Menu opens the bottom menu bar.
 key KEYCODE_INFO
 shot 33-banner 0
+# The logo strip on the banner after a zap.
+key KEYCODE_CHANNEL_UP
+shot 33a-banner-logo-strip 1
+key KEYCODE_CHANNEL_DOWN
+sleep 2
 key KEYCODE_DPAD_CENTER
 shot 34-channel-list 1
 key KEYCODE_DPAD_RIGHT
@@ -264,7 +269,7 @@ open guide
 key KEYCODE_BACK
 shot 86-back-menu-normal 2
 key KEYCODE_DPAD_LEFT
-shot 86b-back-menu-rail 2
+shot 86b-back-menu-rail-wide 2
 key KEYCODE_BACK
 key KEYCODE_BACK
 shot 87-exit-prompt 2

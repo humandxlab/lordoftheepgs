@@ -996,7 +996,15 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
     val filters = app.guideFilters
     val current = filters.indexOf(app.filter).coerceAtLeast(0)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 4).coerceAtLeast(0))
-    LaunchedEffect(Unit) { repeat(12) { if (runCatching { groupFocus.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } } }
+    // A request can "succeed" before the list is laid out and leave focus on the guide behind the panel, so
+    // keep asking until the panel really holds focus (then Left reaches the rail and widens it).
+    LaunchedEffect(Unit) {
+        repeat(40) {
+            if (entered) return@LaunchedEffect
+            runCatching { groupFocus.requestFocus() }
+            androidx.compose.runtime.withFrameNanos { }
+        }
+    }
     fun pick(action: () -> Unit) { app.sideMenu = false; action() }
     Box(Modifier.fillMaxSize().background(LotSurface.Scrim.copy(alpha = 0.35f))) {
         Row(

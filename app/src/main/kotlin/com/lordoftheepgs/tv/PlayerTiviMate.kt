@@ -296,12 +296,37 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
             Text(DateTimeFormatter.ofPattern("EEE, MMM d").format(now.atZone(zone).toLocalDate()) + ", " + TimeLabels.clock(now, zone),
                 style = LotType.BodyStrong, color = LotSurface.TextPrimary, maxLines = 1)
         }
-        if (cur != null) Column(
+        // TiviMate's logo strip: the channels either side of this one, so a zap shows where you are in the list.
+        val lineup = app.visibleChannels
+        val at = lineup.indexOfFirst { it.id == channel.id }
+        val strip = if (at < 0) emptyList() else (-3..3).mapNotNull { d -> lineup.getOrNull(at + d)?.let { d to it } }
+        Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
                 .padding(horizontal = 48.dp, vertical = 27.dp),
             verticalArrangement = Arrangement.spacedBy(LotSpace.s),
         ) {
+            if (strip.size > 1) Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(LotSpace.l, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                strip.forEach { (d, c) ->
+                    val here = d == 0
+                    Column(
+                        Modifier.width(96.dp)
+                            .background(if (here) Purple.Focused.copy(alpha = 0.55f) else Color.Transparent, LotShape.Card)
+                            .padding(vertical = LotSpace.xs),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        ChannelLogo(c.logoUrl, c.name, if (here) 48.dp else 36.dp, seed = c.id.value)
+                        Text(c.displayNumber ?: c.name, style = LotType.Caption,
+                            color = if (here) LotSurface.TextPrimary else LotSurface.TextSecondary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (cur != null) {
             Bar(progress(cur, now), Modifier.fillMaxWidth(), color = Purple.Accent)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(TimeLabels.clock(cur.start, zone), style = LotType.Label, color = LotSurface.TextPrimary)
@@ -309,6 +334,7 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
                 Text("LIVE", Modifier.background(Purple.Live, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp), style = LotType.Caption, color = Color.White)
                 Spacer(Modifier.width(LotSpace.m))
                 Text(TimeLabels.clock(cur.end, zone), style = LotType.Label, color = LotSurface.TextPrimary)
+            }
             }
         }
     }
@@ -320,9 +346,11 @@ data class BarItem(val glyph: String, val label: String, val onClick: () -> Unit
 @Composable
 fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; withFrameNanos { } } }
+    var barFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { repeat(40) { if (barFocused) return@LaunchedEffect; runCatching { first.requestFocus() }; withFrameNanos { } } }
     LazyRow(
         modifier.fillMaxWidth()
+            .onFocusChanged { barFocused = it.hasFocus }
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
             .padding(vertical = LotSpace.l)
             .onPreviewKeyEvent { e ->

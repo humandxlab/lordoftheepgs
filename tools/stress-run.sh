@@ -59,10 +59,14 @@ note "peak memory (PSS, KB): $peak"
 # Use the guide like a viewer: page down and across, then open the Back panel; it must stay responsive.
 adb shell am start -n $PKG/.MainActivity --es open_screen guide > /dev/null; sleep 5
 shot 03-guide
-t=$(date +%s)
-for k in $(seq 1 30); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
-for k in $(seq 1 10); do adb shell input keyevent KEYCODE_DPAD_RIGHT; done
-note "60 key presses took $(( $(date +%s) - t )) s"
+# Each "adb shell input" call starts a process on the device (~0.4 s on the emulator), so timing a loop of them
+# measures the driver, not the app. Send the presses in one call and read the app's own frame timings instead.
+adb shell dumpsys gfxinfo $PKG reset > /dev/null
+t=$(date +%s%N)
+adb shell input keyevent $(printf 'KEYCODE_DPAD_DOWN %.0s' $(seq 1 30)) $(printf 'KEYCODE_DPAD_RIGHT %.0s' $(seq 1 10))
+sleep 2
+note "40 key presses sent in one call, settled after: $(( ($(date +%s%N) - t) / 1000000 )) ms (includes a 2 s wait)"
+adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" | sed 's/^ */frames: /' | while read -r l; do note "$l"; done
 shot 04-guide-moved
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 05-back-panel
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK
