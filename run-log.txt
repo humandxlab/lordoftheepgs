@@ -1,0 +1,41 @@
+gate self-test: ok
+== J05 M3U URL with XMLTV
+    -- M3U with a gzipped XMLTV
+    Add playlist form open
+    chose ^M3U URL$
+    -- messy M3U (BOM, CRLF, broken lines, accents)
+    Add playlist form open
+    chose ^M3U URL$
+    typed ^Name$: QA M3U
+    typed ^Playlist URL$|^M3U URL$|^URL$: http://10.0.2.2:8080/m3u/messy.m3u
+    pressed Add playlist
+    ok: messy M3U (BOM, CRLF, broken lines, accents): imported without crashing (none)
+    ok: the usable rows imported
+    -- URL that returns a web page, not a playlist
+    Add playlist form open
+    chose ^M3U URL$
+    typed ^Name$: QA M3U
+    typed ^Playlist URL$|^M3U URL$|^URL$: http://10.0.2.2:8080/m3u/html.m3u
+    pressed Add playlist
+    message: Some details look wrong. Check the address.
+    ok: URL that returns a web page, not a playlist: a clear message (Some details look wrong. Check the address.)
+    ok: URL that returns a web page, not a playlist: the app stays open on the form
+    last keys: down up down ok right ok down ok back down ok back down ok ok right ok down ok back down ok back down ok; focus ended on 'Add playlist' (96, 768, 536, 864)
+    usability: left a text box with Up to reach '^EPG|XMLTV' in the other column
+   NOT TESTED M3U with a gzipped XMLTV: could not move focus to '^EPG|XMLTV'
+== J06 Stalker portal
+    -- registered MAC
+    Add playlist form open
+    chose ^Stalker portal$
+    -- unregistered MAC
+    Add playlist form open
+    chose ^Stalker portal$
+    last keys: ok right right ok down enter back up down up down up down up down up down up down up down up down up down; focus ended on 'Optional, such as Living room' (128, 389, 904, 485)
+    usability: left a text box with Up to reach 'MAC' in the other column
+   NOT TESTED registered MAC: could not move focus to 'MAC'; unregistered MAC: could not move focus to 'MAC'
+== J19 Free demo lineup plays real channels
+    on screen: All channels | Favorites | Recents | 5:58 PM | Focus on Africa | 5:30 PM – 6:00 PM | 2 min | 1 BBC News · News | A presentation of the biggest stories from all over Africa and around the world, led by the BBC team. | 5:00 PM | 5:30 PM | 6:30 PM | Now | 1 | BN | BBC News | Verified Live | Verified Li
+    ok: the demo shows a real free lineup, not made-up placeholder channels
+    ok: the guide opens on a live programme (focus is on: Focus on Africa, BBC News, 5:30 PM to 6:00 PM, live Focus on)
+    picture change over 3 s: 135.91
+    ok: a demo channel actually plays video in the guide preview
