@@ -564,6 +564,16 @@ class Gate:
         self.check(moved and not re.search(r"Live", txt),
                    f"Left from the live airing reaches the previous airing (live cell at x={live[0]} '{live[1][:40]}'; "
                    f"after Left focus at x={f.l if f else '-'} '{txt[:40]}')")
+        # Catch-up needs more than the half hour that happens to be on screen: how far back the first
+        # Left reaches depends on the clock, so the journey asks for two airings back (an hour or more
+        # on the mock's 30-minute schedule). That makes the result the same whatever time the run starts.
+        prev = (f.l, txt)
+        tv.press("left", wait=1.5)
+        self.shot("two-back")
+        f = tv.focused()
+        txt = f.all_text() if f else ""
+        self.check(f is not None and f.l >= 520 and txt != prev[1],
+                   f"Left again reaches an airing two back, an hour or more ago (after the second Left focus is on: {txt[:60]})")
         tv.press("ok", wait=3)
         self.shot("after-ok")
         if tv.has(r"Catch-up|Start over|Play from start|Watch from start|Replay"):
