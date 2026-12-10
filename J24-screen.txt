@@ -1,0 +1,165 @@
+<FrameLayout 'All channels Favorites Recents 6:11 PM C' [0,0][1920,1080]>
+<LinearLayout 'All channels Favorites Recents 6:11 PM C' [0,0][1920,1080]>
+<FrameLayout 'All channels Favorites Recents 6:11 PM C' [0,0][1920,1080]>
+<ComposeView 'All channels Favorites Recents 6:11 PM C' [0,0][1920,1080]>
+<View 'All channels Favorites Recents 6:11 PM C' [0,0][1920,1080]>
+<ViewFactoryHolder '' [96,54][736,414]>
+<FrameLayout '' [96,54][736,414]>
+<FrameLayout '' [96,54][736,414]>
+<FrameLayout '' [96,54][736,414]>
+<FrameLayout '' [96,54][736,414]>
+<View '' [96,54][736,414]>
+<FrameLayout '' [96,54][736,414]>
+<View '' [96,54][736,414]>
+<View 'All channels' [800,59][1061,155]>
+<TextView 'All channels' [832,86][1029,128]>
+<View 'Favorites' [1077,59][1291,155]>
+<TextView 'Favorites' [1109,86][1259,128]>
+<View 'Recents' [1307,59][1501,155]>
+<TextView 'Recents' [1339,86][1469,128]>
+<TextView '6:11 PM' [1673,84][1824,131]>
+<TextView 'City Desk' [784,168][1035,239]>
+<TextView '6:00 PM – 7:00 PM' [784,247][1132,294]>
+<TextView '49 min' [1308,247][1431,294]>
+<TextView '1 CA | Harbour News HD · CA | News' [1583,250][1824,292]>
+<TextView 'City Desk: a QA listing on harbour.news.' [784,310][1546,357]>
+<View '5:30 PM 6:30 PM 7:00 PM Now' [656,422][1824,468]>
+<TextView '5:30 PM' [782,429][916,468]>
+<TextView '6:30 PM' [1262,429][1396,468]>
+<TextView '7:00 PM' [1502,429][1636,468]>
+<TextView 'Now' [1094,429][1168,468]>
+<View '1 CA | Harbour News HD, channel options ' [96,478][1824,1010]>
+<View '1 CA | Harbour News HD, channel options ' [96,468][608,544]>
+<View '1 CA | Harbour News HD, channel options' [96,482][640,550]>
+<TextView '1' [112,495][132,537]>
+<View '' [154,490][238,542]>
+<TextView 'CA | Harbour News HD' [260,493][608,540]>
+<HorizontalScrollView 'Night Desk, CA | Harbour News HD, 4:30 P' [656,478][1824,544]>
+<View 'Night Desk, CA | Harbour News HD, 4:30 P' [608,468][774,544]>
+<View 'Night Desk, CA | Harbour News HD, 4:30 P' [656,482][774,550]>
+<TextView 'Night Desk' [680,493][700,540]>
+<TextView '↺' [700,489][750,544]>
+<View 'Morning Report, CA | Harbour News HD, 5:' [774,468][1006,544]>
+<View 'Morning Report, CA | Harbour News HD, 5:' [774,482][1006,550]>
+<TextView 'Morning Report' [798,493][932,540]>
+<TextView '↺' [932,489][982,544]>
+<View 'Late Edition, CA | Harbour News HD, 7:00' [1478,468][1710,544]>
+<View 'Late Edition, CA | Harbour News HD, 7:00' [1478,482][1710,550]>
+<TextView 'Late Edition' [1502,493][1686,540]>
+<View 'The Panel, CA | Harbour News HD, 7:30 PM' [1710,468][1872,544]>
+<View 'The Panel, CA | Harbour News HD, 7:30 PM' [1710,482][1824,550]>
+<TextView 'The Panel' [1734,493][1824,540]>
+<View 'City Desk, CA | Harbour News HD, 6:00 PM' [1006,468][1478,544] F>
+<View 'City Desk, CA | Harbour News HD, 6:00 PM' [1006,482][1478,550]>
+<TextView 'City Desk' [1024,492][1196,541]>
+<View '2 CA | Northline Sports East, channel op' [96,544][608,620]>
+<View '2 CA | Northline Sports East, channel op' [96,558][640,626]>
+<TextView '2' [112,571][132,613]>
+<View '' [154,566][238,618]>
+<TextView 'CA | Northline Sports East' [260,569][608,616]>
+<HorizontalScrollView 'City Desk, CA | Northline Sports East, 5' [656,554][1824,620]>
+<View 'City Desk, CA | Northline Sports East, 5' [608,544][1006,620]>
+<View 'City Desk, CA | Northline Sports East, 5' [656,558][1006,626]>
+<TextView 'City Desk' [672,569][839,616]>
+<TextView '↺' [839,565][889,620]>
+<View 'Late Edition, CA | Northline Sports East' [1006,544][1238,620]>
+<View 'Late Edition, CA | Northline Sports East' [1006,558][1238,626]>
+<TextView 'Late Edition' [1030,569][1214,616]>
+<View 'The Panel, CA | Northline Sports East, 6' [1238,544][1710,620]>
+<View 'The Panel, CA | Northline Sports East, 6' [1238,558][1710,626]>
+<TextView 'The Panel' [1262,569][1440,616]>
+<View 'Weather Watch, CA | Northline Sports Eas' [1710,544][1872,620]>
+<View 'Weather Watch, CA | Northline Sports Eas' [1710,558][1824,626]>
+<TextView 'Weather Watch' [1734,569][1824,616]>
+<View '3 CA | Northline Sports West, channel op' [96,620][608,696]>
+<View '3 CA | Northline Sports West, channel op' [96,634][640,702]>
+<TextView '3' [112,647][132,689]>
+<TextView 'NSW' [156,647][236,689]>
+<View '' [154,642][238,694]>
+<TextView 'CA | Northline Sports West' [260,645][608,692]>
+<HorizontalScrollView 'City Desk, CA | Northline Sports West, 4' [656,630][1824,696]>
+<View 'City Desk, CA | Northline Sports West, 4' [608,620][774,696]>
+<View 'City Desk, CA | Northline Sports West, 4' [656,634][774,702]>
+<TextView 'City Desk' [680,645][750,692]>
+<View 'Late Edition, CA | Northline Sports West' [774,620][1006,696]>
+<View 'Late Edition, CA | Northline Sports West' [774,634][1006,702]>
+<TextView 'Late Edition' [798,645][982,692]>
+<View 'The Panel, CA | Northline Sports West, 6' [1006,620][1478,696]>
+<View 'The Panel, CA | Northline Sports West, 6' [1006,634][1478,702]>
+<TextView 'The Panel' [1030,645][1208,692]>
+<View 'Weather Watch, CA | Northline Sports Wes' [1478,620][1710,696]>
+<View 'Weather Watch, CA | Northline Sports Wes' [1478,634][1710,702]>
+<TextView 'Weather Watch' [1502,645][1686,692]>
+<View 'Headlines, CA | Northline Sports West, 7' [1710,620][1872,696]>
+<View 'Headlines, CA | Northline Sports West, 7' [1710,634][1824,702]>
+<TextView 'Headlines' [1734,645][1824,692]>
+<View '4 US | City Culture, channel options 4 U' [96,696][608,772]>
+<View '4 US | City Culture, channel options' [96,710][640,778]>
+<TextView '4' [112,723][132,765]>
+<View '' [154,718][238,770]>
+<TextView 'US | City Culture' [260,721][546,768]>
+<HorizontalScrollView 'US | City Culture, 4:30 PM to 12:00 AM, ' [656,706][1824,772]>
+<View 'US | City Culture, 4:30 PM to 12:00 AM, ' [608,696][1872,772]>
+<View 'US | City Culture, 4:30 PM to 12:00 AM, ' [656,710][1824,778]>
+<TextView 'Listings unavailable' [680,721][1036,768]>
+<View '5 UK | Test Card, channel options 5 UK |' [96,772][608,848]>
+<View '5 UK | Test Card, channel options' [96,786][640,854]>
+<TextView '5' [112,799][132,841]>
+<View '' [154,794][238,846]>
+<TextView 'UK | Test Card' [260,797][513,844]>
+<HorizontalScrollView 'The Panel, UK | Test Card, 4:30 PM to 5:' [656,782][1824,848]>
+<View 'The Panel, UK | Test Card, 4:30 PM to 5:' [608,772][774,848]>
+<View 'The Panel, UK | Test Card, 4:30 PM to 5:' [656,786][774,854]>
+<TextView 'The Panel' [680,797][750,844]>
+<View 'Weather Watch, UK | Test Card, 5:30 PM t' [774,772][1006,848]>
+<View 'Weather Watch, UK | Test Card, 5:30 PM t' [774,786][1006,854]>
+<TextView 'Weather Watch' [798,797][982,844]>
+<View 'Headlines, UK | Test Card, 6:00 PM to 7:' [1006,772][1478,848]>
+<View 'Headlines, UK | Test Card, 6:00 PM to 7:' [1006,786][1478,854]>
+<TextView 'Headlines' [1030,797][1208,844]>
+<View 'Feature Hour, UK | Test Card, 7:00 PM to' [1478,772][1710,848]>
+<View 'Feature Hour, UK | Test Card, 7:00 PM to' [1478,786][1710,854]>
+<TextView 'Feature Hour' [1502,797][1686,844]>
+<View 'Night Desk, UK | Test Card, 7:30 PM to 8' [1710,772][1872,848]>
+<View 'Night Desk, UK | Test Card, 7:30 PM to 8' [1710,786][1824,854]>
+<TextView 'Night Desk' [1734,797][1824,844]>
+<View '6 CA | Kids Club, channel options 6 CA |' [96,848][608,924]>
+<View '6 CA | Kids Club, channel options' [96,862][640,930]>
+<TextView '6' [112,875][132,917]>
+<View '' [154,870][238,922]>
+<TextView 'CA | Kids Club' [260,873][513,920]>
+<HorizontalScrollView 'Headlines, CA | Kids Club, 5:00 PM to 6:' [656,858][1824,924]>
+<View 'Headlines, CA | Kids Club, 5:00 PM to 6:' [608,848][1006,924]>
+<View 'Headlines, CA | Kids Club, 5:00 PM to 6:' [656,862][1006,930]>
+<TextView 'Headlines' [672,873][850,920]>
+<TextView '↺' [850,869][900,924]>
+<View 'Feature Hour, CA | Kids Club, 6:00 PM to' [1006,848][1238,924]>
+<View 'Feature Hour, CA | Kids Club, 6:00 PM to' [1006,862][1238,930]>
+<TextView 'Feature Hour' [1030,873][1214,920]>
+<View 'Night Desk, CA | Kids Club, 6:30 PM to 7' [1238,848][1710,924]>
+<View 'Night Desk, CA | Kids Club, 6:30 PM to 7' [1238,862][1710,930]>
+<TextView 'Night Desk' [1262,873][1457,920]>
+<View 'Morning Report, CA | Kids Club, 7:30 PM ' [1710,848][1872,924]>
+<View 'Morning Report, CA | Kids Club, 7:30 PM ' [1710,862][1824,930]>
+<TextView 'Morning Report' [1734,873][1824,920]>
+<View '7 CA | Lakeside Weather, channel options' [96,924][608,1020]>
+<View '7 CA | Lakeside Weather, channel options' [96,938][640,1006]>
+<TextView '7' [112,951][132,993]>
+<View '' [154,946][238,998]>
+<TextView 'CA | Lakeside Weather' [260,949][608,996]>
+<HorizontalScrollView 'Headlines, CA | Lakeside Weather, 4:30 P' [656,934][1824,1010]>
+<View 'Headlines, CA | Lakeside Weather, 4:30 P' [608,924][774,1020]>
+<View 'Headlines, CA | Lakeside Weather, 4:30 P' [656,938][774,1006]>
+<TextView 'Headlines' [680,949][750,996]>
+<View 'Feature Hour, CA | Lakeside Weather, 5:3' [774,924][1006,1020]>
+<View 'Feature Hour, CA | Lakeside Weather, 5:3' [774,938][1006,1006]>
+<TextView 'Feature Hour' [798,949][982,996]>
+<View 'Night Desk, CA | Lakeside Weather, 6:00 ' [1006,924][1478,1020]>
+<View 'Night Desk, CA | Lakeside Weather, 6:00 ' [1006,938][1478,1006]>
+<TextView 'Night Desk' [1030,949][1225,996]>
+<View 'Morning Report, CA | Lakeside Weather, 7' [1478,924][1710,1020]>
+<View 'Morning Report, CA | Lakeside Weather, 7' [1478,938][1710,1006]>
+<TextView 'Morning Report' [1502,949][1686,996]>
+<View 'City Desk, CA | Lakeside Weather, 7:30 P' [1710,924][1872,1020]>
+<View 'City Desk, CA | Lakeside Weather, 7:30 P' [1710,938][1824,1006]>
+<TextView 'City Desk' [1734,949][1824,996]>
