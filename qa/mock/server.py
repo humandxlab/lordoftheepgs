@@ -311,7 +311,7 @@ class Handler(BaseHTTPRequestHandler):
             status = "Expired" if user == "qa_expired" else "Active"
             return self.json({
                 "user_info": {"username": user, "password": q.get("password"), "message": "Welcome",
-                              "auth": 1, "status": status, "exp_date": "1830297600", "is_trial": "0",
+                              "auth": 1, "status": status, "exp_date": "1700000000" if status == "Expired" else "1830297600", "is_trial": "0",
                               "active_cons": "0", "created_at": "1700000000", "max_connections": "1",
                               "allowed_output_formats": ["m3u8", "ts"]},
                 "server_info": {"url": host, "port": "80", "https_port": "443",
