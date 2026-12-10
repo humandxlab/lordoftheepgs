@@ -1,0 +1,200 @@
+> Task :core:data:generateDebugUnitTestLintModel
+> Task :core:data:lintAnalyzeDebugAndroidTest
+> Task :core:data:lintAnalyzeDebugUnitTest
+> Task :core:designsystem:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core:designsystem:generateDebugAndroidTestResValues FROM-CACHE
+> Task :core:designsystem:generateDebugAndroidTestLintModel
+> Task :core:designsystem:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:designsystem:generateDebugUnitTestLintModel
+> Task :core:designsystem:lintAnalyzeDebugAndroidTest
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :feature:channels:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:channels:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:channels:generateDebugAndroidTestLintModel
+> Task :feature:channels:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:channels:generateDebugUnitTestLintModel
+> Task :core:designsystem:lintAnalyzeDebugUnitTest
+> Task :feature:channels:lintAnalyzeDebugAndroidTest
+> Task :feature:dvr:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:dvr:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:dvr:generateDebugAndroidTestLintModel
+> Task :feature:dvr:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:dvr:generateDebugUnitTestLintModel
+> Task :feature:channels:lintAnalyzeDebugUnitTest
+> Task :feature:dvr:lintAnalyzeDebugAndroidTest
+> Task :feature:guide:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:guide:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:guide:generateDebugAndroidTestLintModel
+> Task :feature:guide:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:guide:generateDebugUnitTestLintModel
+> Task :feature:dvr:lintAnalyzeDebugUnitTest
+> Task :feature:guide:lintAnalyzeDebugAndroidTest
+> Task :feature:onboarding:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:onboarding:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:onboarding:generateDebugAndroidTestLintModel
+> Task :feature:onboarding:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:onboarding:generateDebugUnitTestLintModel
+> Task :feature:onboarding:lintAnalyzeDebugAndroidTest
+> Task :feature:guide:lintAnalyzeDebugUnitTest
+> Task :feature:player:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:player:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:player:generateDebugAndroidTestLintModel
+> Task :feature:player:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:player:generateDebugUnitTestLintModel
+> Task :feature:onboarding:lintAnalyzeDebugUnitTest
+> Task :feature:player:lintAnalyzeDebugAndroidTest
+> Task :feature:settings:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:settings:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:settings:generateDebugAndroidTestLintModel
+> Task :feature:settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:settings:generateDebugUnitTestLintModel
+> Task :feature:player:lintAnalyzeDebugUnitTest
+> Task :feature:settings:lintAnalyzeDebugAndroidTest
+> Task :feature:vod:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:vod:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:vod:generateDebugAndroidTestLintModel
+> Task :feature:vod:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:settings:lintAnalyzeDebugUnitTest
+> Task :feature:vod:generateDebugUnitTestLintModel
+> Task :feature:vod:lintAnalyzeDebugAndroidTest
+> Task :feature:wizard:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature:vod:lintAnalyzeDebugUnitTest
+> Task :feature:wizard:generateDebugAndroidTestResValues FROM-CACHE
+> Task :feature:wizard:generateDebugAndroidTestLintModel
+> Task :feature:wizard:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:wizard:generateDebugUnitTestLintModel
+> Task :feature:wizard:lintAnalyzeDebugAndroidTest
+> Task :feature:wizard:lintAnalyzeDebugUnitTest
+> Task :core:data:generateDebugLintReportModel
+> Task :core:designsystem:generateDebugLintReportModel
+> Task :feature:channels:generateDebugLintReportModel
+> Task :feature:dvr:generateDebugLintReportModel
+> Task :feature:guide:generateDebugLintReportModel
+> Task :feature:onboarding:generateDebugLintReportModel
+> Task :feature:player:generateDebugLintReportModel
+> Task :feature:settings:generateDebugLintReportModel
+> Task :feature:vod:generateDebugLintReportModel
+> Task :feature:wizard:generateDebugLintReportModel
+> Task :app:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:testDebugUnitTest NO-SOURCE
+> Task :core:data:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:data:generateDebugUnitTestStubRFile
+> Task :core:designsystem:generateDebugUnitTestStubRFile
+> Task :core:data:kspDebugUnitTestKotlin NO-SOURCE
+> Task :core:data:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core:data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:data:processDebugUnitTestJavaRes NO-SOURCE
+> Task :core:data:testDebugUnitTest NO-SOURCE
+> Task :core:designsystem:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:channels:generateDebugUnitTestStubRFile
+> Task :feature:channels:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:channels:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:channels:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:channels:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:channels:testDebugUnitTest NO-SOURCE
+> Task :feature:dvr:generateDebugUnitTestStubRFile
+> Task :feature:dvr:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:dvr:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:dvr:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:dvr:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:dvr:testDebugUnitTest NO-SOURCE
+> Task :feature:guide:generateDebugUnitTestStubRFile
+> Task :core:designsystem:compileDebugUnitTestKotlin
+> Task :core:designsystem:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:designsystem:processDebugUnitTestJavaRes
+> Task :core:designsystem:lintAnalyzeDebug
+> Task :feature:guide:compileDebugUnitTestKotlin
+> Task :app:minifyReleaseWithR8
+> Task :core:designsystem:testDebugUnitTest
+> Task :feature:onboarding:lintAnalyzeDebug
+> Task :core:data:lintAnalyzeDebug
+> Task :feature:guide:lintAnalyzeDebug
+> Task :feature:player:lintAnalyzeDebug
+> Task :feature:settings:lintAnalyzeDebug
+> Task :feature:wizard:lintAnalyzeDebug
+> Task :feature:vod:lintAnalyzeDebug
+> Task :core:data:lintReportDebug
+> Task :core:data:lintDebug
+> Task :core:designsystem:lintReportDebug
+> Task :core:designsystem:lintDebug
+> Task :feature:guide:lintReportDebug
+> Task :feature:guide:lintDebug
+> Task :feature:onboarding:lintReportDebug
+> Task :feature:onboarding:lintDebug
+
+> Task :feature:player:lintReportDebug
+Wrote HTML report to file:///home/runner/work/lordoftheepgs/lordoftheepgs/feature/player/build/reports/lint-results-debug.html
+
+> Task :feature:player:lintDebug
+> Task :feature:settings:lintReportDebug
+> Task :feature:settings:lintDebug
+> Task :feature:vod:lintReportDebug
+> Task :feature:vod:lintDebug
+> Task :feature:wizard:lintReportDebug
+> Task :feature:wizard:lintDebug
+> Task :feature:guide:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:guide:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:guide:processDebugUnitTestJavaRes
+> Task :feature:guide:testDebugUnitTest
+> Task :feature:onboarding:generateDebugUnitTestStubRFile
+> Task :feature:onboarding:compileDebugUnitTestKotlin
+> Task :feature:onboarding:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:onboarding:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:onboarding:processDebugUnitTestJavaRes
+> Task :feature:onboarding:testDebugUnitTest
+> Task :feature:player:generateDebugUnitTestStubRFile
+> Task :feature:player:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:player:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:player:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:player:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:player:testDebugUnitTest NO-SOURCE
+> Task :feature:settings:generateDebugUnitTestStubRFile
+> Task :feature:settings:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:settings:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:settings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:settings:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:settings:testDebugUnitTest NO-SOURCE
+> Task :feature:vod:generateDebugUnitTestStubRFile
+> Task :feature:vod:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:vod:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:vod:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:vod:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:vod:testDebugUnitTest NO-SOURCE
+> Task :feature:wizard:generateDebugUnitTestStubRFile
+> Task :feature:wizard:compileDebugUnitTestKotlin NO-SOURCE
+> Task :feature:wizard:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :feature:wizard:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:wizard:processDebugUnitTestJavaRes NO-SOURCE
+> Task :feature:wizard:testDebugUnitTest NO-SOURCE
+> Task :feature:channels:lintAnalyzeDebug
+> Task :feature:channels:lintReportDebug
+> Task :feature:channels:lintDebug
+> Task :feature:dvr:lintAnalyzeDebug
+
+> Task :feature:dvr:lintReportDebug
+Wrote HTML report to file:///home/runner/work/lordoftheepgs/lordoftheepgs/feature/dvr/build/reports/lint-results-debug.html
+
+> Task :feature:dvr:lintDebug
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/lordoftheepgs/lordoftheepgs/app/build/reports/lint-results-debug.html
+
+> Task :app:lintDebug
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796938970937.json
+
+BUILD SUCCESSFUL in 4m 41s
+921 actionable tasks: 651 executed, 270 from cache
