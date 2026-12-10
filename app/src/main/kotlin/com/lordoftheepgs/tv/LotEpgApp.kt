@@ -154,7 +154,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 if (e.key == Key.Back) {
                     // Back acts on release everywhere, so the release can't land on the screen the press
                     // just opened. The player menu handles its own Back (it has a sub-page).
-                    if (app.screen == Screen.Player && app.menuOpen) return@onPreviewKeyEvent false
+                    if (app.screen == Screen.Player && (app.menuOpen || app.miniGuide)) return@onPreviewKeyEvent false
                     if (e.type == KeyEventType.KeyUp && !handleKey(app, actions, e.key, SystemClock.uptimeMillis())) actions.exit()
                     return@onPreviewKeyEvent true
                 }
@@ -430,24 +430,28 @@ internal fun openMultiview(app: AppState) {
     if (mv.entries.size < 2) app.pickTile = mv.entries.size
 }
 
-private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.miniGuide) when (key) {
-    // The mini guide is a sheet on the right, so Left pushes deeper into it and Back closes it.
-    Key.Back -> { app.miniGuide = false; true }
+private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.miniGuide) {
+    // The channel list handles its own keys, Back included (it steps back from the schedule and groups first).
+    false
+} else if (app.menuOpen) when (key) {
+    // The menu bar moves with Left and Right; Back or Menu closes it.
+    Key.Back, Key.Menu -> { app.menuOpen = false; app.trackPicker = false; true }
     else -> false
 } else when (key) {
     Key.DirectionRight, Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
     Key.DirectionUp -> { if (!app.catchupPlaying) app.channelUp(t); !app.catchupPlaying }
     Key.DirectionDown -> { if (!app.catchupPlaying) app.channelDown(t); !app.catchupPlaying }
+    // TiviMate: OK opens the channel list; Info shows the banner.
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-        if (app.numberEntry.digits.isNotEmpty()) app.commitNumber(t) else if (!app.catchupPlaying) app.showBanner(t)
-        !app.catchupPlaying || app.numberEntry.digits.isNotEmpty()
+        if (app.numberEntry.digits.isNotEmpty()) app.commitNumber(t) else if (!app.catchupPlaying && !app.menuOpen) app.miniGuide = true
+        (!app.catchupPlaying && !app.menuOpen) || app.numberEntry.digits.isNotEmpty()
     }
     Key.MediaPlayPause, Key.MediaPause, Key.MediaPlay -> { if (app.catchupPlaying) false else { app.togglePauseLive(); true } }
-    Key.Menu -> { app.menuOpen = !app.menuOpen; true }
+    Key.Menu -> { app.trackPicker = false; app.menuOpen = !app.menuOpen; true }
     Key.Captions -> { app.toggleCaptions(); true }
     Key.MediaStop -> { app.menuOpen = false; app.leavePlayer(); app.back(); true }
     Key.Back -> {
-        if (app.menuOpen) app.menuOpen = false else { app.leavePlayer(); app.back() }
+        if (app.menuOpen) { app.menuOpen = false; app.trackPicker = false } else { app.leavePlayer(); app.back() }
         true
     }
     Key.Info -> { app.showBanner(t); true }

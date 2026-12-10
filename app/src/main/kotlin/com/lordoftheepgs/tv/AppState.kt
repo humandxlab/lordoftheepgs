@@ -155,6 +155,9 @@ class AppState(
     fun retry() { val id = (tune as? TuneState.Failed)?.channelId ?: return; tune = TuneState.Idle; channel(id)?.let { tune(it, android.os.SystemClock.uptimeMillis()) } }
     fun stats() = engine?.stats()
 
+    /** The audio and subtitle picker opened from the player's menu bar. */
+    var trackPicker by mutableStateOf(false)
+
     /** Channel whose menu (watch, record, favourite, schedule) is open over the guide. */
     var channelMenu: ChannelId? by mutableStateOf(null)
 

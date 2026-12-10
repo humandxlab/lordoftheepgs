@@ -73,47 +73,24 @@ fun PlayerLayer(app: AppState, actions: ActivityActions, chrome: Boolean = true)
             )
         } else {
             val channel = app.channel(app.playing)
-            if (channel != null && t < app.bannerUntil) {
-                val row = Browse.nowNext(channel, app.schedules[channel.id].orEmpty(), app.clock)
-                ChannelBanner(
-                    BannerInfo(
-                        number = channel.displayNumber,
-                        name = channel.name,
-                        nowTitle = row.now?.title,
-                        nowTimes = row.now?.let { "${TimeLabels.clock(it.start, app.displayZone)} – ${TimeLabels.clock(it.end, app.displayZone)}" },
-                        progress = row.progress,
-                        nextTitle = row.next?.title,
-                        nextTime = row.next?.let { TimeLabels.clock(it.start, app.displayZone) },
-                        catchup = channel.catchup != null,
-                    ),
-                    Modifier.align(Alignment.BottomCenter),
-                    describedAudio = app.describedAudio,
-                    streamInfo = app.stats()?.let { st -> listOfNotNull(st.videoFormat, st.audio).joinToString(" · ").ifEmpty { null } },
-                )
-            }
+            if (channel != null && t < app.bannerUntil && !app.miniGuide && !app.menuOpen) PlayerTopBanner(app, channel)
         }
         com.lordoftheepgs.feature.player.CaptionsToast(app.captionsEvent, Modifier.align(Alignment.TopCenter).padding(top = 48.dp))
         if (app.settings.showStatsOverlay) app.stats()?.let { st ->
             app.now
             com.lordoftheepgs.feature.player.StatsOverlay(st, Modifier.align(Alignment.TopEnd).padding(48.dp, 27.dp))
         }
-        if (app.miniGuide) {
-            com.lordoftheepgs.feature.player.MiniGuide(
-                rows = app.visibleChannels.map { Browse.nowNext(it, app.schedules[it.id].orEmpty(), app.clock) },
-                zone = app.displayZone,
-                playing = app.playing,
-                onSelect = { row -> app.miniGuide = false; app.guarded(row.channel) { app.tune(row.channel, SystemClock.uptimeMillis()) } },
-                onDismiss = { app.miniGuide = false },
-                modifier = Modifier.align(Alignment.CenterEnd).padding(LotSpace.Safe),
-            )
+        if (app.miniGuide) ChannelListOverlay(app, Modifier.align(Alignment.CenterStart))
+        if (app.menuOpen) {
+            if (app.trackPicker) PlayerMenu(app, actions, Modifier.align(Alignment.CenterEnd).padding(48.dp, 27.dp))
+            else PlayerMenuBar(playerBarItems(app, actions), onClose = { app.menuOpen = false }, modifier = Modifier.align(Alignment.BottomCenter))
         }
-        if (app.menuOpen) PlayerMenu(app, actions, Modifier.align(Alignment.CenterEnd).padding(48.dp, 27.dp))
     }
 }
 
 @Composable
 private fun PlayerMenu(app: AppState, actions: ActivityActions, modifier: Modifier) {
-    var tracks by remember { mutableStateOf(false) }
+    var tracks by remember { mutableStateOf(true) }
     val first = remember { FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(tracks) { runCatching { first.requestFocus() } }
     GlassPanel(
@@ -122,7 +99,7 @@ private fun PlayerMenu(app: AppState, actions: ActivityActions, modifier: Modifi
             .fillMaxHeight()
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.Back || e.key == Key.Escape) {
-                    if (e.type == KeyEventType.KeyUp) { if (tracks) tracks = false else app.menuOpen = false }
+                    if (e.type == KeyEventType.KeyUp) app.trackPicker = false
                     true
                 } else false
             },
@@ -130,7 +107,7 @@ private fun PlayerMenu(app: AppState, actions: ActivityActions, modifier: Modifi
     ) {
         if (tracks) {
             Text("Audio and subtitles", style = LotType.Headline, color = LotSurface.TextPrimary, modifier = Modifier.padding(horizontal = LotSpace.s))
-            LotRow(onClick = { tracks = false }, modifier = Modifier.focusRequester(first)) { Text("Back", style = LotType.BodyStrong) }
+            LotRow(onClick = { app.trackPicker = false }, modifier = Modifier.focusRequester(first)) { Text("Back", style = LotType.BodyStrong) }
             app.exoPlayer?.let { TrackPicker(it) }
             return@GlassPanel
         }
@@ -181,7 +158,10 @@ fun MultiviewLayer(app: AppState) {
             GlassPanel(Modifier.align(Alignment.CenterEnd).padding(LotSpace.Safe).width(520.dp).fillMaxHeight(), padding = LotSpace.l) {
                 Text("Pick a channel", style = LotType.Headline, color = LotSurface.TextPrimary)
                 NowNextList(
-                    rows = app.visibleChannels.map { Browse.nowNext(it, app.schedules[it.id].orEmpty(), app.clock) },
+                    rows = run {
+                        val vis = app.visibleChannels; val sch = app.schedules; val at = app.clock
+                        remember(vis, sch, at) { vis.map { Browse.nowNext(it, sch[it.id].orEmpty(), at) } }
+                    },
                     zone = app.displayZone,
                     onSelect = { row ->
                         val url = app.snapshot?.streamUrls?.get(row.channel.id)
@@ -194,4 +174,33 @@ fun MultiviewLayer(app: AppState) {
             }
         }
     }
+}
+
+/** The bottom menu bar's items, in TiviMate's order (DS's photos 1547-1550), with our names. */
+private fun playerBarItems(app: AppState, actions: ActivityActions): List<BarItem> = buildList {
+    fun close(then: () -> Unit) = { app.menuOpen = false; then() }
+    add(BarItem("\u2315", "Search", close { app.go(Screen.Search) }))
+    add(BarItem("\u2630", "Channels list", close { app.miniGuide = true }))
+    add(BarItem("\u25A6", "TV Guide", close { app.home() }))
+    add(BarItem("\u25B6", "Movies & Series", close { app.openVod() }))
+    add(BarItem("\u25C9", "Recordings", close { app.go(Screen.Recordings) }))
+    add(BarItem("\u229E", "Multiview", close { openMultiview(app) }))
+    add(BarItem("\u29C9", "Picture-in-picture", close { actions.enterPip() }))
+    add(BarItem("\u266B", "Audio and subtitles") { app.trackPicker = true })
+    add(BarItem("CC", if (app.settings.captionsOn) "Captions on" else "Captions off") { app.toggleCaptions() })
+    val choices = listOf(0) + AppSettings.SLEEP_CHOICES
+    val sleepLeft = app.sleepTimer?.let { (it.remaining(System.currentTimeMillis()) / 60_000).toInt() }
+    add(BarItem("\u23F2", sleepLeft?.let { "Sleep: $it min" } ?: "Sleep timer off") {
+        val next = choices.firstOrNull { it > (sleepLeft ?: 0) } ?: 0
+        app.startSleepTimer(next)
+    })
+    if (!app.catchupPlaying && app.canPauseLive()) add(BarItem("\u23F8", "Pause live", close { app.togglePauseLive() }))
+    app.channel(app.playing)?.let { c ->
+        val fav = c.id in app.favorites
+        add(BarItem(if (fav) "\u2605" else "\u2606", if (fav) "Remove from Favorites" else "Add to Favorites") { app.toggleFavorite(c.id, fav) })
+        if (!app.sample) add(BarItem("\u2699", "Channel options", close { app.channelMenu = c.id; app.home() }))
+    }
+    add(BarItem("\u2197", "External player", close { actions.openExternal() }))
+    add(BarItem("\u2699", "Settings", close { app.go(Screen.Settings) }))
+    add(BarItem("\u23FB", "Exit", close { app.go(Screen.ExitConfirm) }))
 }

@@ -57,14 +57,21 @@ sleep 25
 shot 31-live-guide 1
 key KEYCODE_DPAD_CENTER
 shot 32-player 10
-# OK shows the banner; it hides after a few seconds, so the shot is taken straight away.
-key KEYCODE_DPAD_CENTER
+# TiviMate-style: Info shows the banner (top) and programme bar (bottom); OK opens the channel list, Right
+# shows that channel's schedule, Left the groups; Menu opens the bottom menu bar.
+key KEYCODE_INFO
 shot 33-banner 0
-key KEYCODE_DPAD_LEFT
-shot 34-mini-guide 1
-key KEYCODE_BACK
+key KEYCODE_DPAD_CENTER
+shot 34-channel-list 1
+key KEYCODE_DPAD_RIGHT
+shot 34a-channel-schedule 1
+key KEYCODE_BACK KEYCODE_DPAD_LEFT
+shot 34b-channel-groups 1
+key KEYCODE_BACK KEYCODE_BACK
 key KEYCODE_MENU
 shot 35-player-menu 1
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
+shot 35b-player-menu-moved 1
 key KEYCODE_BACK
 key KEYCODE_BACK
 shot 36-guide-preview 4
