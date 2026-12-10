@@ -1,0 +1,65 @@
+gate self-test: ok
+== J17 Restart keeps the playlist
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: after a restart the app does not ask to set up again
+    ok: after a restart the playlist and channels are still there
+   PASS 
+== J18 Settings sections
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: Settings > Playlists lists the added playlist
+   PASS 
+== J20 Colour themes and contrast
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    theme list shows: Colour theme | Teal | High contrast | Deep blue | Light lavender | Light daylight | Custom | Purple | Cancel
+    Purple: 61 labels measured, worst (4.17, '1')
+    Teal: 61 labels measured, worst (4.09, '1')
+    High contrast: 60 labels measured, worst (5.58, '1')
+    Deep blue: 60 labels measured, worst (3.66, '1')
+    Light lavender: 60 labels measured, worst (3.96, '1')
+    ok: a Custom colour option is offered
+    themes found: ['Purple', 'Teal', 'High contrast', 'Deep blue', 'Light lavender']
+   PASS 
+== J21 Channel logos: fallback, inversion, hide
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ^1$ (black logo on a dark guide): logo area contrast 16.37
+    ^2$ (white logo): logo area contrast 16.37
+    ^3$ (missing logo, needs a fallback badge): logo area contrast 7.32
+    after turning logos off, logo area contrast None
+   PASS 
+== J23 Update in place keeps everything
+    ok: the previous release installs
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Upgrade
+    typed Server URL: http://10.0.2.2:8080
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    added a favourite: True
+    chose theme: Teal
+    ok: the new build installs over the old one (Performing Streamed Install
+Success)
