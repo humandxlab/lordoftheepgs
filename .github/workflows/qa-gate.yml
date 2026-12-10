@@ -56,6 +56,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # qa/apk-source.txt = "live": test the build on the download site (version.json), checked
+          # against qa/expect-sha.txt. Used for baseline runs of the gate itself.
+          if [ "$(cat qa/apk-source.txt 2>/dev/null)" = live ]; then
+            curl -sfL https://matriarch.humandx.ca/version.json -o version.json
+            url=$(python3 -c "import json;print(json.load(open('version.json'))['url'])")
+            commit=$(python3 -c "import json;print(json.load(open('version.json')).get('commit',''))")
+            curl -sfL "$url" -o app.apk
+            got=$(sha256sum app.apk | cut -d' ' -f1)
+            want=$(cat qa/expect-sha.txt 2>/dev/null || echo "$got")
+            [ "$got" = "$want" ] || { echo "live APK is $got, expected $want"; rm -f app.apk; exit 0; }
+            gh release download qa-baseline --pattern '*.apk' --output baseline.apk --clobber 2>/dev/null || true
+            echo "label=matriarch-tv.apk sha256 $got, from $commit, live on the download site" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Wait (up to 55 min) for a test build published after the time in qa/target.txt.
           want=$(cat qa/target.txt 2>/dev/null || echo 1970-01-01T00:00:00Z)
           for i in $(seq 1 110); do
@@ -165,6 +179,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           [ "$(cat qa-out/verdict.txt)" = "PASS" ] || exit 0
+          [ "$(cat qa/apk-source.txt 2>/dev/null)" = live ] && exit 0
           want=$(grep -oE 'sha256 [0-9a-f]{64}' qa-out/report.md | head -1 | cut -d' ' -f2)
           gh release download test-build --pattern '*.apk' --output passed.apk --clobber
           [ "$(sha256sum passed.apk | cut -d' ' -f1)" = "$want" ] || { echo "test-build changed since the gate ran"; exit 0; }

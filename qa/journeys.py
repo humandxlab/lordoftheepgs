@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import signal
 import time
 import traceback
 import urllib.parse
@@ -32,6 +33,15 @@ class Fail(Exception):
 
 class Blocked(Exception):
     pass
+
+
+class OverBudget(Exception):
+    pass
+
+
+# Time budget per journey, in seconds (stated in the report before any journey runs).
+BUDGET = {"J03": 1200, "J04": 1200, "J24": 2400, "J25": 1200}
+DEFAULT_BUDGET = 900
 
 
 class Gate:
@@ -89,14 +99,27 @@ class Gate:
         self.tv.adb("logcat -c")
         since = self.mark()
         t0 = time.time()
+        budget = BUDGET.get(jid, DEFAULT_BUDGET)
+        self.cur["budget"] = budget
+
+        def over(*_):
+            raise OverBudget(f"over its {budget // 60} min time budget")
+        signal.signal(signal.SIGALRM, over)
+        signal.alarm(budget)
         try:
+            if getattr(self, "selftest_error", ""):
+                raise Blocked(f"the gate's self-test failed before any journey: {self.selftest_error}")
             fn()
         except Fail as e:
+            # An app defect: the remote reached the screen and the app did the wrong thing.
             self.cur["status"], self.cur["detail"] = "FAIL", str(e)
-        except Blocked as e:
-            self.cur["status"], self.cur["detail"] = "BLOCKED", str(e)
+        except (Blocked, OverBudget) as e:
+            # The driver could not get there: the journey was not tested. Never a silent pass or fail.
+            self.cur["status"], self.cur["detail"] = "NOT TESTED", str(e)
         except Exception as e:  # noqa: BLE001
-            self.cur["status"], self.cur["detail"] = "BLOCKED", f"harness error: {e}\n{traceback.format_exc()[-800:]}"
+            self.cur["status"], self.cur["detail"] = "NOT TESTED", f"gate error: {e}\n{traceback.format_exc()[-800:]}"
+        finally:
+            signal.alarm(0)
         if self.tv.notes:
             for n in dict.fromkeys(self.tv.notes):
                 self.step(f"usability: {n}")
@@ -482,10 +505,25 @@ class Gate:
         tv = self.tv
         self.setup_xtream()
         tv.focus_on(CHANNEL)
+        # Start on the channel's live airing: focus_on may land on the channel name, so step right
+        # until the focused cell is the live one.
+        for _ in range(3):
+            f = tv.focused()
+            if f and re.search(r"Live", f.all_text()) and not re.search(CHANNEL, f.all_text()):
+                break
+            tv.press("right", wait=1)
+        f = tv.focused()
+        if not (f and re.search(r"Live", f.all_text())):
+            raise Blocked(f"could not put focus on the live airing (focus: {f.all_text()[:60] if f else 'none'})")
+        self.shot("live-airing")
         since = self.mark()
-        tv.press("left", wait=1.2)
+        tv.press("left", wait=1.5)
         self.shot("past-airing")
-        self.check(tv.has(r"Catch-up"), "the airing before the live one is marked Catch-up")
+        f = tv.focused()
+        txt = f.all_text() if f else ""
+        self.check(not re.search(CHANNEL, txt), f"Left from the live airing stays in the guide grid (focus: {txt[:60]})")
+        self.check(txt and not re.search(r"Live", txt),
+                   f"Left from the live airing reaches the previous airing (focus is still on: {txt[:60]})")
         tv.press("ok", wait=3)
         self.shot("after-ok")
         if tv.has(r"Catch-up|Start over|Play from start|Watch from start|Replay"):
@@ -815,6 +853,37 @@ class Gate:
         self.check(not p, f"no crash, out-of-memory or not-responding while the big guide imported and scrolled ({p[:3]})")
         self.check(tv.alive() and tv.in_front(), "the app is still open on the guide after 5 minutes")
 
+    def selftest(self):
+        """Before any journey: can the gate focus a text box, type, reach a button and scroll a list?"""
+        tv = self.tv
+        try:
+            self.fresh()
+            if not tv.focus_on(r"Set up from your phone") or not tv.focus_on(r"^Add playlist$"):
+                return "could not move focus between the Welcome buttons"
+            if not tv.select(r"^Add playlist$") or not tv.wait_for(r"Xtream Codes", 10):
+                return "could not open Add playlist"
+            err = tv.type_into(r"^Name$", "gate check")
+            if err:
+                return f"could not type into a text box: {err}"
+            if not tv.has(r"^gate check$"):
+                return "typed text did not appear in the box"
+            if not tv.focus_on(r"^Cancel$"):
+                return "could not move from a text box to a button"
+            self.fresh()
+            if not tv.select(r"free channels|sample channels") or not tv.wait_for(r"\d{1,2}:\d{2}", 60):
+                return "could not open the free channels guide"
+            time.sleep(5)
+            first = tv.focused()
+            before = first.all_text() if first else ""
+            tv.press(*(["down"] * 8), wait=0.5)
+            after = tv.focused()
+            if not after or after.all_text() == before:
+                return "the remote could not scroll the guide"
+            tv.stop()
+            return ""
+        except Exception as e:  # noqa: BLE001
+            return f"self-test error: {e}"
+
     def j21_logos(self):
         tv = self.tv
         self.setup_xtream()
@@ -981,7 +1050,11 @@ class Gate:
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
-        verdict = "PASS" if self.results and passed == len(self.results) else "FAIL"
+        failed = [r["id"] for r in self.results if r["status"] == "FAIL"]
+        untested = [r["id"] for r in self.results if r["status"] not in ("PASS", "FAIL")]
+        # PASS only when every journey passed. App defects make it FAIL. Journeys the driver could not
+        # finish make it INCOMPLETE: never a release, never counted as app defects.
+        verdict = "FAIL" if failed else ("PASS" if self.results and passed == len(self.results) else "INCOMPLETE")
         signer = ""
         try:
             signer = open(os.path.join(self.a.out, "signer.txt")).read().strip().replace("\n", "; ")
@@ -990,6 +1063,11 @@ class Gate:
         nlay = sum(len(r.get("layout", [])) for r in self.results)
         lines = [f"# MatriArch TV release gate: {verdict}", "", f"Layout flags on screenshots: {nlay} (listed under each journey)  ",
                  f"Build: {build}  ", f"Signer: {signer or 'unknown'}  ", f"Journeys passed: {passed} of {len(self.results)}  ",
+                 f"App defects (FAIL): {', '.join(failed) or 'none'}  ",
+                 f"Not tested (the gate could not finish them; not app defects): {', '.join(untested) or 'none'}  ",
+                 f"Gate version: {os.environ.get('GITHUB_SHA', 'local')[:7]}, frozen for this run  ",
+                 f"Gate self-test (focus a text box, type, reach a button, scroll): {('FAILED: ' + self.selftest_error) if getattr(self, 'selftest_error', '') else 'ok' if hasattr(self, 'selftest_error') else 'see shard reports'}  ",
+                 f"Time budget: {DEFAULT_BUDGET // 60} min per journey ({', '.join(f'{k} {v // 60} min' for k, v in BUDGET.items())}); run limit 90 min  ",
                  "Driven on an Android TV emulator (API 30, 1080p) with remote keys only, against the mock provider "
                  "over https (public certificate) and plain http. Typing uses the keyboard input a remote's "
                  "keyboard or voice would. An emulator run does not replace one test on the real box.", "",
@@ -1031,6 +1109,8 @@ def main():
     a.only = [x for x in a.only.split(",") if x]
     a.https = (a.https or a.tunnel).rstrip("/")
     g = Gate(a)
+    g.selftest_error = g.selftest()
+    print(f"gate self-test: {g.selftest_error or 'ok'}", flush=True)
     g.all()
     print(g.report(a.build))
 
