@@ -1,44 +1,126 @@
 {
  "login": {
-  "ok": false,
-  "seconds": 0.0,
-  "error": "ValueError",
-  "max_connections": null,
-  "formats": null
+  "ok": true,
+  "seconds": 0.7,
+  "error": null,
+  "max_connections": "1",
+  "formats": [
+   "m3u8",
+   "ts",
+   "rtmp"
+  ]
  },
  "get_live_categories": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 17368,
+  "seconds": 0.2,
+  "count": 224
  },
  "get_vod_categories": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 6094,
+  "seconds": 0.3,
+  "count": 79
  },
  "get_series_categories": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 4866,
+  "seconds": 0.1,
+  "count": 60
  },
  "live": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 13993649,
+  "seconds": 3.2,
+  "count": 35842,
+  "with_epg_id": 35842,
+  "with_icon": 35819,
+  "with_archive": 333,
+  "with_category": 35842,
+  "distinct_epg_ids": 16533,
+  "name_len_median": 27.0,
+  "name_len_max": 214,
+  "keys": [
+   "added",
+   "category_id",
+   "category_ids",
+   "custom_sid",
+   "direct_source",
+   "epg_channel_id",
+   "is_adult",
+   "name",
+   "num",
+   "stream_icon",
+   "stream_id",
+   "stream_type",
+   "tv_archive",
+   "tv_archive_duration"
+  ],
+  "num_types": [
+   "int"
+  ],
+  "id_types": [
+   "int"
+  ],
+  "category_ids_lists": 35842,
+  "null_names": 0
  },
  "vod": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 13827852,
+  "seconds": 2.1,
+  "count": 34944,
+  "keys": [
+   "added",
+   "category_id",
+   "category_ids",
+   "container_extension",
+   "custom_sid",
+   "direct_source",
+   "is_adult",
+   "name",
+   "num",
+   "rating",
+   "rating_5based",
+   "stream_icon",
+   "stream_id",
+   "stream_type",
+   "tmdb",
+   "trailer"
+  ]
  },
  "series": {
-  "bytes": 0,
-  "seconds": 0.0,
-  "error": "ValueError"
+  "bytes": 8894865,
+  "seconds": 1.0,
+  "count": 9219,
+  "keys": [
+   "backdrop_path",
+   "cast",
+   "category_id",
+   "category_ids",
+   "cover",
+   "director",
+   "episode_run_time",
+   "genre",
+   "last_modified",
+   "name",
+   "num",
+   "plot",
+   "rating",
+   "rating_5based",
+   "releaseDate",
+   "release_date",
+   "series_id",
+   "tmdb",
+   "youtube_trailer"
+  ],
+  "plot_len_median": 191
  },
  "xmltv": {
-  "bytes": 0,
-  "error": "ValueError",
-  "seconds": 0.0
+  "bytes": 222034370,
+  "content_type": "application/xml",
+  "gzip": false,
+  "channels": 16533,
+  "programmes": 437843,
+  "seconds": 1.8,
+  "first_start": "20261207",
+  "last_start": "20261216",
+  "desc_len_median": 122.0,
+  "desc_len_max": 741
  }
 }
