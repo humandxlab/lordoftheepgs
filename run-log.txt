@@ -1,0 +1,16 @@
+gate self-test: ok
+== J25 Big provider: 15,000 channels, 170 MB guide, 2 GB box
+    Add playlist form open
+    chose ^Xtream Codes$
+    typed ^Name$: QA Xtream
+    typed Server URL: http://10.0.2.2:8080/big
+    typed Username: qa_user
+    typed Password: ***
+    pressed Add playlist
+    ok: the 15,000-channel lineup loaded
+    pressed 232 keys over 5 minutes; app memory 388 MB
+    guide data requests: ['big xmltv: 173 MB']
+    ok: no crash, out-of-memory or not-responding while the big guide imported and scrolled ([])
+    ok: the app is still open on the guide after 5 minutes
+   PASS 
+PASS
