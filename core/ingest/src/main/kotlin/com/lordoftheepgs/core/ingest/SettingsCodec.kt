@@ -67,12 +67,16 @@ object SettingsCodec {
         put("guidePreview", s.guidePreview)
         put("guideOkPreviewsFirst", s.guideOkPreviewsFirst)
         put("guideDensity", s.guideDensity.name)
+        put("defaultsV", DEFAULTS_VERSION)
         put("captionsOn", s.captionsOn)
         s.captionLanguage?.let { put("captionLanguage", it) }
         put("preferDescribedAudio", s.preferDescribedAudio)
     }.toString()
 
     /** Returns null only when [json] is not a JSON object. */
+    /** Bumped when default values change in a way that should move viewers who never chose them. */
+    const val DEFAULTS_VERSION = 2
+
     fun decode(json: String): AppSettings? {
         val o = try {
             Json.parseToJsonElement(json) as? JsonObject
@@ -80,6 +84,9 @@ object SettingsCodec {
             null
         } ?: return null
         val d = AppSettings()
+        // Settings saved before the smaller defaults hold the old middle text size and Regular rows even when the
+        // viewer never touched them, so those two values move to the new defaults once. Other choices stay.
+        val legacy = (o.int("defaultsV") ?: 1) < DEFAULTS_VERSION
         val parental = o.obj("parental")?.let { p ->
             val salt = p.str("salt")
             val hash = p.str("hash")
@@ -119,7 +126,8 @@ object SettingsCodec {
             showStatsOverlay = o.bool("showStatsOverlay") ?: d.showStatsOverlay,
             bannerTimeoutSeconds = o.int("bannerTimeoutSeconds")?.coerceIn(AppSettings.BANNER_SECONDS_RANGE.first, AppSettings.BANNER_SECONDS_RANGE.last) ?: d.bannerTimeoutSeconds,
             panelOpacity = o.float("panelOpacity")?.coerceIn(AppSettings.PANEL_OPACITY_MIN, AppSettings.PANEL_OPACITY_MAX) ?: d.panelOpacity,
-            fontScale = o.float("fontScale")?.takeIf { v -> AppSettings.FONT_SCALE_CHOICES.any { kotlin.math.abs(it - v) < 0.001f } } ?: d.fontScale,
+            fontScale = o.float("fontScale")?.takeIf { v -> AppSettings.FONT_SCALE_CHOICES.any { kotlin.math.abs(it - v) < 0.001f } }
+                ?.let { v -> if (legacy && kotlin.math.abs(v - 1.0f) < 0.001f) d.fontScale else v } ?: d.fontScale,
             accent = o.str("accent")?.let { enumOrNull<AccentColor>(it) } ?: d.accent,
             confirmOnExit = o.bool("confirmOnExit") ?: d.confirmOnExit,
             longPressOkAction = o.str("longPressOkAction")?.let { enumOrNull<RemoteAction>(it) } ?: d.longPressOkAction,
@@ -127,7 +135,8 @@ object SettingsCodec {
             collapseQualityVariants = o.bool("collapseQualityVariants") ?: d.collapseQualityVariants,
             guidePreview = o.bool("guidePreview") ?: d.guidePreview,
             guideOkPreviewsFirst = o.bool("guideOkPreviewsFirst") ?: d.guideOkPreviewsFirst,
-            guideDensity = o.str("guideDensity")?.let { enumOrNull<GuideDensity>(it) } ?: d.guideDensity,
+            guideDensity = o.str("guideDensity")?.let { enumOrNull<GuideDensity>(it) }
+                ?.let { g -> if (legacy && g == GuideDensity.Regular) d.guideDensity else g } ?: d.guideDensity,
             captionsOn = o.bool("captionsOn") ?: d.captionsOn,
             captionLanguage = o.str("captionLanguage")?.takeIf { it.isNotBlank() },
             preferDescribedAudio = o.bool("preferDescribedAudio") ?: d.preferDescribedAudio,

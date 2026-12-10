@@ -143,12 +143,24 @@ fun VodHomeScreen(
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(VodSort.RecentlyAdded) }
 
-    val rails = remember(tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching) {
-        buildRails(tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching, onMovie, onSeries, onContinue)
+    // Sorting, searching and grouping tens of thousands of titles takes seconds on a TV box, so it runs off the
+    // main thread (it froze the remote long enough for an ANR on a 28k-movie playlist). The previous result
+    // stays on screen while a new one is built; a quick search pause keeps typing from rebuilding per letter.
+    val latestOnMovie by androidx.compose.runtime.rememberUpdatedState(onMovie)
+    val latestOnSeries by androidx.compose.runtime.rememberUpdatedState(onSeries)
+    val latestOnContinue by androidx.compose.runtime.rememberUpdatedState(onContinue)
+    val built by androidx.compose.runtime.produceState<List<Rail>?>(null, tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching) {
+        if (query.isNotEmpty()) kotlinx.coroutines.delay(250)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            buildRails(tab, movies, series, movieCategories, seriesCategories, query, sort, continueWatching,
+                { latestOnMovie(it) }, { latestOnSeries(it) }, { latestOnContinue(it) })
+        }
     }
-    val hero = remember(tab, query, continueWatching, movies, series, sort) {
-        if (query.isNotEmpty()) null
-        else buildHero(tab, movies, series, continueWatching, sort, onMovie, onSeries, onContinue)
+    val rails = built ?: run {
+        Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Loading ${tab.label.lowercase()}…", style = LotType.Body, color = LotSurface.TextSecondary)
+        }
+        return
     }
 
     // Explicit links so the remote always lands somewhere sensible: Right from a category goes into that
@@ -348,8 +360,12 @@ private fun buildRails(
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
             val cats = VodBrowser.categoriesWithTitles(movieCategories, VodBrowser.movieCategoryIds(movies)).distinctBy { it.id }
+            // One pass groups every title by category (filtering the whole list once per category was
+            // categories x titles work).
+            val byCat = HashMap<String, MutableList<VodStream>>()
+            shown.forEach { m -> m.categoryIds.forEach { id -> byCat.getOrPut(id) { mutableListOf() }.add(m) } }
             cats.forEach { c ->
-                val inCat = VodBrowser.moviesIn(shown, c.id).distinctBy { it.streamId }
+                val inCat = byCat[c.id].orEmpty().distinctBy { it.streamId }
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
             val catIds = cats.mapTo(HashSet()) { it.id }
@@ -366,8 +382,10 @@ private fun buildRails(
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
         } else {
             val cats = VodBrowser.categoriesWithTitles(seriesCategories, VodBrowser.seriesCategoryIds(series)).distinctBy { it.id }
+            val byCat = HashMap<String, MutableList<Series>>()
+            shown.forEach { x -> x.categoryIds.forEach { id -> byCat.getOrPut(id) { mutableListOf() }.add(x) } }
             cats.forEach { c ->
-                val inCat = VodBrowser.seriesIn(shown, c.id).distinctBy { it.seriesId }
+                val inCat = byCat[c.id].orEmpty().distinctBy { it.seriesId }
                 if (inCat.isNotEmpty()) out += Rail("cat:${c.id}", c.name.ifEmpty { c.id }, inCat.map(::item))
             }
             val catIds = cats.mapTo(HashSet()) { it.id }

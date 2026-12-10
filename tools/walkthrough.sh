@@ -156,7 +156,8 @@ adb shell dumpsys activity activities | grep -iE "pinned|mResumedActivity" > "$O
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
 ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 600 \
   -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -f mpegts /tmp/lot-test/test.ts || echo "ffmpeg missing: streams won't play"
-python3 "$TOOLS/fake-provider.py" 8765 /tmp/lot-test/test.ts 2> "$OUT/fake-provider.log" &
+# Movies at a real big provider's size (28,348 films froze 0.1.46 on a Shield when Movies opened).
+FAKE_VOD=28348 FAKE_SERIES=4000 python3 "$TOOLS/fake-provider.py" 8765 /tmp/lot-test/test.ts 2> "$OUT/fake-provider.log" &
 FAKE=$!
 sleep 3
 P=http://10.0.2.2:8765
@@ -216,10 +217,16 @@ for ch in 1 500 800 901; do
   shot "61-play-$ch" 12
 done
 key KEYCODE_BACK
-# Movies and Series with content from the Xtream provider (300 films, 60 series): categories on the left, the
-# header follows the focused poster.
-open vod; sleep 6
+# Movies and Series with content from the Xtream provider (28,348 films, 4,000 series): categories on the left,
+# the header follows the focused poster. The first row must show within 2 s with no ANR.
+adb logcat -b main -b system -c
+open vod
+shot 62a-movies-1s 1
+shot 62a-movies-2s 0
+sleep 4
 shot 62-movies 1
+if adb logcat -d | grep -qE "ANR in $PKG|Input dispatching timed out"; then gate "ANR when Movies opened with 28,348 films"; fi
+adb logcat -d | grep -E "ANR in|Input dispatching" | head -5 >> "$OUT/sources.txt"
 # Focus starts on the first category; Right goes into its posters, Left comes back to the same category.
 key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 62b-movies-poster-focus 2
@@ -228,6 +235,12 @@ shot 62c-movies-categories 1
 # Up from the first category reaches the Movies tab; Right then OK opens Series.
 key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 shot 63-series 3
+# Relaunch with real playlists: no sample channel name may appear while they load (DS saw them flash).
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity > /dev/null
+shot 80-relaunch-0s 0
+shot 80-relaunch-1s 1
+shot 80-relaunch-4s 3
 # Settings scrolled to the last row: it must be fully visible.
 open settings; sleep 3
 for i in $(seq 1 16); do adb shell input keyevent KEYCODE_DPAD_DOWN; done
@@ -302,7 +315,7 @@ open settings
 shot 84-large-text-settings 3
 open add_playlist_real
 shot 85-large-text-add-playlist 3
-adb shell am start -n $PKG/.MainActivity --es font_scale 1.0 > /dev/null
+adb shell am start -n $PKG/.MainActivity --es font_scale 0.9 > /dev/null
 open guide; sleep 3
 key KEYCODE_BACK
 shot 86-back-menu-normal 2
@@ -339,7 +352,7 @@ if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 
 if grep -q ">>> $PKG <<<" "$OUT/crash.txt"; then echo "App crashed (native)"; grep -B2 -A6 ">>> $PKG <<<" "$OUT/crash.txt" | head -20; exit 1; fi
 # Key screens must all differ from each other and from Settings and Welcome; identical files mean a step never
 # happened (a playlist that didn't load, a key that went nowhere).
-key_shots="26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 62b-movies-poster-focus 62c-movies-categories 63-series"
+key_shots="62a-movies-2s 80-relaunch-0s 80-relaunch-1s 26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 62b-movies-poster-focus 62c-movies-categories 63-series"
 dups=$(cd "$OUT" && for f in $key_shots; do [ -f "$f.png" ] && echo "$(md5sum < "$f.png" | cut -c1-32) $f"; done | sort | awk '{ if ($1 == p) print pf" = "$2; p = $1; pf = $2 }')
 [ -n "$dups" ] && gate "identical key screens: $(echo $dups)"
 for f in $key_shots; do [ -f "$OUT/$f.png" ] || gate "missing screen $f"; done

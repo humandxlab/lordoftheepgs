@@ -621,7 +621,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             val names by app.graph.dvrRepository.observeChannelNames().collectAsState(initial = emptyMap())
             RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names, onBrowseGuide = { app.home() })
         }
-        else -> {
+        else -> if (app.loadingChannels) ChannelsLoading() else {
             // TiviMate: the preview region is always there at the top left, black until the channel starts.
             val p = app.exoPlayer?.takeIf { app.settings.guidePreview && app.playing != null && !app.catchupPlaying && !app.sample }
             GuideScreen(
@@ -639,7 +639,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                if (app.sample) "Preview plays here once you add a playlist" else "Preview starts with the channel",
+                                if (app.showSample) "Preview plays here once you add a playlist" else "Preview starts with the channel",
                                 style = LotType.BodyStrong, color = Color.White,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(LotSpace.m),
                             )
@@ -806,7 +806,10 @@ private fun VodBody(app: AppState) {
     )
     val sourceId = app.vodSourceId ?: return
     val entries by app.graph.vodRepository.observeContinueWatching().collectAsState(initial = emptyList())
-    val cont = remember(entries, catalog) { VodBrowser.continueWatching(entries, catalog.movies, app.vodEpisodes) }
+    // Indexing a big catalogue (28,000+ films) is too slow for the main thread.
+    val cont by androidx.compose.runtime.produceState(emptyList<com.lordoftheepgs.core.ingest.ContinueItem>(), entries, catalog) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { VodBrowser.continueWatching(entries, catalog.movies, app.vodEpisodes) }
+    }
     // TiviMate keeps Movies and Shows to categories plus posters; a big row of recent live channels on top
     // pushed the posters off a TV screen, so recent channels stay on the guide.
     VodHomeScreen(
@@ -1146,6 +1149,17 @@ private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = 
                     }
                 }
             } else Text(label, style = LotType.BodyStrong, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** While the account's channels load: the plain background and a small spinner, with no sample names. */
+@Composable
+private fun ChannelsLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
+            com.lordoftheepgs.core.designsystem.Spinner(size = 32.dp)
+            Text("Loading your channels", style = LotType.Label, color = Color.White.copy(alpha = 0.7f))
         }
     }
 }

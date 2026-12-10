@@ -211,15 +211,26 @@ class AppState(
 
     val exoPlayer get() = engine?.player
 
-    /** True until the first playlist has channels: the sample lineup and its fixed clock are shown. */
+    /** True until the first playlist has channels. Features that need a real stream stay off. */
     val sample: Boolean get() = snapshot?.channels.isNullOrEmpty()
 
-    val channels: List<Channel> get() = if (sample) Fixtures.lineup else snapshot!!.channels
-    val schedules: Map<ChannelId, List<Airing>> get() = if (sample) Fixtures.schedules() else snapshot!!.schedules
+    /**
+     * The look-around lineup is shown only when it was asked for (the emulator check's screen jumps). It never
+     * stands in while a real playlist loads: DS saw it flash on every start and it has nothing to do with them.
+     */
+    var sampleChosen: Boolean by mutableStateOf(prefs.getBoolean(KEY_SAMPLE_OK, false))
+        private set
+    private fun setSampleOk(on: Boolean) { sampleChosen = on; prefs.edit().putBoolean(KEY_SAMPLE_OK, on).apply() }
+    val showSample: Boolean get() = sample && sampleChosen
+    /** No channels yet and no sample asked for: the guide shows a quiet loading state, never made-up names. */
+    val loadingChannels: Boolean get() = sample && !sampleChosen
+
+    val channels: List<Channel> get() = if (showSample) Fixtures.lineup else snapshot?.channels.orEmpty()
+    val schedules: Map<ChannelId, List<Airing>> get() = if (showSample) Fixtures.schedules() else snapshot?.schedules.orEmpty()
     val favorites: List<ChannelId> get() = snapshot?.favorites.orEmpty()
     val recents: List<ChannelId> get() = snapshot?.recents.orEmpty()
-    val clock: Instant get() = if (sample) Fixtures.now else now
-    val displayZone: ZoneId get() = if (sample) Fixtures.toronto else zone
+    val clock: Instant get() = if (showSample) Fixtures.now else now
+    val displayZone: ZoneId get() = if (showSample) Fixtures.toronto else zone
 
     /** Guide rows after the view filter, with SD/HD/4K variants folded into one row when that setting is on. */
     // These used to be recomputed on every read, and the UI reads them many times per key press. With a big
@@ -269,7 +280,7 @@ class AppState(
     val playingRow: ChannelId? get() = com.lordoftheepgs.core.model.QualityVariants.rowFor(visibleRows, playing)?.primary?.id ?: playing
 
     // Reading [tune] subscribes callers (the top bar, the guide's playing marker) to every channel change.
-    val playing: ChannelId? get() = if (sample) sampleChannel else { tune; engine?.arbiter?.playing }
+    val playing: ChannelId? get() = if (showSample) sampleChannel else if (sample) null else { tune; engine?.arbiter?.playing }
 
     // ---- navigation ----
 
@@ -301,6 +312,8 @@ class AppState(
 
     fun onSnapshot(s: GuideSnapshot) {
         snapshot = s
+        // Real channels: the sample is gone for good, so a relaunch never shows it while they load.
+        if (s.channels.isNotEmpty() && sampleChosen) setSampleOk(false)
         if (s.channels.isNotEmpty() && screen == Screen.FirstRun) screen = Screen.Guide
         val lineup = s.channels
         com.lordoftheepgs.feature.vod.GlobalSearchProvider.source = { q ->
@@ -337,13 +350,13 @@ class AppState(
         playlists = list
         // Removing the last playlist (from Settings or Sign out) goes back to the welcome screen.
         if (list.isEmpty() && hadAny && screen != Screen.FirstRun && screen != Screen.AddPlaylist && screen != Screen.PhoneSetup) {
-            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            setSampleOk(false)
             runCatching { exoPlayer?.stop() }
             backStack.clear()
             screen = Screen.FirstRun
             return
         }
-        if (list.isEmpty() && !prefs.getBoolean(KEY_SAMPLE_OK, false) && screen == Screen.Guide) screen = Screen.FirstRun
+        if (list.isEmpty() && !sampleChosen && screen == Screen.Guide) screen = Screen.FirstRun
     }
 
     /** Removes every playlist and its guide, then shows the welcome screen, as on first launch. */
@@ -353,7 +366,7 @@ class AppState(
         scope.launch {
             runCatching { graph.sourceRepository.observeSources().first().forEach { graph.sourceRepository.remove(it.id) } }
                 .onFailure { graph.crashLog.record(it) }
-            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            setSampleOk(false)
             runCatching { exoPlayer?.stop() }
             backStack.clear()
             screen = Screen.FirstRun
@@ -377,7 +390,7 @@ class AppState(
             runCatching { graph.sourceRepository.remove(sourceId) }.onFailure { graph.crashLog.record(it) }
             val left = runCatching { graph.sourceRepository.observeSources().first() }.getOrDefault(emptyList())
             if (left.isEmpty()) {
-                prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+                setSampleOk(false)
                 runCatching { exoPlayer?.stop() }
                 backStack.clear()
                 screen = Screen.FirstRun
@@ -386,7 +399,7 @@ class AppState(
         }
     }
 
-    fun lookAround() { prefs.edit().putBoolean(KEY_SAMPLE_OK, true).apply(); home() }
+    fun lookAround() { if (playlists.isEmpty()) setSampleOk(true); home() }
 
     fun updateSettings(s: AppSettings) {
         val refreshChanged = s.refreshIntervalHours != settings.refreshIntervalHours
@@ -460,7 +473,7 @@ class AppState(
         sideMenu = false
         scope.launch {
             removeFreeChannels()
-            prefs.edit().putBoolean(KEY_SAMPLE_OK, false).apply()
+            setSampleOk(false)
             runCatching { exoPlayer?.stop() }
             val others = runCatching { graph.sourceRepository.observeSources().first() }.getOrDefault(emptyList())
             backStack.clear()

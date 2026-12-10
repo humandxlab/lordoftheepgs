@@ -88,7 +88,8 @@ data class AppSettings(
     val showStatsOverlay: Boolean = false,
     val bannerTimeoutSeconds: Int = 4,
     val panelOpacity: Float = 0.92f,
-    val fontScale: Float = 1.0f,
+    /** Smallest text size by default (DS, 10 Dec): the middle size was too big on a TV. */
+    val fontScale: Float = 0.9f,
     val accent: AccentColor = AccentColor.Purple,
     /** Colour theme id: purple, teal, contrast, blue, light, daylight or custom. */
     val theme: String = "purple",
@@ -100,7 +101,7 @@ data class AppSettings(
     val defaultView: DefaultGuideView = DefaultGuideView.All,
     /** Fold SD/HD/FHD/4K duplicates of a channel into one guide row. */
     val collapseQualityVariants: Boolean = true,
-    val guideDensity: GuideDensity = GuideDensity.Regular,
+    val guideDensity: GuideDensity = GuideDensity.Compact,
     /** Small live picture in the top left of the TV Guide, playing the current channel. */
     val guidePreview: Boolean = true,
     /** With the preview on, OK on a live programme plays it in the preview first; OK again goes full screen. */

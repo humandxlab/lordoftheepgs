@@ -20,8 +20,9 @@ GROUPS = ["News", "Sports", "Movies", "Kids", "Documentary", "Music", "Comedy", 
 BIG = os.environ.get("FAKE_SCALE") == "big"
 XT_CHANNELS = 24000 if BIG else 6000    # live lineup, sent as one JSON array
 XT_GUIDE = 2600 if BIG else 200         # channels with listings
-XT_VOD = 60000 if BIG else 300
-XT_SERIES = 12000 if BIG else 60
+# FAKE_VOD / FAKE_SERIES override the catalogue size (the walkthrough uses a real big provider's 28,348 films).
+XT_VOD = int(os.environ.get("FAKE_VOD") or (60000 if BIG else 300))
+XT_SERIES = int(os.environ.get("FAKE_SERIES") or (12000 if BIG else 60))
 GUIDE_DAYS_BACK, GUIDE_DAYS_AHEAD = (2, 7) if BIG else (14, 14)
 DESC = ("A long programme description of the kind real guides carry, repeated so the guide is as heavy "
         "as a big provider's. ") * (4 if BIG else 7)

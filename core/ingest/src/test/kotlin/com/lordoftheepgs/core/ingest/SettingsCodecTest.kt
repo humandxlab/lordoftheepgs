@@ -84,7 +84,7 @@ class SettingsCodecTest {
         assertEquals(500, s.audioDelayMs)
         assertEquals(2, s.bannerTimeoutSeconds)
         assertEquals(0.6f, s.panelOpacity)
-        assertEquals(1.0f, s.fontScale)
+        assertEquals(0.9f, s.fontScale)
         assertEquals(com.lordoftheepgs.core.model.DecoderMode.Auto, s.decoder)
     }
 
@@ -98,8 +98,20 @@ class SettingsCodecTest {
         val old = SettingsCodec.decode("""{"v":1,"bufferSize":"Large"}""")!!
         assertEquals(com.lordoftheepgs.core.model.DefaultGuideView.All, old.defaultView)
         assertTrue(old.collapseQualityVariants)
-        assertEquals(com.lordoftheepgs.core.model.GuideDensity.Regular, old.guideDensity)
+        assertEquals(com.lordoftheepgs.core.model.GuideDensity.Compact, old.guideDensity)
         val bad = SettingsCodec.decode("""{"defaultView":"Nope","guideDensity":3,"collapseQualityVariants":"x"}""")!!
         assertEquals(AppSettings(), bad)
+    }
+
+    @Test fun oldMiddleDefaultsMoveToSmallerDefaultsOnce() {
+        val old = SettingsCodec.decode("""{"fontScale":1.0,"guideDensity":"Regular","bufferSize":"Large"}""")!!
+        assertEquals(0.9f, old.fontScale)
+        assertEquals(com.lordoftheepgs.core.model.GuideDensity.Compact, old.guideDensity)
+        val chosen = SettingsCodec.decode("""{"fontScale":1.3,"guideDensity":"Large"}""")!!
+        assertEquals(1.3f, chosen.fontScale)
+        assertEquals(com.lordoftheepgs.core.model.GuideDensity.Large, chosen.guideDensity)
+        // Once saved with the new marker, a viewer who picks the middle size keeps it.
+        val picked = AppSettings(fontScale = 1.0f, guideDensity = com.lordoftheepgs.core.model.GuideDensity.Regular)
+        assertEquals(picked, SettingsCodec.decode(SettingsCodec.encode(picked)))
     }
 }

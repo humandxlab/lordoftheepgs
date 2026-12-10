@@ -53,16 +53,26 @@ object VodBrowser {
         return if (q.isEmpty()) series else series.filter { fold(it.name).contains(q) }
     }
 
-    fun sortMovies(movies: List<VodStream>, sort: VodSort): List<VodStream> = when (sort) {
-        VodSort.RecentlyAdded -> movies.sortedWith(compareByDescending<VodStream> { it.added ?: Long.MIN_VALUE }.thenBy { fold(it.name) })
-        VodSort.AtoZ -> movies.sortedBy { fold(it.name) }
-        VodSort.Rating -> movies.sortedWith(compareByDescending<VodStream> { it.rating ?: -1.0 }.thenBy { fold(it.name) })
+    // Each title is folded once up front: folding inside the comparator ran Unicode normalisation about a
+    // million times for a 28k-movie list.
+    fun sortMovies(movies: List<VodStream>, sort: VodSort): List<VodStream> {
+        val keyed = movies.map { it to fold(it.name) }
+        val sorted = when (sort) {
+            VodSort.RecentlyAdded -> keyed.sortedWith(compareByDescending<Pair<VodStream, String>> { it.first.added ?: Long.MIN_VALUE }.thenBy { it.second })
+            VodSort.AtoZ -> keyed.sortedBy { it.second }
+            VodSort.Rating -> keyed.sortedWith(compareByDescending<Pair<VodStream, String>> { it.first.rating ?: -1.0 }.thenBy { it.second })
+        }
+        return sorted.map { it.first }
     }
 
-    fun sortSeries(series: List<Series>, sort: VodSort): List<Series> = when (sort) {
-        VodSort.RecentlyAdded -> series.sortedWith(compareByDescending<Series> { it.lastModified ?: Long.MIN_VALUE }.thenBy { fold(it.name) })
-        VodSort.AtoZ -> series.sortedBy { fold(it.name) }
-        VodSort.Rating -> series.sortedWith(compareByDescending<Series> { it.rating ?: -1.0 }.thenBy { fold(it.name) })
+    fun sortSeries(series: List<Series>, sort: VodSort): List<Series> {
+        val keyed = series.map { it to fold(it.name) }
+        val sorted = when (sort) {
+            VodSort.RecentlyAdded -> keyed.sortedWith(compareByDescending<Pair<Series, String>> { it.first.lastModified ?: Long.MIN_VALUE }.thenBy { it.second })
+            VodSort.AtoZ -> keyed.sortedBy { it.second }
+            VodSort.Rating -> keyed.sortedWith(compareByDescending<Pair<Series, String>> { it.first.rating ?: -1.0 }.thenBy { it.second })
+        }
+        return sorted.map { it.first }
     }
 
     fun isFinished(p: ResumePoint): Boolean = p.durationMs > 0 && p.positionMs * 100 >= p.durationMs * FINISHED_PERCENT
