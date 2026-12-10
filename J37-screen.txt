@@ -1,0 +1,36 @@
+<FrameLayout 'Add playlist Your login is stored only o' [0,0][1920,1080]>
+<LinearLayout 'Add playlist Your login is stored only o' [0,0][1920,1080]>
+<FrameLayout 'Add playlist Your login is stored only o' [0,0][1920,1080]>
+<ComposeView 'Add playlist Your login is stored only o' [0,0][1920,1080]>
+<View 'Add playlist Your login is stored only o' [0,0][1920,1080]>
+<TextView 'Add playlist' [96,54][410,125]>
+<TextView 'Your login is stored only on this device' [96,133][1325,180]>
+<View 'Xtream Codes' [96,209][422,305]>
+<TextView 'Xtream Codes' [144,236][374,278]>
+<Button '' [96,212][422,302]>
+<View 'M3U URL' [446,209][691,305]>
+<TextView 'M3U URL' [494,236][643,278]>
+<Button '' [446,212][691,302]>
+<View 'Stalker portal' [715,209][1030,305]>
+<TextView 'Stalker portal' [763,236][982,278]>
+<Button '' [715,212][1030,302]>
+<View 'Local file' [1054,209][1297,305]>
+<TextView 'Local file' [1102,236][1249,278]>
+<Button '' [1054,212][1297,302]>
+<ScrollView 'Name qa Playlist URL qa EPG URL (optiona' [96,334][1824,668]>
+<TextView 'Name' [96,334][192,376]>
+<EditText 'qa' [128,389][904,485] F>
+<View '' [128,408][904,465]>
+<TextView 'Playlist URL' [96,513][289,555]>
+<EditText 'qa' [128,568][904,664]>
+<TextView 'EPG URL (optional)' [984,334][1293,376]>
+<EditText '' [1016,389][1792,485]>
+<View 'Add playlist' [96,697][536,793]>
+<TextView 'Add playlist' [144,724][333,766]>
+<Button '' [96,700][536,790]>
+<View 'Set up from your phone' [560,697][1160,793]>
+<TextView 'Set up from your phone' [608,724][987,766]>
+<Button '' [560,700][1160,790]>
+<View 'Cancel' [1184,697][1464,793]>
+<TextView 'Cancel' [1232,724][1343,766]>
+<Button '' [1184,700][1464,790]>

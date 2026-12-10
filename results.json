@@ -1,0 +1,213 @@
+{
+ "verdict": "INCOMPLETE",
+ "build": "matriarch-tv.apk sha256 6a8d95f16a8003f137e780c1720d6ba569baffbae2554d823a01091a241a1ac3, from a311bac, published 2026-12-10T17:41:19Z",
+ "results": [
+  {
+   "id": "J00",
+   "title": "Release key and version",
+   "covers": "signing, updates",
+   "status": "PASS",
+   "steps": [
+    "signer: V2 Signer: certificate DN: O=humandx, CN=MatriArch TV\nV2 Signer: certificate SHA-256 digest: 2a48c9abc06cce280394e976ba8b676e196874c15f6580a2b77254d14c834eca",
+    "versionCode 146, last release none",
+    "ok: the APK is signed with the release key (not the debug fallback)",
+    "no earlier release recorded, so the versionCode check starts with this build"
+   ],
+   "shots": [],
+   "detail": "",
+   "requests": [],
+   "budget": 900,
+   "seconds": 0
+  },
+  {
+   "id": "J01",
+   "title": "First run: Welcome screen and remote focus",
+   "covers": "first-run setup",
+   "status": "PASS",
+   "steps": [
+    "ok: remote reaches 'Add playlist' on Welcome",
+    "ok: remote reaches 'Set up from your phone' on Welcome",
+    "ok: remote reaches 'free channels|sample channels' on Welcome"
+   ],
+   "shots": [
+    "J01-01-welcome.png"
+   ],
+   "detail": "",
+   "requests": [],
+   "budget": 900,
+   "layout": [
+    "J01-01-welcome: focus highlight on 'Add playlist' is missing on the left, right side (cut off?)"
+   ],
+   "seconds": 20
+  },
+  {
+   "id": "J02",
+   "title": "Xtream login with an https server URL (the case from the real box)",
+   "covers": "Xtream Codes login",
+   "status": "PASS",
+   "steps": [
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "typed ^Name$: QA Xtream",
+    "typed Server URL: https://matriarch-qa-mock.humandxlab.workers.dev/qa-mock",
+    "typed Username: qa_user",
+    "typed Password: ***",
+    "pressed Add playlist",
+    "ok: Xtream with an https server URL: channels from the mock provider are on screen",
+    "https server https://matriarch-qa-mock.humandxlab.workers.dev/qa-mock keeps no request log; channels on screen are the evidence"
+   ],
+   "shots": [
+    "J02-01-form-filled.png",
+    "J02-02-after-add.png"
+   ],
+   "detail": "",
+   "requests": [],
+   "budget": 900,
+   "layout": [
+    "J02-02-after-add: text overlaps text by 85x42 px: 'Preview starts with the channe' and 'Retry'",
+    "J02-02-after-add: text overlaps text by 108x26 px: 'Favorites' and 'Couldn't play CA | Harbour New'",
+    "J02-02-after-add: text overlaps text by 128x24 px: 'City Desk' and 'Next channel'",
+    "J02-02-after-add: text overlaps text by 128x10 px: '5:00 PM \u2013 6:00 PM' and 'Next channel'",
+    "J02-02-after-add: text overlaps text by 81x10 px: '5:00 PM \u2013 6:00 PM' and 'Back'",
+    "J02-02-after-add: text overlaps text by 24x39 px: 'Headlines' and 'Playlist added'",
+    "J02-02-after-add: text overlaps text by 49x39 px: 'Feature Hour' and 'Playlist added'"
+   ],
+   "seconds": 114
+  },
+  {
+   "id": "J08",
+   "title": "Phone QR setup from Add playlist",
+   "covers": "Add a playlist from a phone by QR code",
+   "status": "PASS",
+   "steps": [
+    "Add playlist form open",
+    "chose ^Xtream Codes$",
+    "QR code opens https://matriarch.humandx.ca/pair?c=875PK25S#k=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYduXmz4YViUwVp5ihXvmNzKrrb-Gy9Lnbf8b-nZos9JbmK0dQGY7mXaVycj2P9XsTm69UonmdYyjqL-opqcl7g",
+    "phone filled: ['selected Xtream Codes (server, username, password)', 'password -> password   password  Password', 'username -> username     Username', 'server -> server https://iptv.humandx.ca    Server address', 'clicked Send to TV']",
+    "phone page problems: ['console error: Loading the script \\'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\\' violates the following Content Security Policy directive: \"script-src \\'self\\'\". Note that \\'script-src-elem\\' was not explicitly set, so \\'script-src\\' is used as a fallback. The action has been blocked.', \"no field for name; fields: [' server https://iptv.humandx.ca    Server address', ' username     Username', ' password   password  Password', ' epg     Guide (EPG) link optional']\"]",
+    "phone page after sending: Sign in to MatriArch TV\n\nCode on your TV: 875P-K25S\n\nYour details are encrypted on this phone and can only be read by your TV.\n\nSent. Your TV will sign in withi",
+    "ok: the TV loaded channels from the phone's login and stayed open"
+   ],
+   "shots": [
+    "J08-01-qr.png",
+    "J08-phone-1.png",
+    "J08-phone-2.png",
+    "J08-phone-3.png",
+    "J08-05-tv-after-phone.png"
+   ],
+   "detail": "",
+   "requests": [
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=***&action=get_live_streams -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=***&action=get_live_categories -> 200 ",
+    "GET http://10.0.2.2:8080/xmltv.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/live/qa_user/***/101.ts -> 200 live",
+    "GET http://10.0.2.2:8080/logos/103.png -> 404 ",
+    "GET http://10.0.2.2:8080/logos/105.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/106.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/101.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/107.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/104.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/102.png -> 200 "
+   ],
+   "budget": 900,
+   "layout": [
+    "J08-01-qr: focus highlight on 'Cancel' is missing on the left, right side (cut off?)"
+   ],
+   "seconds": 48
+  },
+  {
+   "id": "J08b",
+   "title": "Phone QR setup from the Welcome screen",
+   "covers": "Add a playlist from a phone by QR code",
+   "status": "PASS",
+   "steps": [
+    "QR code opens https://matriarch.humandx.ca/pair?c=JX4VY3NG#k=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVBOGYjou1hSgtqgZQWeNYPGtiHmkcFkiqFL5N0rfLZq7RQ3vX7NIT0OZ7-4vOKnn2ktvm65xIb0cUV51uab1kQ",
+    "phone filled: ['selected Xtream Codes (server, username, password)', 'password -> password   password  Password', 'username -> username     Username', 'server -> server https://iptv.humandx.ca    Server address', 'clicked Send to TV']",
+    "phone page problems: ['console error: Loading the script \\'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092\\' violates the following Content Security Policy directive: \"script-src \\'self\\'\". Note that \\'script-src-elem\\' was not explicitly set, so \\'script-src\\' is used as a fallback. The action has been blocked.', \"no field for name; fields: [' server https://iptv.humandx.ca    Server address', ' username     Username', ' password   password  Password', ' epg     Guide (EPG) link optional']\"]",
+    "phone page after sending: Sign in to MatriArch TV\n\nCode on your TV: JX4V-Y3NG\n\nYour details are encrypted on this phone and can only be read by your TV.\n\nSent. Your TV will sign in withi",
+    "ok: the TV loaded channels from the phone's login and stayed open"
+   ],
+   "shots": [
+    "J08b-01-qr.png",
+    "J08b-phone-1.png",
+    "J08b-phone-2.png",
+    "J08b-phone-3.png",
+    "J08b-05-tv-after-phone.png"
+   ],
+   "detail": "",
+   "requests": [
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=***&action=get_live_streams -> 200 ",
+    "GET http://10.0.2.2:8080/player_api.php?username=qa_user&password=***&action=get_live_categories -> 200 ",
+    "GET http://10.0.2.2:8080/xmltv.php?username=qa_user&password=*** -> 200 ",
+    "GET http://10.0.2.2:8080/live/qa_user/***/101.ts -> 200 live",
+    "GET http://10.0.2.2:8080/logos/106.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/104.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/107.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/102.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/105.png -> 200 ",
+    "GET http://10.0.2.2:8080/logos/103.png -> 404 ",
+    "GET http://10.0.2.2:8080/logos/101.png -> 200 "
+   ],
+   "budget": 900,
+   "layout": [
+    "J08b-01-qr: focus highlight on 'Cancel' is missing on the left, right side (cut off?)"
+   ],
+   "seconds": 30
+  },
+  {
+   "id": "J22",
+   "title": "Name reads MatriArch TV",
+   "covers": "branding",
+   "status": "PASS",
+   "steps": [
+    "launcher name from the APK: MatriArch TV",
+    "ok: the Welcome screen says MatriArch TV",
+    "ok: no old names or wrong capitalisation on Welcome",
+    "ok: the launcher name is MatriArch TV (APK says MatriArch TV)",
+    "the moth logo is checked by eye from the welcome and launcher screenshots"
+   ],
+   "shots": [
+    "J22-01-welcome-brand.png",
+    "J22-02-launcher-banner.png"
+   ],
+   "detail": "",
+   "requests": [],
+   "budget": 900,
+   "layout": [
+    "J22-01-welcome-brand: focus highlight on 'Add playlist' is missing on the left, right side (cut off?)",
+    "J22-02-launcher-banner: controls overlap by 8x104 px: 'There is 1 system notification 1' and 'Settings'"
+   ],
+   "seconds": 17
+  },
+  {
+   "id": "J37",
+   "title": "Arrow keys leave every text box on Add playlist",
+   "covers": "remote focus on forms",
+   "status": "NOT TESTED",
+   "steps": [
+    "Add playlist form open",
+    "chose ^M3U URL$",
+    "typed ^Name$: qa",
+    "M3U URL / ^Name$: left the box with down",
+    "typed ^Playlist URL$|^M3U URL$|^URL$: qa",
+    "M3U URL / ^Playlist URL$|^M3U URL$|^URL$: left the box with down",
+    "last keys: ok back down up enter back up up down up down up down up down up down up down up down up down up down; focus ended on 'qa' (128, 389, 904, 485)",
+    "usability: left a text box with Up to reach '^EPG|XMLTV' in the other column"
+   ],
+   "shots": [
+    "J37-01-end.png"
+   ],
+   "detail": "could not move focus to '^EPG|XMLTV'",
+   "requests": [],
+   "budget": 900,
+   "notes": [
+    "left a text box with Up to reach '^EPG|XMLTV' in the other column"
+   ],
+   "seconds": 151
+  }
+ ]
+}
