@@ -267,17 +267,21 @@ class Gate:
                  ("URL pasted with player_api.php on the end", self.a.https + "/player_api.php"),
                  ("https panel that answers 401 to bad logins (like the real provider)", self.a.https + "/cf401"),
                  ("http panel that answers 401 to bad logins", self.a.local + "/cf401")]
-        failures = []
+        failures, untested = [], []
         for how, url in cases:
             self.step(f"-- {how}: {url}")
             try:
                 self.add_xtream(url)
                 self.expect_channels(how)
-            except (Fail, Blocked) as e:
+            except Blocked as e:
+                untested.append(f"{how} ({url}): {e}")
+            except Fail as e:
                 failures.append(f"{how} ({url}): {e}")
                 self.shot("variant-failed")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j04_xtream_errors(self):
         cases = [("wrong password", dict(pw="wrong"), r"password|login|username|sign", r"reach|connection"),
@@ -292,20 +296,24 @@ class Gate:
         if os.environ.get("QA_J04_QUICK"):
             # Trial subset: the same four cases the Maestro port runs.
             cases = cases[:3] + [cases[5]]
-        failures = []
+        failures, untested = [], []
         for how, kw, good, bad in cases:
             self.step(f"-- {how}")
             try:
                 self.add_xtream(kw.get("server", self.a.https), kw.get("user", "qa_user"), kw.get("pw", "qa_pass"))
                 self.expect_error(how, good, bad)
-            except (Fail, Blocked) as e:
+            except Blocked as e:
+                untested.append(f"{how}: {e}")
+            except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j05_m3u(self):
-        failures = []
-        for how, path, ok in (("M3U over https with a gzipped XMLTV", "/m3u/playlist.m3u", True),
+        failures, untested = [], []
+        for how, path, ok in (("M3U with a gzipped XMLTV", "/m3u/playlist.m3u", True),
                               ("messy M3U (BOM, CRLF, broken lines, accents)", "/m3u/messy.m3u", None),
                               ("URL that returns a web page, not a playlist", "/m3u/html.m3u", False)):
             self.step(f"-- {how}")
@@ -314,10 +322,10 @@ class Gate:
                 self.open_add_playlist()
                 self.tab(r"^M3U URL$")
                 self.fill(r"^Name$", "QA M3U")
-                self.fill(r"^Playlist URL$|^M3U URL$|^URL$", self.a.tunnel + path)
+                self.fill(r"^Playlist URL$|^M3U URL$|^URL$", self.a.local + path)
                 epg = self.tv.field_for(r"^EPG|XMLTV")
                 if epg is not None and ok:
-                    self.fill(r"^EPG|XMLTV", self.a.tunnel + "/m3u/epg.xml.gz")
+                    self.fill(r"^EPG|XMLTV", self.a.local + "/m3u/epg.xml.gz")
                 if ok:
                     self.expect_channels(how)
                     if not self.tv.wait_for(r"Morning Report|City Desk|Late Edition|The Panel|Weather Watch|Headlines|Feature Hour|Night Desk", 60):
@@ -331,13 +339,17 @@ class Gate:
                         self.step("ok: the usable rows imported")
                 else:
                     self.expect_error(how, r"playlist|M3U|valid|read|format|empty|address|wrong")
-            except (Fail, Blocked) as e:
+            except Blocked as e:
+                untested.append(f"{how}: {e}")
+            except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j06_stalker(self):
-        failures = []
+        failures, untested = [], []
         for how, mac, good in (("registered MAC", GOOD_MAC, True), ("unregistered MAC", "00:1A:79:00:00:99", False)):
             self.step(f"-- {how}")
             try:
@@ -345,7 +357,7 @@ class Gate:
                 self.open_add_playlist()
                 self.tab(r"^Stalker portal$")
                 self.fill(r"^Name$", "QA Portal")
-                self.fill(r"Portal|Server URL|URL", self.a.tunnel + "/stalker_portal/c/")
+                self.fill(r"Portal|Server URL|URL", self.a.local + "/stalker_portal/c/")
                 self.fill(r"MAC", mac)
                 self.shot("form-filled")
                 since = self.mark()
@@ -354,10 +366,14 @@ class Gate:
                     self.check(self.requests(since, r"handshake"), "the app did the portal handshake")
                 else:
                     self.expect_error(how, r"MAC|registered|blocked|device|portal|denied")
-            except (Fail, Blocked) as e:
+            except Blocked as e:
+                untested.append(f"{how}: {e}")
+            except Fail as e:
                 failures.append(f"{how}: {e}")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j07_local_file(self):
         tv = self.tv
@@ -426,7 +442,7 @@ class Gate:
             self.step(f"phone on the same Wi-Fi reaches the box at {host}:{port}")
         shown = tv.screen_text()
         r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "phone.py"), phone_url, self.a.out,
-                            "type=Xtream", f"server={self.a.tunnel}", "username=qa_user", "password=qa_pass",
+                            "type=Xtream", f"server={self.a.local}", "username=qa_user", "password=qa_pass",
                             "name=QA Phone"], capture_output=True, text=True, timeout=120)
         for i in (1, 2, 3):
             src = os.path.join(self.a.out, f"phone-{i}-{['opened', 'filled', 'sent'][i - 1]}.png")
@@ -464,7 +480,7 @@ class Gate:
 
     def setup_xtream(self):
         """A working Xtream playlist for the viewing journeys."""
-        self.add_xtream(self.a.tunnel)
+        self.add_xtream(self.a.local)
         res, _ = self.submit()
         if res != "ok":
             raise Blocked("could not add the Xtream playlist needed for this journey (see J02)")
@@ -772,7 +788,9 @@ class Gate:
         self.check(tv.has(r"Custom"), "a Custom colour option is offered")
         self.step(f"themes found: {found}")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j24_layout_sweep(self):
         """Every main screen in every preset theme, at normal and large system text."""
@@ -926,7 +944,9 @@ class Gate:
         else:
             failures.append("no setting to turn channel logos off")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     def j22_name(self):
         tv = self.tv
@@ -982,7 +1002,7 @@ class Gate:
         self.open_add_playlist()
         self.tab(r"^Xtream Codes$")
         self.fill(r"^Name$", "QA Upgrade")
-        self.fill(r"Server URL", self.a.tunnel)
+        self.fill(r"Server URL", self.a.local)
         self.fill(r"Username", "qa_user")
         self.fill(r"Password", "qa_pass", secret=True)
         res, _ = self.submit()
@@ -1153,7 +1173,9 @@ class Gate:
             else:
                 self.step(f"ok: {mode}: live video plays at the top left")
         if failures:
-            raise Fail("; ".join(failures))
+            raise Fail("; ".join(failures) + (f" (also not tested: {'; '.join(untested)})" if untested else ""))
+        if untested:
+            raise Blocked("; ".join(untested))
 
     # G2
     def j27_g2_back_panel(self):

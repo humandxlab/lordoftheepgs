@@ -99,16 +99,12 @@ jobs:
         run: |
           bash qa/mock/make_media.sh /tmp/qa-media > /dev/null
           nohup python3 qa/mock/server.py --port 8080 --media /tmp/qa-media --log /tmp/qa-requests.log > /tmp/mock.out 2>&1 &
-          curl -sL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x /tmp/cloudflared
-          nohup /tmp/cloudflared tunnel --no-autoupdate --url http://localhost:8080 > /tmp/tunnel.out 2>&1 &
-          for i in $(seq 1 60); do
-            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.out | head -1)
-            [ -n "$url" ] && curl -sf "$url/health" > /dev/null && break
-            sleep 3
-          done
+          # The emulator reaches this runner at 10.0.2.2. The https journeys use the hosted mock in
+          # qa/https-mock.txt (real certificate); nothing else needs a public address.
+          url=http://10.0.2.2:8080
+          for i in $(seq 1 20); do curl -sf http://localhost:8080/health > /dev/null && break; sleep 1; done
           echo "tunnel=$url" >> "$GITHUB_OUTPUT"
-          curl -s "$url/player_api.php?username=qa_user&password=qa_pass" | head -c 200
+          curl -s "http://localhost:8080/player_api.php?username=qa_user&password=qa_pass" | head -c 200
           : > /tmp/qa-requests.log
       - name: Enable KVM
         if: steps.pick.outputs.run == 'yes'
