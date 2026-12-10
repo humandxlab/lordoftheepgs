@@ -751,13 +751,15 @@ class Gate:
         tv.select(r"^Playlists$", where=SIDE)
         time.sleep(1)
         self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
-        for sec in ("Playlists", "TV Guide", "Appearance", "Playback", "Channels", "Recordings", "Parental control",
-                    "Remote buttons", "Backup and restore"):
+        # Section names changed in 0.1.50 (TV Guide -> EPG, Remote buttons -> Remote control, Channels and
+        # Recordings folded in); each entry accepts the old or the new name.
+        for sec in ("Playlists", "(TV Guide|EPG)", "Appearance", "Playback", "(Parental controls?)",
+                    "(Remote buttons|Remote control)", "(Backup and restore|Other|About)"):
             if not tv.select(rf"^{sec}$", where=SIDE):
                 failures.append(sec)
                 continue
             time.sleep(1)
-            self.shot(re.sub(r"\W+", "-", sec.lower()))
+            self.shot(re.sub(r"\W+", "-", sec.lower()).strip("-"))
             if not tv.alive():
                 raise Fail(f"the app closed opening Settings > {sec}")
         if failures:
@@ -1272,7 +1274,7 @@ class Gate:
         self.check((choices and pct and pct[0] == min(choices)) or (not pct and "Small" in size),
                    f"an untouched text size moves to the new smallest default (reads '{size[:30]}', choices {choices})")
         tv.press("back", wait=1)
-        rows = self.setting_value("TV Guide", r"^Row size|^Guide layout|^Layout|^Density")
+        rows = self.setting_value("(TV Guide|EPG)", r"^Row size|^Guide layout|^Layout|^Density")
         self.check(re.search(r"Compact", rows, re.I), f"an untouched row size moves to the new Compact default (reads '{rows[:30]}')")
 
     def setting_value(self, section, row_rx):
@@ -1323,7 +1325,7 @@ class Gate:
         elif not pct and not re.search(r"Small", size):
             problems.append(f"Text size reads '{size[:40]}', not the smallest size")
         tv.press("back", wait=1)
-        rows = self.setting_value("TV Guide", r"^Row size|^Guide layout|^Layout|^Density")
+        rows = self.setting_value("(TV Guide|EPG)", r"^Row size|^Guide layout|^Layout|^Density")
         self.shot("row-size")
         self.step(f"guide layout row reads '{rows[:60]}'")
         if not re.search(r"Compact", rows, re.I):
@@ -1341,7 +1343,7 @@ class Gate:
             self.shot("movies")
             tv.press("back", wait=1)
         if self.nav(r"^Settings$"):
-            for sec in ("Appearance", "TV Guide", "Playback"):
+            for sec in ("Appearance", "(TV Guide|EPG)", "Playback"):
                 if tv.select(rf"^{sec}$", where=SIDE):
                     time.sleep(1)
                     self.shot("settings-" + re.sub(r"\W+", "-", sec.lower()))
