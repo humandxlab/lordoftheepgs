@@ -1,0 +1,5 @@
+tool	rep	journey	result	seconds	detail
+maestro	1	J01	PASS	48	
+maestro	1	J04	FAIL	179	 wrongpw: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401https: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); cf401http: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58); noserver: at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58);
+maestro	1	J10	FAIL	72	Left from the live airing must reach the previous airing, not the channel column... FAILED Assertion is false: Contains descendants: [".*Harbour News.*"], focused is not visible
+maestro	1	J18	FAIL	29	Assert that "Xtream Codes" is visible... FAILED Run add_xtream.yaml... FAILED
