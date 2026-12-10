@@ -168,7 +168,7 @@ class Gate:
             if not tv.select(r"^Add playlist$"):
                 raise Blocked("could not reach Add playlist on the Welcome screen")
         elif not tv.has(r"Server URL|Xtream Codes"):
-            tv.select(r"^Settings$")
+            self.nav(r"^Settings$")
             tv.select(r"^Playlists$")
             if not tv.select(r"^Add playlist$"):
                 raise Blocked("could not reach Add playlist from Settings")
@@ -614,8 +614,12 @@ class Gate:
         tv.press("ok", wait=5)
         tv.press("menu", wait=2)
         self.shot("player-menu")
+        for _ in range(10):  # the bar can scroll: Multiview may start off screen
+            if tv.has(r"Multiview|Multi-view|Multi view"):
+                break
+            tv.press("right", wait=0.6)
         if not tv.select(r"Multiview|Multi-view|Multi view"):
-            raise Fail("no Multiview in the player menu")
+            raise Fail("no Multiview in the player menu, even after moving along the whole bar")
         time.sleep(2)
         self.shot("multiview-pick")
         since = self.mark()
@@ -627,7 +631,7 @@ class Gate:
     def j13_search(self):
         tv = self.tv
         self.setup_xtream()
-        if not tv.select(r"^Search$"):
+        if not self.nav(r"^Search$"):
             raise Blocked("no Search tab reachable with the remote")
         time.sleep(1)
         err = tv.type_into(r"Search|Channel|name", "Harbour")
@@ -640,7 +644,7 @@ class Gate:
     def j14_vod(self):
         tv = self.tv
         self.setup_xtream()
-        if not tv.select(r"Movies & Series|Movies|VOD"):
+        if not self.nav(r"Movies & Series|^Movies$|VOD"):
             raise Blocked("no Movies & Series tab reachable")
         self.check(tv.wait_for(r"The Moth|Harbour Lights", 30), "the provider's movies are listed")
         self.shot("movies")
@@ -682,7 +686,7 @@ class Gate:
         time.sleep(15)
         self.shot("recording")
         tv.press("back", "back", "back", wait=1.5)
-        if not tv.select(r"^Recordings$"):
+        if not self.nav(r"^Recordings$"):
             raise Blocked("no Recordings tab reachable")
         time.sleep(2)
         self.shot("recordings-list")
@@ -691,7 +695,7 @@ class Gate:
     def j16_wizard(self):
         tv = self.tv
         self.setup_xtream()
-        tv.select(r"^Settings$")
+        self.nav(r"^Settings$")
         if not tv.select(r"EPG Wizard"):
             raise Blocked("EPG Wizard not reachable from Settings")
         time.sleep(2)
@@ -721,7 +725,7 @@ class Gate:
     def j18_settings(self):
         tv = self.tv
         self.setup_xtream()
-        if not tv.select(r"^Settings$"):
+        if not self.nav(r"^Settings$"):
             raise Blocked("no Settings tab reachable")
         failures = []
         tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
@@ -798,7 +802,7 @@ class Gate:
 
     def open_themes(self):
         tv = self.tv
-        tv.select(r"^Settings$")
+        self.nav(r"^Settings$")
         tv.select(r"^Appearance$|^Theme$|^Display$", where=lambda n: n.l < 700 and n.t > 150)
         time.sleep(1)
         return tv.select(r"^Colou?r theme$|^Theme$|^Colou?r scheme$")
@@ -864,7 +868,7 @@ class Gate:
                     tv.press("ok", wait=2)
                     self.shot(f"{scale}-{label}-channel-menu")
                     tv.press("back", wait=1)
-                    tv.select(r"^Settings$")
+                    self.nav(r"^Settings$")
                     tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
                     time.sleep(1)
                     self.shot(f"{scale}-{label}-settings")
@@ -972,7 +976,7 @@ class Gate:
             self.step(f"{name} ({what}): logo area contrast {c}")
             if c is None or c < 3:
                 failures.append(f"{name}: {what} is not visible (contrast {c}:1 against the guide)")
-        tv.select(r"^Settings$")
+        self.nav(r"^Settings$")
         found_toggle = False
         for sec in (r"^Appearance$", r"^TV Guide$", r"^Channels$"):
             tv.select(sec)
@@ -1123,12 +1127,24 @@ class Gate:
                 return
             tv.press("back", wait=1.5)
 
-    def open_settings(self):
+    def nav(self, pattern):
+        """Opens a main section (Settings, Search, Movies & Series, Recordings) the way a person would:
+        the top bar on builds that have one; otherwise Back opens the groups list and its icon rail, and
+        Left widens the rail to show its labels."""
         tv = self.tv
-        if tv.select(r"^Settings$"):
+        if tv.select(pattern):
             return True
-        tv.press("back", wait=1.5)  # with no top bar, Settings lives in the Back panel
-        return tv.select(r"^Settings$")
+        tv.press("back", wait=1.5)
+        if tv.select(pattern):
+            return True
+        tv.press("left", wait=1)
+        if tv.select(pattern):
+            return True
+        tv.press("left", wait=1)
+        return tv.select(pattern)
+
+    def open_settings(self):
+        return self.nav(r"^Settings$")
 
     def choose_theme(self, name):
         tv = self.tv
@@ -1646,7 +1662,7 @@ class Gate:
     def j35_g10_movies(self):
         tv = self.tv
         self.setup_xtream()
-        if not tv.select(r"Movies & Series|Movies|VOD"):
+        if not self.nav(r"Movies & Series|^Movies$|VOD"):
             raise Blocked("no Movies entry reachable with the remote")
         if not tv.wait_for(r"The Moth|Harbour Lights", 30):
             raise Blocked("the provider's movies did not appear")
