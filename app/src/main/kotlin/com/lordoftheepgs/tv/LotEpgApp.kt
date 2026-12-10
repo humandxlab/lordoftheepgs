@@ -462,7 +462,10 @@ internal fun openMultiview(app: AppState) {
     if (mv.entries.size < 2) app.pickTile = mv.entries.size
 }
 
-private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (app.miniGuide) {
+private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (key == Key.Info) {
+    // Info always means the banner, whatever is open over the video (TiviMate).
+    app.miniGuide = false; app.menuOpen = false; app.trackPicker = false; app.showBanner(t); true
+} else if (app.miniGuide) {
     // The channel list handles its own keys, Back included (it steps back from the schedule and groups first).
     false
 } else if (app.menuOpen) when (key) {
@@ -799,6 +802,7 @@ private fun VodBody(app: AppState) {
         continueWatching = cont,
         onMovie = { app.go(Screen.Movie(sourceId, it)) },
         onSeries = { app.go(Screen.SeriesDetails(sourceId, it)) },
+        moviePlot = { m -> app.graph.vodRepository.movieInfo(sourceId, m.streamId)?.plot },
         onContinue = { item ->
             when (item) {
                 is com.lordoftheepgs.core.ingest.ContinueItem.MovieItem -> app.playMovie(sourceId, item.movie, item.point.positionMs)
@@ -1068,7 +1072,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
             ) {
                 if (app.sample || app.onlyFreeChannels) item(key = "leave") {
-                    SideMenuItem((if (app.sample) "Leave the sample" else "Leave free channels") + "\nAdd my playlist", Modifier, lines = 2) { pick { app.leaveFreeChannels() } }
+                    SideMenuItem((if (app.sample) "Leave the sample" else "Leave free channels") + "\nAdd my playlist", Modifier.padding(bottom = LotSpace.s), lines = 2) { pick { app.leaveFreeChannels() } }
                 }
                 items(filters.size, key = { "g$it" }) { i ->
                     val f = filters[i]
@@ -1120,8 +1124,15 @@ private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = 
         ),
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = LotSpace.l, vertical = LotSpace.xs), contentAlignment = Alignment.CenterStart) {
-            Text(label, style = LotType.BodyStrong, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = LotSpace.l, vertical = if (lines > 1) LotSpace.s else LotSpace.xs), contentAlignment = Alignment.CenterStart) {
+            if (lines > 1 && '\n' in label) {
+                // Two separate lines with air between them: the action, then what it leads to.
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    label.split('\n').forEachIndexed { i, line ->
+                        Text(line, style = if (i == 0) LotType.BodyStrong else LotType.Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else Text(label, style = LotType.BodyStrong, maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
     }
 }

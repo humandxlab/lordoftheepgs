@@ -1,7 +1,8 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.lordoftheepgs.feature.vod
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -82,7 +83,27 @@ private class RailItem(
     val rating: Double? = null,
     val meta: String = "",
     val plot: String? = null,
+    /** Set for movies: their synopsis isn't in the list call, so it is fetched when the poster is focused. */
+    val movie: VodStream? = null,
 )
+
+private val CategoryRowHeight = 40.dp
+
+/** Scrolls a list by whole steps (rows), only as far as needed to show the focused one. */
+private class WholeSteps(private val stepPx: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val d = when {
+            offset < 0f -> offset
+            offset + size > containerSize -> offset + size - containerSize
+            else -> 0f
+        }
+        return when {
+            d > 0.5f -> kotlin.math.ceil((d - 0.5f) / stepPx) * stepPx
+            d < -0.5f -> kotlin.math.floor((d + 0.5f) / stepPx) * stepPx
+            else -> 0f
+        }
+    }
+}
 
 private class Rail(val key: String, val title: String, val items: List<RailItem>)
 
@@ -102,6 +123,8 @@ fun VodHomeScreen(
     onContinue: (ContinueItem) -> Unit,
     modifier: Modifier = Modifier,
     initialTab: VodTab = VodTab.Movies,
+    /** A movie's synopsis (Xtream get_vod_info); the list call carries none. */
+    moviePlot: suspend (VodStream) -> String? = { null },
 ) {
     if (movies.isEmpty() && series.isEmpty()) {
         EmptyState(
@@ -113,6 +136,7 @@ fun VodHomeScreen(
     }
 
     var tab by remember { mutableStateOf(initialTab) }
+    val plots = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(VodSort.RecentlyAdded) }
 
@@ -158,10 +182,21 @@ fun VodHomeScreen(
             val rail = rails.getOrElse(selected) { rails.first() }
             val catFocus = remember { FocusRequester() }
             LaunchedEffect(tab) { catFocus.requestWhenReady() }
+            // Categories: fixed-height rows, a list exactly a whole number of rows tall that scrolls a row at a
+            // time, so the last visible category is never cut in half at the bottom.
+            val catStepPx = with(androidx.compose.ui.platform.LocalDensity.current) { (CategoryRowHeight + LotSpace.xs).toPx() }
+            val wholeRows = remember(catStepPx) { WholeSteps(catStepPx) }
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LotSpace.l)) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides wholeRows) {
                 LazyColumn(
-                    Modifier.width(300.dp).fillMaxHeight(),
-                    contentPadding = PaddingValues(vertical = 12.dp),
+                    Modifier.width(300.dp).fillMaxHeight()
+                        .layout { m, c ->
+                            val gapPx = catStepPx - CategoryRowHeight.toPx()
+                            val n = if (c.hasBoundedHeight) kotlin.math.floor((c.maxHeight + gapPx) / catStepPx).toInt().coerceAtLeast(1) else 0
+                            val h = if (c.hasBoundedHeight) (n * catStepPx - gapPx).toInt().coerceIn(0, c.maxHeight) else c.maxHeight
+                            val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+                            layout(p.width, p.height) { p.place(0, 0) }
+                        },
                     verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
                 ) {
                     items(rails.size, key = { rails[it].key }) { i ->
@@ -169,7 +204,7 @@ fun VodHomeScreen(
                             "${rails[i].title}  ${rails[i].items.size}",
                             selected = i == selected,
                             onClick = { selected = i },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().height(CategoryRowHeight)
                                 .then(if (i == selected) Modifier.focusRequester(catFocus) else Modifier)
                                 .focusProperties {
                                     right = gridFocus
@@ -179,8 +214,19 @@ fun VodHomeScreen(
                         )
                     }
                 }
+                }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
-                    DetailsHeader(focusedItem ?: rail.items.firstOrNull(), rail.title)
+                    val shownItem = focusedItem ?: rail.items.firstOrNull()
+                    // Fetch the focused movie's synopsis after a short pause (not for every poster passed over),
+                    // and keep it for the visit.
+                    LaunchedEffect(shownItem?.key) {
+                        val item = shownItem ?: return@LaunchedEffect
+                        val m = item.movie ?: return@LaunchedEffect
+                        if (item.plot != null || plots.containsKey(m.streamId)) return@LaunchedEffect
+                        kotlinx.coroutines.delay(350)
+                        plots[m.streamId] = runCatching { moviePlot(m) }.getOrNull()?.takeIf { it.isNotBlank() }.orEmpty()
+                    }
+                    DetailsHeader(shownItem, rail.title, shownItem?.plot ?: shownItem?.movie?.let { plots[it.streamId] }?.takeIf { it.isNotEmpty() })
                     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                     LaunchedEffect(selected, tab, query) { gridState.scrollToItem(0) }
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -293,6 +339,7 @@ private fun buildRails(
         fun item(m: VodStream) = RailItem(
             "m:${m.streamId}", m.name, m.icon, null, { onMovie(m) }, rating = m.rating?.takeIf { it > 0 },
             meta = listOfNotNull("Movie", Regex("""\((19|20)\d\d\)""").find(m.name)?.value?.trim('(', ')')).joinToString(" · "),
+            movie = m,
         )
         if (query.isNotEmpty()) {
             if (shown.isNotEmpty()) out += Rail("results", "Results", shown.map(::item))
@@ -330,7 +377,7 @@ private fun buildRails(
 }
 
 @Composable
-private fun DetailsHeader(item: RailItem?, category: String) {
+private fun DetailsHeader(item: RailItem?, category: String, plot: String? = item?.plot) {
     // Short enough that a full row of posters fits below it on a 540 dp TV screen.
     Box(Modifier.fillMaxWidth().height(150.dp)) {
         if (item?.art != null) {
@@ -351,7 +398,7 @@ private fun DetailsHeader(item: RailItem?, category: String) {
                 }
                 if (!item?.meta.isNullOrEmpty()) Text(item!!.meta, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1)
             }
-            item?.plot?.let { Text(it, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+            plot?.let { Text(it, style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             Text(category, style = LotType.Label, color = LotFocus.Border, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

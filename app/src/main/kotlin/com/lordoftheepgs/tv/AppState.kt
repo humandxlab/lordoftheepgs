@@ -114,6 +114,8 @@ class AppState(
     fun dismissUpdate() {
         val n = updateNotice ?: return
         updateNotice = null
+        // The notice's button held focus; hand it back to the guide grid, not the filter chips above it.
+        guideRefocus++
         scope.launch { graph.updateChecker.dismiss(n.versionCode) }
     }
     var addError: String? by mutableStateOf(null)

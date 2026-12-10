@@ -79,7 +79,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-private val ChannelColumnWidth = 220.dp
+// Wide enough for most channel names in full ("Big Buck Bunny"), not "Big Buc…".
+private val ChannelColumnWidth = 280.dp
 
 /** Row sizes per density. The slot is the row plus 3dp above and below so scale and glow are not clipped. */
 private class DensitySpec(
@@ -102,7 +103,8 @@ private val DpPerMinute = 4.dp
 // Chip row (about 54 dp) + title + time line + two synopsis lines, so the synopsis never runs under the ruler.
 private val HeroHeight = 184.dp
 private val RulerHeight = 28.dp
-private const val WindowSlots = 13 // 6.5 h, scrolled so that now - 30 min starts at the left edge
+private const val WindowSlots = 17 // 8.5 h from 2.5 h back, scrolled so that now - 30 min starts at the left edge
+private const val BackSlots = 5 // earlier airings stay reachable with Left (catch-up), off screen at first
 
 private class FocusedCell(val channel: Channel, val cell: GuideCell)
 
@@ -132,7 +134,7 @@ fun GuideScreen(
 ) {
     val holding = androidx.compose.runtime.rememberUpdatedState(holdFocus)
     val spec = density.spec()
-    val baseWindow = GuideWindow.around(now, slots = WindowSlots)
+    val baseWindow = GuideWindow.around(now, slots = WindowSlots, back = BackSlots)
     // Day jump: minutes added to the base window, always within the span of the loaded listings.
     val offsetMinutes = remember { mutableStateOf(0L) }
     val window = if (offsetMinutes.value == 0L) baseWindow else GuideWindow(
@@ -184,7 +186,7 @@ fun GuideScreen(
             Box(Modifier.width(ChannelColumnWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 if (offsetMinutes.value != 0L) {
                     Text(
-                        GuideDayJump.dayLabel(window.start.plusSeconds(60 * 60), now, zone),
+                        GuideDayJump.dayLabel(window.start.plusSeconds((BackSlots + 1) * 30 * 60L), now, zone),
                         Modifier.padding(start = LotSpace.m),
                         style = LotType.Caption,
                         color = LotFocus.Border,
@@ -230,7 +232,14 @@ fun GuideScreen(
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 0.dp, bottom = spec.rowSlot + 12.dp),
                 state = listState,
-                modifier = Modifier.fillMaxSize().focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
+                modifier = Modifier.fillMaxWidth()
+                    // Exactly a whole number of rows tall: the bottom row is never cut by the screen edge.
+                    .layout { m, c ->
+                        val h = if (c.hasBoundedHeight) (kotlin.math.floor(c.maxHeight / rowPx) * rowPx).toInt().coerceAtLeast(c.minHeight) else c.maxHeight
+                        val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+                        layout(p.width, p.height) { p.place(0, 0) }
+                    }
+                    .focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
             ) {
                 items(channels, key = { it.id.value }) { channel ->
                     val cells = remember(channel.id, window, schedules[channel.id]) {
@@ -256,11 +265,6 @@ fun GuideScreen(
                 }
             }
             }
-            // Soft fade so the row cut by the bottom safe area reads as "more below".
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp)
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Purple.Background))),
-            )
         }
     }
 
@@ -396,7 +400,8 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             var t = window.start
             while (t.isBefore(window.end)) {
                 val x = DpPerMinute * Duration.between(window.start, t).toMinutes().toFloat()
-                if ((!showNow || x < nowX - 84.dp || x > nowX + 64.dp) && x < total - 64.dp) {
+                // Labels give way to the Now pill (wider margin on the left, where a label's own width runs into it).
+                if ((!showNow || x < nowX - 104.dp || x > nowX + 72.dp) && x < total - 64.dp) {
                     Text(
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart)
@@ -411,7 +416,8 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
             if (showNow) Text(
                 "Now",
                 Modifier
-                    .offset(x = nowX - 20.dp)
+                    // Never further left than the visible edge, so it never reads as "ow" after scrolling right.
+                    .offset { androidx.compose.ui.unit.IntOffset(maxOf((nowX - 20.dp).roundToPx(), scroll.value), 0) }
                     .align(Alignment.CenterStart)
                     .background(colors.nowLine, LotShape.Pill)
                     .padding(horizontal = LotSpace.m, vertical = 2.dp),
@@ -464,9 +470,9 @@ private fun GuideRow(
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = LotSpace.m),
+                .padding(horizontal = LotSpace.s),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(LotSpace.m),
+            horizontalArrangement = Arrangement.spacedBy(LotSpace.s),
         ) {
             Text(channel.displayNumber.orEmpty(), style = spec.channelNumber, color = LotSurface.TextTertiary, maxLines = 1)
             ChannelLogoTile(channel)

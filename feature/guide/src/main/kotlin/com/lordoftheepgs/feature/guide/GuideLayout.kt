@@ -10,11 +10,14 @@ data class GuideWindow(val start: Instant, val end: Instant) {
     val minutes: Long get() = Duration.between(start, end).toMinutes()
 
     companion object {
-        /** Starts at the half hour before [now], minus one slot so recent airings (catch-up) are visible. */
-        fun around(now: Instant, slotMinutes: Long = 30, slots: Int = 4): GuideWindow {
+        /**
+         * Starts at the half hour before [now], minus [back] slots so recent airings (catch-up) are in the
+         * grid: Left from the live cell then reaches earlier airings instead of the channel column.
+         */
+        fun around(now: Instant, slotMinutes: Long = 30, slots: Int = 4, back: Int = 1): GuideWindow {
             val slotSeconds = slotMinutes * 60
             val floored = Instant.ofEpochSecond(now.epochSecond - Math.floorMod(now.epochSecond, slotSeconds))
-            val start = floored.minusSeconds(slotSeconds)
+            val start = floored.minusSeconds(slotSeconds * back)
             return GuideWindow(start, start.plusSeconds(slotSeconds * slots))
         }
     }

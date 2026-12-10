@@ -364,27 +364,54 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
 data class BarItem(val glyph: String, val label: String, val onClick: () -> Unit)
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     var barFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { repeat(40) { if (barFocused) return@LaunchedEffect; runCatching { first.requestFocus() }; withFrameNanos { } } }
+    // Size the items so a whole number of them fills the width: no label sits half off the screen edge.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+    val gap = LotSpace.s
+    val usable = maxWidth - 96.dp
+    val count = ((usable + gap) / (112.dp + gap)).toInt().coerceAtLeast(1)
+    val itemWidth = (usable - gap * (count - 1)) / count
+    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { (itemWidth + gap).toPx() }
+    // Scroll by whole items (no TV pivot), inside side margins that are outside the scrolling area, so the
+    // row always shows whole items, never a label cut at an edge.
+    val wholeItems = remember(stepPx) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                val d = when {
+                    offset < 0f -> offset
+                    offset + size > containerSize -> offset + size - containerSize
+                    else -> 0f
+                }
+                return when {
+                    d > 0.5f -> kotlin.math.ceil((d - 0.5f) / stepPx) * stepPx
+                    d < -0.5f -> kotlin.math.floor((d + 0.5f) / stepPx) * stepPx
+                    else -> 0f
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides wholeItems) {
     LazyRow(
-        modifier.fillMaxWidth()
+        Modifier.fillMaxWidth()
             .onFocusChanged { barFocused = it.hasFocus }
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
             .padding(vertical = LotSpace.l)
+            .padding(horizontal = 48.dp)
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.Back || e.key == Key.Escape || e.key == Key.Menu) { if (e.type == KeyEventType.KeyUp) onClose(); true } else false
             },
-        contentPadding = PaddingValues(horizontal = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(LotSpace.s),
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         items(items.size) { i ->
             val item = items[i]
             var hasFocus by remember { mutableStateOf(false) }
             Surface(
                 onClick = item.onClick,
-                modifier = Modifier.width(132.dp).then(if (i == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged { hasFocus = it.isFocused },
+                modifier = Modifier.width(itemWidth).then(if (i == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged { hasFocus = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(shape = LotShape.Card),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent, contentColor = LotSurface.TextPrimary, focusedContentColor = LotSurface.TextPrimary),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
@@ -399,5 +426,7 @@ fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier 
                 }
             }
         }
+    }
+    }
     }
 }
