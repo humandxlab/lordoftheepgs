@@ -485,12 +485,32 @@ class AppState(
             try {
                 // A server that never answers shouldn't leave "Checking your login…" up forever.
                 // The network call itself can't be interrupted, so wait on it with a time limit and let it finish unseen.
-                val pending = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob()).async { graph.sourceRepository.verify(draft) }
-                val checked = kotlinx.coroutines.withTimeoutOrNull(45_000) { pending.await() }
-                    ?: VerifyResult.Unreachable(VerifyResult.Reason.Timeout)
+                suspend fun check(d: SourceDraft, limitMs: Long): VerifyResult {
+                    val pending = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob()).async { graph.sourceRepository.verify(d) }
+                    return kotlinx.coroutines.withTimeoutOrNull(limitMs) { pending.await() }
+                        ?: VerifyResult.Unreachable(VerifyResult.Reason.Timeout)
+                }
+                // An address typed without http:// or https://: try https first (many servers are https only),
+                // then plain http, each with its own time limit, and keep whichever answered.
+                val typed = draft.serverUrl.trim()
+                val bare = !typed.startsWith("http://", true) && !typed.startsWith("https://", true)
+                var used = draft
+                var checked: VerifyResult
+                if (bare) {
+                    used = draft.copy(serverUrl = "https://$typed")
+                    busy = "Checking your login (secure)…"
+                    checked = check(used, 20_000)
+                    if (checked is VerifyResult.Unreachable) {
+                        used = draft.copy(serverUrl = "http://$typed")
+                        busy = "Checking your login…"
+                        checked = check(used, 25_000)
+                    }
+                } else {
+                    checked = check(draft, 45_000)
+                }
                 when (val result = checked) {
                     VerifyResult.Ok -> {
-                        val id = graph.sourceRepository.add(draft)
+                        val id = graph.sourceRepository.add(used)
                         // The free channels are a stand-in until the viewer has their own: once a real playlist
                         // is in, the demo goes, channels, groups and guide rows with it.
                         if (!isFreeChannels(draft.serverUrl)) removeFreeChannels()
@@ -501,7 +521,13 @@ class AppState(
                         home()
                         say("Playlist added")
                     }
-                    else -> { busy = null; addError = verifyMessage(result, draft.kind); onProblem() }
+                    else -> {
+                        busy = null
+                        addError = if (bare && result is VerifyResult.Unreachable && result.reason != VerifyResult.Reason.UnknownHost) {
+                            "Couldn't reach that server with https:// or http://. Check the address and port, or type the full address your provider gave you."
+                        } else verifyMessage(result, draft.kind)
+                        onProblem()
+                    }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
