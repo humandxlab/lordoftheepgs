@@ -85,9 +85,16 @@ jobs:
           [ "$GOT" = "$WANT" ] || { echo "::error::APK is not signed with the stable key"; exit 1; }
       - name: Attach APK to the latest test build release
         if: steps.walk.outcome == 'success' && steps.signer.outcome == 'success'
+        # GitHub's API sometimes answers 500 for a moment: retry, and never fail the run over it (failed runs
+        # email the owner). The builder checks the release's commit and checksum after every run anyway.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk matriarch-tv.apk
-          gh release delete test-build --yes --cleanup-tag || true
-          gh release create test-build matriarch-tv.apk --title "Test build" --notes "Latest build from main (${GITHUB_SHA::7}). Install on a Google TV, Android TV or Fire TV box with a downloader app." --prerelease
+          for i in 1 2 3 4 5; do
+            gh release delete test-build --yes --cleanup-tag || true
+            if gh release create test-build matriarch-tv.apk --title "Test build" --notes "Latest build from main (${GITHUB_SHA::7}). Install on a Google TV, Android TV or Fire TV box with a downloader app." --prerelease; then exit 0; fi
+            echo "Release upload failed (attempt $i); retrying"; sleep $((i * 15))
+          done
+          echo "::warning::Could not publish the APK to test-build"
