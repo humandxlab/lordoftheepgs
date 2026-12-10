@@ -12,8 +12,15 @@ class PlaylistFormTest {
         assertNull(PlaylistForm.Xtream("Home", "http://host:8080", "u", "p").validate())
     }
 
-    @Test fun xtreamNeedsHttpScheme() {
-        assertNotNull(PlaylistForm.Xtream("Home", "host:8080", "u", "p").validate())
+    @Test fun xtreamBareHostAccepted() {
+        // Adding the playlist tries https:// then http:// for an address typed without a scheme.
+        assertNull(PlaylistForm.Xtream("Home", "host:8080", "u", "p").validate())
+        assertNotNull(PlaylistForm.Xtream("Home", "ftp://host:8080", "u", "p").validate())
+        assertNotNull(PlaylistForm.Xtream("Home", "host name", "u", "p").validate())
+    }
+
+    @Test fun epgUrlStillNeedsScheme() {
+        assertNotNull(PlaylistForm.M3u("A", "https://host/list.m3u", "host/epg.xml").validate())
     }
 
     @Test fun xtreamNeedsCredentials() {

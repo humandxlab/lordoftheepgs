@@ -30,7 +30,7 @@ sealed interface PlaylistForm {
     ) : PlaylistForm {
         override fun validate(): String? =
             FormRules.name(name) ?: FormRules.url(playlistUrl, "Playlist URL")
-                ?: if (epgUrl.isNotBlank()) FormRules.url(epgUrl, "EPG URL") else null
+                ?: if (epgUrl.isNotBlank()) FormRules.url(epgUrl, "EPG URL", allowBare = false) else null
 
         override fun toString() = "M3u(name=$name, url=***, epg=***)"
     }
@@ -67,12 +67,17 @@ internal object FormRules {
 
     fun name(value: String): String? = if (value.isBlank()) "Give the playlist a name." else null
 
-    fun url(value: String, label: String): String? {
+    /**
+     * A bare address such as "example.com:8080" is accepted when [allowBare]: adding the playlist then
+     * tries https:// first and falls back to http://, the way providers' own setup notes are written.
+     */
+    fun url(value: String, label: String, allowBare: Boolean = true): String? {
         val v = value.trim()
         if (v.isEmpty()) return "Enter the $label."
         val rest = when {
             v.startsWith("http://", true) -> v.substring(7)
             v.startsWith("https://", true) -> v.substring(8)
+            allowBare && !v.contains("://") -> v
             else -> return "$label must start with http:// or https://."
         }
         if (rest.isEmpty() || rest.any { it.isWhitespace() } || rest.startsWith("/")) return "$label is not a valid address."
