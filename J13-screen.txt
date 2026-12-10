@@ -1,0 +1,10 @@
+<FrameLayout 'Search channels and programmes Search th' [0,0][1920,1080]>
+<LinearLayout 'Search channels and programmes Search th' [0,0][1920,1080]>
+<FrameLayout 'Search channels and programmes Search th' [0,0][1920,1080]>
+<ComposeView 'Search channels and programmes Search th' [0,0][1920,1080]>
+<View 'Search channels and programmes Search th' [0,0][1920,1080]>
+<EditText 'Search channels and programmes' [144,54][1776,182] F>
+<TextView 'Search channels and programmes' [144,90][880,147]>
+<View '' [144,90][484,147]>
+<TextView 'Search the guide' [779,564][1141,621]>
+<TextView 'Type a channel name, a number or a progr' [400,645][1520,692]>
