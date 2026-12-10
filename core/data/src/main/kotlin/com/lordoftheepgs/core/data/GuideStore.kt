@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import java.time.Instant
 
@@ -19,6 +22,8 @@ data class GuideSnapshot(
     val streamUrls: Map<ChannelId, String>,
     val favorites: List<ChannelId>,
     val recents: List<ChannelId>,
+    /** False for the first, channels-only snapshot at launch: listings are still being read, not missing. */
+    val listingsLoaded: Boolean = true,
 )
 
 /** Reads the store as model types for the screens. */
@@ -37,10 +42,22 @@ class GuideStore(private val db: GuideDatabase) {
     var lastSchedules: Map<ChannelId, List<Airing>> = emptyMap()
     var lastFavorites: List<ChannelId> = emptyList()
     var lastRecents: List<ChannelId> = emptyList()
+    // Time to usable: the channel list paints (and the last channel starts) before any listings are read.
+    // Then the next few hours arrive, which is what the screen shows first, then the whole window. On a
+    // 33,000-channel lineup the whole window is hundreds of thousands of rows and took seconds to read.
+    val now = Instant.now()
+    val nearFrom = maxOf(from, now.minusSeconds(NEAR_BACK_SEC))
+    val nearTo = minOf(to, now.plusSeconds(NEAR_AHEAD_SEC))
+    val airingsFlow = flow<List<AiringEntity>?> {
+        emit(null)
+        if (nearFrom < nearTo) emit(db.airings().observeGuideWindow(nearFrom.epochSecond, nearTo.epochSecond).first())
+        emitAll(db.airings().observeGuideWindow(from.epochSecond, to.epochSecond))
+    }
+    var firstSent = false
     return combine(
         db.channels().observeVisible(),
         db.channels().observeGroups(),
-        db.airings().observeGuideWindow(from.epochSecond, to.epochSecond),
+        airingsFlow,
         db.viewer().observeFavorites(),
         db.viewer().observeRecents(),
     ) { channels, groups, airings, favorites, recents ->
@@ -64,7 +81,7 @@ class GuideStore(private val db: GuideDatabase) {
             lastUrls = channels.associate { ChannelId(it.id) to it.streamUrl }
             lastChannelRows = channels; lastGroupRows = groups
         }
-        if (airings != lastAiringRows) {
+        if (airings != null && airings != lastAiringRows) {
             lastSchedules = airings.groupBy { ChannelId(it.channelId) }.mapValues { (id, list) ->
                 list.map { Airing(it.id, id, it.title, Instant.ofEpochSecond(it.startEpochSec), Instant.ofEpochSecond(it.endEpochSec), it.description, it.subTitle) }
             }
@@ -80,11 +97,13 @@ class GuideStore(private val db: GuideDatabase) {
             streamUrls = lastUrls,
             favorites = lastFavorites,
             recents = lastRecents,
+            listingsLoaded = lastAiringRows != null,
         )
     }
         // A sync writes in batches and every batch re-runs the query: build snapshots off the main thread, drop
         // the ones a newer write has already replaced, and wait for writes to settle before rebuilding.
-        .debounce(SETTLE_MS)
+        // The first snapshot goes out at once; later ones wait for writes to settle.
+        .debounce { if (firstSent) SETTLE_MS else { firstSent = true; 0L } }
         .conflate()
         .flowOn(Dispatchers.Default)
     }
@@ -103,6 +122,8 @@ class GuideStore(private val db: GuideDatabase) {
 
     private companion object {
         const val SETTLE_MS = 400L
+        const val NEAR_BACK_SEC = 60L * 60
+        const val NEAR_AHEAD_SEC = 4L * 60 * 60
         const val LAST_CHANNEL = "last_channel"
     }
 }

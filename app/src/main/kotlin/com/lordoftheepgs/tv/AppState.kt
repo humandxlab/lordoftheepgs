@@ -250,6 +250,8 @@ class AppState(
     /** Asks the provider's per-channel guide for [ids] that have no listings (at most once a minute each). */
     fun wantShortEpg(ids: List<ChannelId>) {
         if (sample) return
+        // Listings still loading at launch: they're probably there, so don't ask the provider yet.
+        if (snapshot?.listingsLoaded != true) return
         val base = snapshot?.schedules.orEmpty()
         val nowMs = System.currentTimeMillis()
         ids.forEach { id ->
@@ -778,7 +780,8 @@ class AppState(
     /** Tunes a channel. In sample mode there's no stream, so it only moves the "playing" marker. */
     fun tune(channel: Channel, nowMillis: Long, record: Boolean = true) {
         showBanner(nowMillis)
-        wantShortEpg(listOf(channel.id))
+        // Ask for this channel's short guide once the stream has had a head start, not alongside it.
+        scope.launch { kotlinx.coroutines.delay(3_000); wantShortEpg(listOf(channel.id)) }
         catchupPlaying = false
         if (sample) {
             if (channel.id in Fixtures.failingChannels) {

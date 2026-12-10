@@ -101,6 +101,8 @@ private fun GuideDensity.spec(): DensitySpec = when (this) {
 
 private const val ReplayGlyph = "\u21BA"
 private val DpPerMinute = 4.dp
+private const val VIEW_HOURS = 4
+private const val CELL_MARGIN_HOURS = 3
 // Chip row (about 54 dp) + title + time line + two synopsis lines, so the synopsis never runs under the ruler.
 private val HeroHeight = 184.dp
 private val RulerHeight = 28.dp
@@ -163,6 +165,12 @@ fun GuideScreen(
     val visibleFocus = remember { FocusRequester() }
     val firstVisibleId by remember(channels) { androidx.compose.runtime.derivedStateOf { channels.getOrNull(listState.firstVisibleItemIndex)?.id } }
     val localDensity = LocalDensity.current
+    // Rows only build the programme cells near what's on screen (3 hours either side of the view, moving in
+    // whole hours), not all 36 hours: a row scrolling into view used to build about 70 focusable cells at once.
+    val pxPerHour = with(localDensity) { (DpPerMinute * 60f).toPx() }
+    val viewHour by remember(scroll, pxPerHour) { androidx.compose.runtime.derivedStateOf { (scroll.value / pxPerHour).toInt() } }
+    val composeFromMin = (viewHour - CELL_MARGIN_HOURS) * 60L
+    val composeToMin = (viewHour + VIEW_HOURS + CELL_MARGIN_HOURS) * 60L
     // Worked out once per lineup and playing channel, not on every recomposition (33,000 rows on DS's provider).
     val targetIndex = remember(channels, playing) { channels.indexOfFirst { it.id == playing }.coerceAtLeast(0) }
     val targetId = channels.getOrNull(targetIndex)?.id
@@ -269,6 +277,8 @@ fun GuideScreen(
                         onSelect = { cell -> onSelect(channel.id, cell) },
                         onChannel = onChannel?.let { cb -> { cb(channel.id) } },
                         onGroups = onGroups,
+                        composeFromMin = composeFromMin,
+                        composeToMin = composeToMin,
                     )
                     }
                 }
@@ -465,6 +475,9 @@ private fun GuideRow(
     /** Set on the first row in view: lands focus on its live cell when nothing else can take it. */
     visibleRequester: FocusRequester? = null,
     onGroups: (() -> Unit)? = null,
+    /** Minutes from the row's start: only cells overlapping this range are built; the rest are empty space. */
+    composeFromMin: Long = Long.MIN_VALUE,
+    composeToMin: Long = Long.MAX_VALUE,
 ) {
     val colors = LocalGuideColors.current
     var rowFocused by remember { mutableStateOf(false) }
@@ -517,12 +530,24 @@ private fun GuideRow(
         // Left goes to the previous airing even when it is scrolled out of view; spatial search would otherwise
         // pick the channel column, which is closer on screen. Only the first cell's Left reaches the column.
         val cellFocus = remember(cells) { List(cells.size) { FocusRequester() } }
+        // Which cells are built: those overlapping the range, plus the live cell and the last focused one.
+        val minutes = remember(cells) { LongArray(cells.size) { Duration.between(cells[it].start, cells[it].end).toMinutes() } }
+        val shown = remember(cells, composeFromMin, composeToMin, focusTarget, lastCell) {
+            var at = 0L
+            BooleanArray(cells.size) { i ->
+                val from = at; at += minutes[i]
+                (at > composeFromMin && from < composeToMin) || cells[i] == focusTarget || cells[i] == lastCell || (focusTarget == null && i == 0)
+            }
+        }
         Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll).padding(vertical = (spec.rowSlot - spec.rowHeight) / 2)) {
             var startX = 0.dp
+            var gap = 0.dp
             cells.forEachIndexed { index, cell ->
-                val width = DpPerMinute * Duration.between(cell.start, cell.end).toMinutes().toFloat()
+                val width = DpPerMinute * minutes[index].toFloat()
                 val cellStart = startX
                 startX += width
+                if (!shown[index]) { gap += width; return@forEachIndexed }
+                if (gap > 0.dp) { Spacer(Modifier.width(gap)); gap = 0.dp }
                 GuideCellView(
                     startX = cellStart,
                     scroll = scroll,
@@ -537,12 +562,13 @@ private fun GuideRow(
                         .focusRequester(cellFocus[index])
                         .then(if (lastFocus != null && cell == lastCell) Modifier.focusRequester(lastFocus) else Modifier)
                         .then(if (visibleRequester != null && cell == (focusTarget ?: cells.firstOrNull())) Modifier.focusRequester(visibleRequester) else Modifier)
-                        .then(if (index > 0) Modifier.focusProperties { left = cellFocus[index - 1] } else Modifier)
-                        .then(if (index < cells.lastIndex) Modifier.focusProperties { right = cellFocus[index + 1] } else Modifier),
+                        .then(if (index > 0 && shown[index - 1]) Modifier.focusProperties { left = cellFocus[index - 1] } else Modifier)
+                        .then(if (index < cells.lastIndex && shown[index + 1]) Modifier.focusProperties { right = cellFocus[index + 1] } else Modifier),
                     onFocused = { onFocused(cell) },
                     onClick = { onSelect(cell) },
                 )
             }
+            if (gap > 0.dp) Spacer(Modifier.width(gap))
         }
     }
 }

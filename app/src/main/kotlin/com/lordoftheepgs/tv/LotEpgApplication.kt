@@ -12,7 +12,7 @@ class LotEpgApplication : Application() {
         com.lordoftheepgs.core.ingest.AppIdentity.userAgent = "MatriArchTV/${BuildConfig.VERSION_NAME}"
         com.lordoftheepgs.feature.player.PlayerNetwork.userAgent = "MatriArchTV/${BuildConfig.VERSION_NAME}"
         DataGraph.get(this).crashLog.install()
-        if (BuildConfig.DEBUG) MainThreadWatchdog.start()
+        MainThreadWatchdog.start(strict = BuildConfig.DEBUG)
         val hours = getSharedPreferences("lot_settings", MODE_PRIVATE).getString(AppState.KEY_SETTINGS, null)
             ?.let(SettingsCodec::decode)?.refreshIntervalHours ?: 24
         SyncScheduler.schedule(this, interval = Duration.ofHours(hours.toLong()))
@@ -20,19 +20,24 @@ class LotEpgApplication : Application() {
 }
 
 /**
- * Debug builds only: StrictMode reports disk and network work on the main thread, and a watchdog logs the main
- * thread's stack whenever it stops answering for more than [LIMIT_MS], so the emulator check and logcat show
- * what blocked it.
+ * Logs the main thread's stack whenever it stops answering for more than [LIMIT_MS], in every build, so a
+ * stall on a real box shows up in logcat (tag MatriArchJank) with what it was doing: one stack when it is
+ * first seen, another if it is still stuck, and the total once it frees up. Costs one message every 300 ms.
+ * Debug builds also turn on StrictMode for disk and network work on the main thread.
  */
 internal object MainThreadWatchdog {
-    private const val LIMIT_MS = 400L
-    private const val TAG = "MainThreadWatchdog"
+    private const val LIMIT_MS = 150L
+    private const val TAG = "MatriArchJank"
 
-    fun start() {
-        android.os.StrictMode.setThreadPolicy(
-            android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build(),
-        )
+    fun start(strict: Boolean) {
+        if (strict) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build(),
+            )
+        }
         val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val mainThread = android.os.Looper.getMainLooper().thread
+        fun stack() = mainThread.stackTrace.take(30).joinToString("\n  at ")
         Thread({
             while (true) {
                 val answered = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -40,11 +45,15 @@ internal object MainThreadWatchdog {
                 main.post { answered.set(true) }
                 Thread.sleep(LIMIT_MS)
                 if (!answered.get()) {
-                    val stack = android.os.Looper.getMainLooper().thread.stackTrace.take(25).joinToString("\n  at ")
-                    while (!answered.get()) Thread.sleep(50)
-                    android.util.Log.w(TAG, "Main thread blocked ${android.os.SystemClock.uptimeMillis() - sent} ms at:\n  at $stack")
+                    val first = stack()
+                    Thread.sleep(LIMIT_MS)
+                    val second = if (!answered.get()) stack() else null
+                    while (!answered.get()) Thread.sleep(20)
+                    val ms = android.os.SystemClock.uptimeMillis() - sent
+                    android.util.Log.w(TAG, "Main thread blocked $ms ms. At ${LIMIT_MS} ms:\n  at $first" +
+                        (second?.let { "\nAt ${LIMIT_MS * 2} ms:\n  at $it" } ?: ""))
                 }
-                Thread.sleep(200)
+                Thread.sleep(150)
             }
         }, TAG).apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
