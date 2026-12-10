@@ -4,15 +4,22 @@ Responsiveness check on a real Android TV box over adb (LAN), for MatriArch TV a
 
 Usage (the device address is given at run time only; never write it into the repo):
     python3 tools/perf-shield.py DEVICE_IP[:PORT] [--apps matriarch,tivimate] [--runs 3] [--out perf-results]
+        [--only start,memory,zap,guide] [--mem-seconds 30] [--baseline perf-results/perf-OLD.json]
+
+--only picks the sections to run (all by default), so a run fits a 10-minute window.
+--baseline prints each number next to the same number from an earlier run (for example 0.1.49 against 0.1.50).
 
 What it measures, per app, one app at a time:
   - cold start: am start -W (TotalTime / WaitTime), several runs
-  - cold start to video playing: time until the app's media session reports PLAYING
+  - time to usable: the "Fully drawn" line the app logs once its real content is on screen (MatriArch reports it
+    from 0.1.50; apps that never report it fall back to WaitTime)
+  - cold start to video playing: media session PLAYING, or the app's audio track started (works for apps without
+    a media session)
   - channel up and channel down: time from the key until the session is PLAYING again
   - TV Guide open: frames and jank % (gfxinfo) for the Guide key, plus input-to-frame times
   - guide scrolling: 20 Down presses, jank % and frame time percentiles
   - key-to-frame latency for input-driven frames (gfxinfo framestats)
-  - memory (PSS, Java heap, native heap) every 5 s for the first 60 s after a cold start, while the guide syncs
+  - memory (PSS, Java heap, native heap) every 5 s for the first 30 s (--mem-seconds) after a cold start
 
 The provider account allows one connection, so every other app in the list is force-stopped before an app is
 measured, and each app is force-stopped when its turn ends. Nothing here reads or prints logins or stream links.
@@ -20,6 +27,7 @@ Needs: adb on PATH, Python 3.8+. Developer options and network debugging on the 
 """
 import argparse
 import datetime
+import json
 import os
 import re
 import statistics
@@ -80,23 +88,62 @@ def stop_all(adb, pkgs):
 
 
 def session_state(adb, pkg):
-    """PlaybackState of the app's media session: 3 = playing, 6 = buffering, None = no session."""
+    """PlaybackState of the app's media session: 3 = playing, 6 = buffering, None = no session.
+
+    dumpsys media_session lists one block per session, each starting with a line indented four spaces and holding a
+    "package=" line and a "state=PlaybackState {state=N" line."""
     out = adb.sh("dumpsys media_session", timeout=20)
-    block = None
-    for chunk in out.split("\n    "):
-        if f"package={pkg}" in chunk or f"ownerPackage={pkg}" in chunk or pkg in chunk.split("\n")[0]:
-            block = chunk if block is None else block + chunk
-    text = block if block is not None else ""
-    m = re.findall(r"state=PlaybackState \{state=(\d+)", text) or re.findall(r"state=(\d+),", text)
-    return int(m[0]) if m else None
+    blocks, cur = [], []
+    for line in out.splitlines():
+        if re.match(r"^    \S", line):
+            if cur:
+                blocks.append("\n".join(cur))
+            cur = [line]
+        elif cur:
+            cur.append(line)
+    if cur:
+        blocks.append("\n".join(cur))
+    states = []
+    for blk in blocks:
+        if re.search(r"package=" + re.escape(pkg) + r"\b", blk):
+            states += [int(x) for x in re.findall(r"state=PlaybackState \{state=(\d+)", blk)]
+    if not states:
+        return None
+    return 3 if 3 in states else states[0]
+
+
+_uids = {}
+
+
+def app_uid(adb, pkg):
+    if pkg not in _uids:
+        m = re.search(r"uid:(\d+)", adb.sh(f"cmd package list packages -U {pkg}"))
+        _uids[pkg] = m.group(1) if m else None
+    return _uids[pkg]
+
+
+def audio_started(adb, pkg):
+    """True when the app has an audio player in the started state (dumpsys audio playback configurations)."""
+    uid = app_uid(adb, pkg)
+    if not uid:
+        return False
+    out = adb.sh("dumpsys audio", timeout=20)
+    for line in out.splitlines():
+        if "AudioPlaybackConfiguration" in line and f"u/pid:{uid}/" in line and "state:started" in line:
+            return True
+    return False
+
+
+def is_playing(adb, pkg):
+    return session_state(adb, pkg) == 3 or audio_started(adb, pkg)
 
 
 def wait_playing(adb, pkg, since, timeout=30.0, need_change=False):
     """Seconds from `since` until the session reports PLAYING (3). With need_change, it must leave 3 first."""
     left = not need_change
     while time.time() - since < timeout:
-        st = session_state(adb, pkg)
-        if st != 3:
+        playing = is_playing(adb, pkg)
+        if not playing:
             left = True
         elif left:
             return time.time() - since
@@ -114,8 +161,12 @@ def gfx_summary(adb, pkg):
         m = re.search(label + r"\s*:?\s*([\d.]+)", out)
         return m.group(1) if m else "?"
     janky = re.search(r"Janky frames:\s*(\d+)\s*\(([\d.]+)%\)", out)
+    # Each window has its own "Total frames rendered"; report the busiest one so a second window (an overlay or a
+    # separate guide activity) is not missed.
+    frames = [int(x) for x in re.findall(r"Total frames rendered:\s*(\d+)", out)]
     return {
-        "frames": grab("Total frames rendered"),
+        "frames": str(max(frames)) if frames else "?",
+        "jank_pct": float(janky.group(2)) if janky else None,
         "janky": f"{janky.group(1)} ({janky.group(2)}%)" if janky else "?",
         "p50_ms": grab("50th percentile"),
         "p90_ms": grab("90th percentile"),
@@ -172,73 +223,148 @@ def meminfo(adb, pkg):
     }
 
 
-def measure(adb, name, pkg, others, runs, log):
+def fully_drawn_ms(adb, pkg, timeout=20.0):
+    """ms from launch to the app's reportFullyDrawn(), from the "Fully drawn" logcat line, or None."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        out = adb.run("logcat", "-d", "-s", "ActivityTaskManager:I", "ActivityManager:I", timeout=20)
+        for line in out.splitlines():
+            if "Fully drawn" in line and pkg in line:
+                m = re.search(r"\+(?:(\d+)s)?(\d+)ms", line)
+                if m:
+                    return int(m.group(1) or 0) * 1000 + int(m.group(2))
+        time.sleep(0.5)
+    return None
+
+
+def med(values):
+    ok = [v for v in values if v is not None]
+    return statistics.median(ok) if ok else None
+
+
+def measure(adb, name, pkg, others, runs, only, mem_seconds, log):
+    res = {}
     comp = launcher(adb, pkg)
     if not comp:
         log(f"{name}: no launcher activity found, skipped")
-        return
+        return res
     log(f"\n=== {name} ({pkg}) ===")
     ver = re.search(r"versionName=(\S+)", adb.sh(f"dumpsys package {pkg} | grep versionName"))
-    log(f"version: {ver.group(1) if ver else '?'}")
+    res["version"] = ver.group(1) if ver else "?"
+    log(f"version: {res['version']}")
 
-    starts, plays = [], []
-    for i in range(runs):
+    def cold_start():
         stop_all(adb, others + [pkg])
         time.sleep(2)
+        adb.run("logcat", "-c")
         t0 = time.time()
         out = adb.sh(f"am start -W -n {comp}", timeout=60)
         total = re.search(r"TotalTime:\s*(\d+)", out)
         wait = re.search(r"WaitTime:\s*(\d+)", out)
-        play = wait_playing(adb, pkg, t0, timeout=40)
-        starts.append(int(total.group(1)) if total else None)
-        plays.append(round(play, 2) if play else None)
-        log(f"cold start run {i + 1}: TotalTime {total.group(1) if total else '?'} ms, WaitTime {wait.group(1) if wait else '?'} ms, "
-            f"video playing after {plays[-1] if plays[-1] else 'not detected'} s")
-        if i < runs - 1:
-            time.sleep(6)
-    ok = [s for s in starts if s]
-    if ok:
-        log(f"cold start median: {statistics.median(ok)} ms")
-    okp = [p for p in plays if p]
-    if okp:
-        log(f"cold start to video median: {statistics.median(okp)} s")
+        return t0, (int(total.group(1)) if total else None), (int(wait.group(1)) if wait else None)
 
-    # Memory while the guide loads after the last cold start.
-    log("memory after cold start (PSS / Java heap / native heap, MB):")
-    t_mem = time.time()
-    while time.time() - t_mem < 60:
-        m = meminfo(adb, pkg)
-        log(f"  +{int(time.time() - t_mem):>2}s  {m['pss_mb']} / {m['java_mb']} / {m['native_mb']}")
-        time.sleep(5)
+    if "start" in only:
+        totals, waits, drawn, usable, plays = [], [], [], [], []
+        for i in range(runs):
+            t0, total, wait = cold_start()
+            play = wait_playing(adb, pkg, t0, timeout=40)
+            fd = fully_drawn_ms(adb, pkg, timeout=5)
+            totals.append(total); waits.append(wait); drawn.append(fd)
+            # TotalTime is 0 for apps that open through a trampoline activity, so fall back to WaitTime.
+            usable.append(fd if fd is not None else wait)
+            plays.append(round(play, 2) if play else None)
+            log(f"cold start run {i + 1}: TotalTime {total} ms, WaitTime {wait} ms, fully drawn {fd if fd is not None else 'not reported'} ms, "
+                f"video playing after {plays[-1] if plays[-1] else 'not detected'} s")
+            if i < runs - 1:
+                time.sleep(4)
+        res.update(start_total_ms=med(totals), start_wait_ms=med(waits), fully_drawn_ms=med(drawn),
+                   usable_ms=med(usable), start_to_video_s=med(plays))
+        log(f"cold start median: TotalTime {res['start_total_ms']} ms, WaitTime {res['start_wait_ms']} ms; "
+            f"time to usable {res['usable_ms']} ms ({'fully drawn' if res['fully_drawn_ms'] is not None else 'WaitTime'}); "
+            f"to video {res['start_to_video_s']} s")
+    else:
+        cold_start()
+        wait_playing(adb, pkg, time.time(), timeout=30)
 
-    # Zapping, from full-screen video.
-    for label, code in (("channel up", "KEYCODE_CHANNEL_UP"), ("channel down", "KEYCODE_CHANNEL_DOWN")):
-        times = []
-        for _ in range(3):
-            t0 = time.time()
-            adb.key(code)
-            z = wait_playing(adb, pkg, t0, timeout=20, need_change=True)
-            times.append(round(z, 2) if z else None)
-            time.sleep(4)
-        log(f"{label} to playing: {times} s")
+    if "memory" in only:
+        log("memory after cold start (PSS / Java heap / native heap, MB):")
+        t_mem = time.time()
+        samples = []
+        while time.time() - t_mem < mem_seconds:
+            m = meminfo(adb, pkg)
+            samples.append(m)
+            log(f"  +{int(time.time() - t_mem):>2}s  {m['pss_mb']} / {m['java_mb']} / {m['native_mb']}")
+            time.sleep(5)
+        if samples:
+            res["pss_first_mb"], res["pss_last_mb"] = samples[0]["pss_mb"], samples[-1]["pss_mb"]
 
-    # Guide open and scrolling.
-    gfx_reset(adb, pkg)
-    adb.key("KEYCODE_GUIDE")
-    time.sleep(3)
-    log(f"guide open: {gfx_summary(adb, pkg)}")
-    gfx_reset(adb, pkg)
-    for _ in range(20):
-        adb.key("KEYCODE_DPAD_DOWN")
-        time.sleep(0.12)
-    time.sleep(1.5)
-    log(f"guide scroll (20 x Down): {gfx_summary(adb, pkg)}")
-    lat = input_latencies(adb, pkg)
-    log(f"input-to-frame ms over {len(lat)} frames: median {pct(lat, 0.5)}, p90 {pct(lat, 0.9)}, max {pct(lat, 1.0)}")
+    if "zap" in only:
+        for label, code in (("channel up", "KEYCODE_CHANNEL_UP"), ("channel down", "KEYCODE_CHANNEL_DOWN")):
+            times = []
+            for _ in range(3):
+                t0 = time.time()
+                adb.key(code)
+                z = wait_playing(adb, pkg, t0, timeout=20, need_change=True)
+                times.append(round(z, 2) if z else None)
+                time.sleep(4)
+            res[label.replace(" ", "_") + "_s"] = med(times)
+            log(f"{label} to playing: {times} s")
+
+    if "guide" in only:
+        # Let the launch and any zapping settle, then count only the frames the Guide key causes.
+        time.sleep(3)
+        gfx_reset(adb, pkg)
+        adb.key("KEYCODE_GUIDE")
+        time.sleep(3)
+        g = gfx_summary(adb, pkg)
+        if g["frames"] in ("0", "?"):
+            # Some apps ignore the Guide key from the player; Back reaches the guide in both apps.
+            gfx_reset(adb, pkg)
+            adb.key("KEYCODE_BACK")
+            time.sleep(3)
+            g = gfx_summary(adb, pkg)
+            g["via"] = "Back"
+        log(f"guide open: {g}")
+        res["guide_open_frames"] = g["frames"]
+        gfx_reset(adb, pkg)
+        for _ in range(20):
+            adb.key("KEYCODE_DPAD_DOWN")
+            time.sleep(0.12)
+        time.sleep(1.5)
+        g = gfx_summary(adb, pkg)
+        log(f"guide scroll (20 x Down): {g}")
+        res.update(scroll_jank_pct=g["jank_pct"], scroll_p50_ms=g["p50_ms"], scroll_p90_ms=g["p90_ms"], scroll_p99_ms=g["p99_ms"])
+        lat = input_latencies(adb, pkg)
+        res["input_median_ms"], res["input_p90_ms"] = pct(lat, 0.5), pct(lat, 0.9)
+        log(f"input-to-frame ms over {len(lat)} frames: median {pct(lat, 0.5)}, p90 {pct(lat, 0.9)}, max {pct(lat, 1.0)}")
+        if g["jank_pct"] is not None:
+            log(f"guide scroll jank target under 5%: {'met' if g['jank_pct'] < 5 else 'not met'}")
 
     anr = adb.sh(f"dumpsys activity processes {pkg} | grep -ci 'notResponding=true'").strip()
-    log(f"ANR flags: {anr or '0'}")
+    res["anr_flags"] = anr or "0"
+    log(f"ANR flags: {res['anr_flags']}")
     stop_all(adb, [pkg])
+    return res
+
+
+KEYS = [("usable_ms", "time to usable, ms"), ("start_wait_ms", "cold start WaitTime, ms"), ("start_to_video_s", "start to video, s"),
+        ("channel_up_s", "channel up, s"), ("channel_down_s", "channel down, s"), ("guide_open_frames", "guide open frames"),
+        ("scroll_jank_pct", "guide scroll jank %"), ("scroll_p90_ms", "guide scroll p90, ms"), ("input_p90_ms", "input-to-frame p90, ms"),
+        ("pss_last_mb", "PSS at end, MB"), ("anr_flags", "ANR flags")]
+
+
+def summary_table(results, baseline, log):
+    """One row per number: each app now, and the same app in the baseline run when given."""
+    cols = []
+    for n, r in results.items():
+        if baseline and n in baseline:
+            cols.append((f"{n} {baseline[n].get('version', 'before')}", baseline[n]))
+        cols.append((f"{n} {r.get('version', '')}", r))
+    log("\n=== summary ===")
+    log("| measure | " + " | ".join(c for c, _ in cols) + " |")
+    log("|---|" + "---|" * len(cols))
+    for k, label in KEYS:
+        log(f"| {label} | " + " | ".join(str(r.get(k, '')) for _, r in cols) + " |")
 
 
 def main():
@@ -247,7 +373,15 @@ def main():
     ap.add_argument("--apps", default="matriarch,tivimate", help="comma list from: " + ", ".join(APPS))
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--out", default="perf-results")
+    ap.add_argument("--only", default="start,memory,zap,guide", help="sections: start, memory, zap, guide")
+    ap.add_argument("--mem-seconds", type=int, default=30)
+    ap.add_argument("--baseline", help="perf-*.json from an earlier run, shown next to this run")
     a = ap.parse_args()
+    only = {x.strip() for x in a.only.split(",") if x.strip()}
+    baseline = None
+    if a.baseline:
+        with open(a.baseline, encoding="utf-8") as bf:
+            baseline = json.load(bf)
 
     adb = connect(a.device)
     names = [n.strip() for n in a.apps.split(",") if n.strip() in APPS]
@@ -263,13 +397,18 @@ def main():
         model = adb.sh("getprop ro.product.model").strip()
         android = adb.sh("getprop ro.build.version.release").strip()
         log(f"device: {model}, Android {android}, {stamp}")
+        results = {}
         for n, pkg in zip(names, pkgs):
             if not installed(adb, pkg):
                 log(f"\n{n}: not installed, skipped")
                 continue
-            measure(adb, n, pkg, [p for p in pkgs if p != pkg], a.runs, log)
+            results[n] = measure(adb, n, pkg, [p for p in pkgs if p != pkg], a.runs, only, a.mem_seconds, log)
         stop_all(adb, pkgs)
-    print(f"\nSaved {path}")
+        summary_table(results, baseline, log)
+    jpath = path[:-4] + ".json"
+    with open(jpath, "w", encoding="utf-8") as jf:
+        json.dump(results, jf, indent=1)
+    print(f"\nSaved {path} and {jpath}")
 
 
 if __name__ == "__main__":
