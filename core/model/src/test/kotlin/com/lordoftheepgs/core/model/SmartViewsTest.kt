@@ -41,7 +41,7 @@ class SmartViewsTest {
     }
 
     @Test fun filtersListOnlyNonEmptyViewsAndFoldGroups() {
-        val f = Browse.filters(Fixtures.lineup)
+        val f = Browse.filters(Fixtures.lineup, favorites = listOf(Fixtures.sportsWest.id), smartViews = true)
         assertEquals(listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recents), f.take(3))
         assertTrue(ChannelFilter.Smart(SmartView.Sports) in f)
         assertTrue(ChannelFilter.Smart(SmartView.News) in f)
@@ -50,6 +50,14 @@ class SmartViewsTest {
         assertFalse(ChannelFilter.Group("Sports") in f)
         assertTrue(ChannelFilter.Group("Hockey") in f)
         assertTrue(f.indexOf(ChannelFilter.Smart(SmartView.Catchup)) < f.indexOf(ChannelFilter.Group("Hockey")))
+    }
+
+    @Test fun defaultViewsAreAllThenThePlaylistsGroups() {
+        val f = Browse.filters(Fixtures.lineup)
+        assertEquals(ChannelFilter.All, f.first())
+        assertTrue(f.none { it is ChannelFilter.Smart || it == ChannelFilter.Recents || it == ChannelFilter.Favorites })
+        assertTrue(ChannelFilter.Group("Hockey") in f)
+        assertTrue(ChannelFilter.Favorites in Browse.filters(Fixtures.lineup, favorites = listOf(Fixtures.sportsWest.id)))
     }
 
     @Test fun applyUsesProgrammeCategories() {

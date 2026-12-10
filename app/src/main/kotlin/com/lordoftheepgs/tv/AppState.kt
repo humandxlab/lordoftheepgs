@@ -35,6 +35,7 @@ import com.lordoftheepgs.feature.player.TuneState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -267,52 +268,87 @@ class AppState(
     val clock: Instant get() = if (showSample) Fixtures.now else now
     val displayZone: ZoneId get() = if (showSample) Fixtures.toronto else zone
 
-    /** Guide rows after the view filter, with SD/HD/4K variants folded into one row when that setting is on. */
-    // These used to be recomputed on every read, and the UI reads them many times per key press. With a big
-    // provider (20,000+ channels) that ran filtering and variant folding on the main thread for each focus move,
-    // which froze the guide until Android killed the app. Each is now cached against the exact inputs it uses.
-    val visibleRows: List<com.lordoftheepgs.core.model.CollapsedChannel>
-        get() {
-            val ch = channels; val fav = favorites; val rec = recents; val f = filter
-            val hide = settings.hideAdultContent; val fold = settings.collapseQualityVariants
-            val c = rowsCache
-            if (c != null && c.channels === ch && c.favorites === fav && c.recents === rec && c.filter == f && c.hide == hide && c.fold == fold) return c.rows
-            val rows = com.lordoftheepgs.core.model.QualityVariants.visible(
-                Browse.apply(f, ch, fav, rec).filterNot { hide && isAdult(it) },
-                fold,
-            )
-            rowsCache = RowsCache(ch, fav, rec, f, hide, fold, rows)
-            return rows
-        }
-
-    private class RowsCache(
-        val channels: List<Channel>, val favorites: List<ChannelId>, val recents: List<ChannelId>, val filter: ChannelFilter,
-        val hide: Boolean, val fold: Boolean, val rows: List<com.lordoftheepgs.core.model.CollapsedChannel>,
-    ) { val visible: List<Channel> = rows.map { it.row } }
-    private var rowsCache: RowsCache? = null
-
-    private var byIdFor: List<Channel>? = null
-    private var byId: Map<ChannelId, Channel> = emptyMap()
-    private fun channelIndex(): Map<ChannelId, Channel> {
-        val ch = channels
-        if (byIdFor !== ch) { byId = ch.associateBy { it.id }; byIdFor = ch }
-        return byId
+    /**
+     * Guide rows after the view filter, with SD/HD/4K variants folded into one row, plus the guide's views and a
+     * channel index. With DS's 33,000 channels this work took seconds on the main thread on every lineup or view
+     * change (a guide refresh writes in batches, so it ran again and again) and Android killed the app for not
+     * responding. It is now built on a background thread whenever its inputs change, and the screens keep
+     * showing the previous result until the new one is ready, so a change lands in one paint.
+     */
+    private class RowInputs(
+        val channels: List<Channel>, val favorites: List<ChannelId>, val recents: List<ChannelId>,
+        val filter: ChannelFilter, val hide: Boolean, val fold: Boolean,
+    ) {
+        // Identity for the big lists: comparing 33,000 channels element by element on every read would undo the point.
+        override fun equals(other: Any?) = other is RowInputs && other.channels === channels && other.favorites === favorites &&
+            other.recents === recents && other.filter == filter && other.hide == hide && other.fold == fold
+        override fun hashCode() = System.identityHashCode(channels) * 31 + filter.hashCode()
     }
 
-    private var filtersFor: List<Channel>? = null
-    private var filtersCache: List<ChannelFilter> = emptyList()
-    /** The guide's views (All, Favorites, smart views, provider groups), worked out once per lineup. */
-    val guideFilters: List<ChannelFilter>
-        get() {
-            val ch = channels
-            if (filtersFor !== ch) { filtersCache = Browse.filters(ch); filtersFor = ch }
-            return filtersCache
-        }
+    private class RowModel(
+        val inputs: RowInputs,
+        val rows: List<com.lordoftheepgs.core.model.CollapsedChannel>,
+        val visible: List<Channel>,
+        /** Any channel id (variants included) to the id of the guide row that shows it. */
+        val rowOf: Map<ChannelId, ChannelId>,
+        /** Row id to its position in [visible]. */
+        val position: Map<ChannelId, Int>,
+    )
 
-    val visibleChannels: List<Channel> get() { visibleRows; return rowsCache?.visible ?: emptyList() }
+    private class LineupModel(val channels: List<Channel>, val favorites: List<ChannelId>, val byId: Map<ChannelId, Channel>, val filters: List<ChannelFilter>)
+
+    private var rowModel: RowModel? by mutableStateOf(null)
+    private var lineupModel: LineupModel? by mutableStateOf(null)
+
+    init {
+        scope.launch {
+            androidx.compose.runtime.snapshotFlow {
+                RowInputs(channels, favorites, recents, filter, settings.hideAdultContent, settings.collapseQualityVariants)
+            }.collectLatest { inp ->
+                val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val rows = com.lordoftheepgs.core.model.QualityVariants.visible(
+                        Browse.apply(inp.filter, inp.channels, inp.favorites, inp.recents).filterNot { inp.hide && isAdult(it) },
+                        inp.fold,
+                    )
+                    val visible = rows.map { it.row }
+                    val rowOf = HashMap<ChannelId, ChannelId>(rows.size * 2)
+                    rows.forEach { r -> r.variants.forEach { v -> rowOf[v.channel.id] = r.primary.id } }
+                    val position = HashMap<ChannelId, Int>(visible.size * 2)
+                    visible.forEachIndexed { i, c -> position[c.id] = i }
+                    RowModel(inp, rows, visible, rowOf, position)
+                }
+                rowModel = built
+            }
+        }
+        scope.launch {
+            androidx.compose.runtime.snapshotFlow { channels to favorites.isEmpty() }
+                .collectLatest { (ch, noFavs) ->
+                    val favs = favorites
+                    val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        LineupModel(ch, favs, ch.associateBy { it.id }, Browse.filters(ch, favorites = if (noFavs) emptyList() else favs))
+                    }
+                    lineupModel = built
+                }
+        }
+    }
+
+    val visibleRows: List<com.lordoftheepgs.core.model.CollapsedChannel> get() = rowModel?.rows ?: emptyList()
+
+    /** True while the rows on screen are from the previous view or lineup (the new ones are being built). */
+    val rowsPending: Boolean get() = rowModel?.inputs != RowInputs(channels, favorites, recents, filter, settings.hideAdultContent, settings.collapseQualityVariants)
+
+    private fun channelIndex(): Map<ChannelId, Channel>? = lineupModel?.takeIf { it.channels === channels }?.byId
+
+    /** The guide's views (All, Favorites, the playlist's groups), worked out off the main thread once per lineup. */
+    val guideFilters: List<ChannelFilter> get() = lineupModel?.filters ?: listOf(ChannelFilter.All)
+
+    val visibleChannels: List<Channel> get() = rowModel?.visible ?: emptyList()
+
+    /** Position of a guide row in [visibleChannels], without scanning the list. */
+    fun rowPosition(id: ChannelId?): Int = id?.let { rowModel?.position?.get(it) } ?: -1
 
     /** The guide row of whatever is playing, so a playing HD variant still highlights its folded row. */
-    val playingRow: ChannelId? get() = com.lordoftheepgs.core.model.QualityVariants.rowFor(visibleRows, playing)?.primary?.id ?: playing
+    val playingRow: ChannelId? get() { val p = playing ?: return null; return rowModel?.rowOf?.get(p) ?: p }
 
     // Reading [tune] subscribes callers (the top bar, the guide's playing marker) to every channel change.
     val playing: ChannelId? get() = if (showSample) sampleChannel else if (sample) null else { tune; engine?.arbiter?.playing }
@@ -377,15 +413,17 @@ class AppState(
                 kotlinx.coroutines.withTimeoutOrNull(8_000) { while (channel(saved) == null) kotlinx.coroutines.delay(250) }
             }
             val id = saved?.takeIf { channel(it) != null && !locked(channel(it)!!) }
-                ?: channels.firstOrNull { !locked(it) }?.id ?: return@launch
-            if (playing != null) return@launch
-            if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel && screen == Screen.Guide && !sideMenu) {
+                ?: channels.firstOrNull { !locked(it) }?.id ?: run { launching = false; return@launch }
+            if (playing != null) { launching = false; return@launch }
+            if (settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel && launching && screen == Screen.Guide && !sideMenu) {
                 // TiviMate: open straight into the last channel, full screen, with the info banner.
                 channel(id)?.let { launchTuneId = it.id; tune(it, android.os.SystemClock.uptimeMillis(), record = false); screen = Screen.Player }
+                launching = false
             } else if (settings.guidePreview && playing == null) {
                 // Like TiviMate, the guide opens with the last channel already playing in the preview.
                 channel(id)?.takeIf { !locked(it) }?.let { tune(it, 0L, record = false) }
             }
+            launching = false
         }
     }
 
@@ -401,6 +439,7 @@ class AppState(
             return
         }
         if (list.isEmpty() && !sampleChosen && screen == Screen.Guide) screen = Screen.FirstRun
+        if (list.isEmpty()) launching = false
     }
 
     /** Removes every playlist and its guide, then shows the welcome screen, as on first launch. */
@@ -658,6 +697,14 @@ class AppState(
 
     // ---- playback ----
 
+    /**
+     * True from launch until the app has opened on the last channel (or decided not to): the screen stays a
+     * calm loading state instead of painting the guide first and then jumping to video.
+     */
+    var launching: Boolean by mutableStateOf(settings.openOn == com.lordoftheepgs.core.model.OpenOn.LastChannel)
+
+    init { scope.launch { kotlinx.coroutines.delay(12_000); launching = false } }
+
     /** The channel the app opened on by itself; if it fails, the viewer lands on the guide, not a dead screen. */
     private var launchTuneId: ChannelId? = null
     /** The toast text of the last playback error, so it can be cleared when the viewer moves on. */
@@ -693,8 +740,8 @@ class AppState(
         // The rows around the focused one are what's on screen: fill them from the short guide if needed.
         if (id != null) {
             val rows = visibleChannels
-            val at = rows.indexOfFirst { it.id == id }
-            if (at >= 0) wantShortEpg((maxOf(0, at - 3)..minOf(rows.lastIndex, at + 6)).map { rows[it].id })
+            val at = rowPosition(id)
+            if (at >= 0 && at < rows.size) wantShortEpg((maxOf(0, at - 3)..minOf(rows.lastIndex, at + 6)).map { rows[it].id })
         }
         val prev = lastGuideFocus
         lastGuideFocus = id
@@ -902,7 +949,12 @@ class AppState(
     suspend fun airingDescription(id: String): String? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.database.airings().description(id) }.getOrNull() }
 
-    fun channel(id: ChannelId?): Channel? = id?.let { channelIndex()[it] }
+    fun channel(id: ChannelId?): Channel? {
+        id ?: return null
+        val index = channelIndex()
+        // Only in the moment between a new lineup arriving and its index being built.
+        return if (index != null) index[id] else channels.firstOrNull { it.id == id }
+    }
 
     companion object {
         const val KEY_SETTINGS = "app_settings"

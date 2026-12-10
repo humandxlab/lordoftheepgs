@@ -55,15 +55,32 @@ object Browse {
      * (Movies, Sports, Kids, News, With catch-up), then playlist groups in lineup order. A group named like a
      * smart view is folded into that view. [categories] maps a channel to the XMLTV categories on its programmes.
      */
-    fun filters(channels: List<Channel>, categories: Map<ChannelId, Collection<String>> = emptyMap()): List<ChannelFilter> {
-        val smart = SmartView.entries
-            .filter { v -> channels.any { SmartViews.matches(v, it, categories[it.id].orEmpty()) } }
-            .map { ChannelFilter.Smart(it) }
-        val reserved = SmartView.entries.map { it.label.lowercase() }.toSet()
-        val groups = channels.flatMap { it.groups }.distinct()
-            .filter { it.trim().lowercase() !in reserved }
-            .map { ChannelFilter.Group(it) }
-        return listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recents) + smart + groups
+    /**
+     * The guide's views: All, Favorites once there are any, then the playlist's own groups. The built-in shortcut
+     * views (Movies, Sports, Kids, News, Recents) are left out unless [smartViews] is on (DS, 10 Dec: they sat
+     * above the playlist and Movies looked like the film library). One pass over the lineup.
+     */
+    fun filters(
+        channels: List<Channel>,
+        categories: Map<ChannelId, Collection<String>> = emptyMap(),
+        favorites: List<ChannelId> = emptyList(),
+        smartViews: Boolean = false,
+    ): List<ChannelFilter> {
+        val groups = LinkedHashSet<String>()
+        channels.forEach { c -> c.groups.forEach(groups::add) }
+        val out = ArrayList<ChannelFilter>(groups.size + 8)
+        out += ChannelFilter.All
+        if (favorites.isNotEmpty()) out += ChannelFilter.Favorites
+        if (smartViews) {
+            out += ChannelFilter.Recents
+            SmartView.entries.filter { v -> channels.any { SmartViews.matches(v, it, categories[it.id].orEmpty()) } }
+                .forEach { out += ChannelFilter.Smart(it) }
+            val reserved = SmartView.entries.map { it.label.lowercase() }.toSet()
+            groups.filter { it.trim().lowercase() !in reserved }.forEach { out += ChannelFilter.Group(it) }
+        } else {
+            groups.forEach { out += ChannelFilter.Group(it) }
+        }
+        return out
     }
 
     fun apply(
@@ -74,10 +91,19 @@ object Browse {
         categories: Map<ChannelId, Collection<String>> = emptyMap(),
     ): List<Channel> = when (filter) {
         ChannelFilter.All -> channels
-        ChannelFilter.Favorites -> favorites.mapNotNull { id -> channels.firstOrNull { it.id == id } }
-        ChannelFilter.Recents -> recents.mapNotNull { id -> channels.firstOrNull { it.id == id } }
+        ChannelFilter.Favorites -> pick(favorites, channels)
+        ChannelFilter.Recents -> pick(recents, channels)
         is ChannelFilter.Group -> channels.filter { filter.name in it.groups }
         is ChannelFilter.Smart -> channels.filter { SmartViews.matches(filter.view, it, categories[it.id].orEmpty()) }
+    }
+
+    /** [ids] in their own order, looked up through one index instead of a scan of the lineup per id. */
+    private fun pick(ids: List<ChannelId>, channels: List<Channel>): List<Channel> {
+        if (ids.isEmpty()) return emptyList()
+        val wanted = ids.toHashSet()
+        val byId = HashMap<ChannelId, Channel>(wanted.size * 2)
+        for (c in channels) if (c.id in wanted && c.id !in byId) byId[c.id] = c
+        return ids.mapNotNull { byId[it] }
     }
 
     /** Channels by number prefix or name words; exact number first. */

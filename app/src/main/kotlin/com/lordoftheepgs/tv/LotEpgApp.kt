@@ -158,6 +158,13 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { e ->
+                // Keys that waited in the queue while the app was busy are dropped, not replayed: six queued Back
+                // presses replaying one after another is how a slow moment turned into a frozen app.
+                if (SystemClock.uptimeMillis() - e.nativeKeyEvent.eventTime > STALE_KEY_MS) return@onPreviewKeyEvent true
+                // A key while the app is still opening the last channel means the viewer wants the guide now.
+                if (app.launching && e.type == KeyEventType.KeyUp) app.launching = false
+                // Held keys repeat fast; while the rows are still being rebuilt, let only every third repeat through.
+                if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount > 0 && app.rowsPending && e.nativeKeyEvent.repeatCount % 3 != 0) return@onPreviewKeyEvent true
                 // The update notice is modal: Back or OK dismisses it, other keys stay with it.
                 if (app.updateNotice != null && app.screen != Screen.Player) {
                     // Handled here rather than by the button, so it works wherever focus happens to be.
@@ -632,7 +639,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             val names by app.graph.dvrRepository.observeChannelNames().collectAsState(initial = emptyMap())
             RemindersScreen(reminders, onDelete = { r -> app.launchDvr { DvrActions.deleteReminder(it, r.airingId) } }, channelNames = names, onBrowseGuide = { app.home() })
         }
-        else -> if (app.loadingChannels) ChannelsLoading() else {
+        else -> if (app.loadingChannels || app.launching) ChannelsLoading() else {
             // TiviMate: the preview region is always there at the top left, black until the channel starts.
             val p = app.exoPlayer?.takeIf { app.settings.guidePreview && app.playing != null && !app.catchupPlaying && !app.sample }
             GuideScreen(
@@ -1176,3 +1183,6 @@ private fun ChannelsLoading() {
         }
     }
 }
+
+/** A key older than this when it reaches the app waited behind other work; acting on it late does more harm. */
+private const val STALE_KEY_MS = 700L

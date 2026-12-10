@@ -25,15 +25,29 @@ data class GuideSnapshot(
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 class GuideStore(private val db: GuideDatabase) {
 
-    fun observe(from: Instant, to: Instant): Flow<GuideSnapshot> = combine(
+    fun observe(from: Instant, to: Instant): Flow<GuideSnapshot> {
+    // A guide refresh writes airings in batches and every tune touches Recents. Each write re-runs all five
+    // queries; rebuilding (and so replacing) the 33,000-channel list each time made every screen redo its work.
+    // Parts whose rows didn't change keep the very same objects.
+    var lastChannelRows: List<Any>? = null
+    var lastGroupRows: List<Any>? = null
+    var lastModel: List<Channel> = emptyList()
+    var lastUrls: Map<ChannelId, String> = emptyMap()
+    var lastAiringRows: List<Any>? = null
+    var lastSchedules: Map<ChannelId, List<Airing>> = emptyMap()
+    var lastFavorites: List<ChannelId> = emptyList()
+    var lastRecents: List<ChannelId> = emptyList()
+    return combine(
         db.channels().observeVisible(),
         db.channels().observeGroups(),
         db.airings().observeGuideWindow(from.epochSecond, to.epochSecond),
         db.viewer().observeFavorites(),
         db.viewer().observeRecents(),
     ) { channels, groups, airings, favorites, recents ->
+        val sameLineup = channels == lastChannelRows && groups == lastGroupRows
+        val model = if (sameLineup) lastModel else {
         val groupsByChannel = groups.groupBy({ it.channelId }, { it }).mapValues { (_, g) -> g.sortedBy { it.position }.map { it.groupName } }
-        val model = channels.map { c ->
+        channels.map { c ->
             Channel(
                 id = ChannelId(c.id),
                 name = c.name,
@@ -44,14 +58,28 @@ class GuideStore(private val db: GuideDatabase) {
                 catchup = c.catchupDays?.takeIf { it > 0 }?.let(::CatchupCapability),
             )
         }
+        }
+        if (!sameLineup) {
+            lastModel = model
+            lastUrls = channels.associate { ChannelId(it.id) to it.streamUrl }
+            lastChannelRows = channels; lastGroupRows = groups
+        }
+        if (airings != lastAiringRows) {
+            lastSchedules = airings.groupBy { ChannelId(it.channelId) }.mapValues { (id, list) ->
+                list.map { Airing(it.id, id, it.title, Instant.ofEpochSecond(it.startEpochSec), Instant.ofEpochSecond(it.endEpochSec), it.description, it.subTitle) }
+            }
+            lastAiringRows = airings
+        }
+        val favs = favorites.map { ChannelId(it.channelId) }
+        if (favs != lastFavorites) lastFavorites = favs
+        val recs = recents.map { ChannelId(it.channelId) }
+        if (recs != lastRecents) lastRecents = recs
         GuideSnapshot(
             channels = model,
-            schedules = airings.groupBy { ChannelId(it.channelId) }.mapValues { (id, list) ->
-                list.map { Airing(it.id, id, it.title, Instant.ofEpochSecond(it.startEpochSec), Instant.ofEpochSecond(it.endEpochSec), it.description, it.subTitle) }
-            },
-            streamUrls = channels.associate { ChannelId(it.id) to it.streamUrl },
-            favorites = favorites.map { ChannelId(it.channelId) },
-            recents = recents.map { ChannelId(it.channelId) },
+            schedules = lastSchedules,
+            streamUrls = lastUrls,
+            favorites = lastFavorites,
+            recents = lastRecents,
         )
     }
         // A sync writes in batches and every batch re-runs the query: build snapshots off the main thread, drop
@@ -59,6 +87,7 @@ class GuideStore(private val db: GuideDatabase) {
         .debounce(SETTLE_MS)
         .conflate()
         .flowOn(Dispatchers.Default)
+    }
 
     suspend fun toggleFavorite(id: ChannelId, isFavorite: Boolean) {
         if (isFavorite) db.viewer().removeFavorite(id.value)

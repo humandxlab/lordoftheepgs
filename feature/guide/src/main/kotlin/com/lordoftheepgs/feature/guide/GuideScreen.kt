@@ -156,8 +156,12 @@ fun GuideScreen(
     val gridFocused = remember { mutableStateOf(false) }
     val gridRequester = remember { FocusRequester() }
     val lastFocus = remember { FocusRequester() }
+    // Sits on the first row in view, so focus can always land on something that's on screen.
+    val visibleFocus = remember { FocusRequester() }
+    val firstVisibleId by remember(channels) { androidx.compose.runtime.derivedStateOf { channels.getOrNull(listState.firstVisibleItemIndex)?.id } }
     val localDensity = LocalDensity.current
-    val targetIndex = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
+    // Worked out once per lineup and playing channel, not on every recomposition (33,000 rows on DS's provider).
+    val targetIndex = remember(channels, playing) { channels.indexOfFirst { it.id == playing }.coerceAtLeast(0) }
     val targetId = channels.getOrNull(targetIndex)?.id
     val nowX = DpPerMinute * Duration.between(window.start, now).toMinutes().toFloat()
 
@@ -181,7 +185,7 @@ fun GuideScreen(
         },
     ) {
         val ids = remember(channels) { channels.mapTo(HashSet()) { it.id } }
-        HeroHost(focused, ids, channels.firstOrNull { it.id == playing } ?: channels.firstOrNull(), hero)
+        HeroHost(focused, ids, channels.getOrNull(targetIndex), hero)
         Row(Modifier.height(RulerHeight)) {
             Box(Modifier.width(ChannelColumnWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 if (offsetMinutes.value != 0L) {
@@ -255,6 +259,7 @@ fun GuideScreen(
                         isPlaying = channel.id == playing,
                         scroll = scroll,
                         focusRequester = if (channel.id == targetId) initialFocus else null,
+                        visibleRequester = if (firstVisibleId == channel.id) visibleFocus else null,
                         onFocused = { cell -> focused.value = FocusedCell(channel, cell) },
                         lastCell = focused.value?.takeIf { it.channel.id == channel.id }?.cell,
                         lastFocus = if (focused.value?.channel?.id == channel.id) lastFocus else null,
@@ -286,13 +291,15 @@ fun GuideScreen(
             kotlinx.coroutines.delay(50)
         }
     }
-    // An overlay closed: the grid's focus restorer puts focus back on the cell it last had.
+    // An overlay closed: put focus back on the cell it last had, or on a row that is on screen. Never ask the
+    // list itself for focus: with no focusable row in view, the lazy list searches item by item for one, which
+    // on a 33,000-row lineup walked to the bottom of the list and blocked the app until Android killed it.
     LaunchedEffect(refocus) {
         if (refocus == 0) return@LaunchedEffect
-        repeat(40) {
+        repeat(20) {
             if (gridFocused.value || holding.value) return@LaunchedEffect
-            runCatching { lastFocus.requestFocus() }
-            if (!gridFocused.value) runCatching { gridRequester.requestFocus() }
+            if (runCatching { lastFocus.requestFocus() }.isSuccess && gridFocused.value) return@LaunchedEffect
+            runCatching { visibleFocus.requestFocus() }
             kotlinx.coroutines.delay(30)
         }
     }
@@ -308,7 +315,8 @@ fun GuideScreen(
             // At the end of the list the last row is bottom-aligned; step back to a whole row instead. The bottom
             // padding (one row) leaves room, so the focused last row stays fully visible.
             if (!listState.canScrollForward) { listState.scrollToItem(first); return@collectLatest }
-            val focusedIndex = focused.value?.let { f -> channels.indexOfFirst { it.id == f.channel.id } } ?: -1
+            val focusedId = focused.value?.channel?.id
+            val focusedIndex = if (focusedId != null && channels.getOrNull(first)?.id == focusedId) first else -1
             listState.scrollToItem(if (focusedIndex == first) first else first + 1)
         }
     }
@@ -450,6 +458,8 @@ private fun GuideRow(
     lastFocus: FocusRequester? = null,
     onSelect: (GuideCell) -> Unit,
     onChannel: (() -> Unit)? = null,
+    /** Set on the first row in view: lands focus on its live cell when nothing else can take it. */
+    visibleRequester: FocusRequester? = null,
 ) {
     val colors = LocalGuideColors.current
     var rowFocused by remember { mutableStateOf(false) }
@@ -515,6 +525,7 @@ private fun GuideRow(
                     modifier = (if (cell == focusTarget && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                         .focusRequester(cellFocus[index])
                         .then(if (lastFocus != null && cell == lastCell) Modifier.focusRequester(lastFocus) else Modifier)
+                        .then(if (visibleRequester != null && cell == (focusTarget ?: cells.firstOrNull())) Modifier.focusRequester(visibleRequester) else Modifier)
                         .then(if (index > 0) Modifier.focusProperties { left = cellFocus[index - 1] } else Modifier)
                         .then(if (index < cells.lastIndex) Modifier.focusProperties { right = cellFocus[index + 1] } else Modifier),
                     onFocused = { onFocused(cell) },
