@@ -16,7 +16,7 @@ enum class ResizeMode { Fit, Fill, Zoom, Stretch16x9, Stretch4x3 }
 enum class AccentColor { Purple, Violet, Orchid, Indigo }
 
 /** What a remote button does. [None] leaves the button at its default behaviour. */
-enum class RemoteAction { ChannelUp, ChannelDown, Guide, LastChannel, Favorites, Search, Record, Multiview, None }
+enum class RemoteAction { ChannelUp, ChannelDown, Guide, LastChannel, Favorites, Search, Record, Multiview, Groups, ControlPanel, Settings, None }
 
 /** Parental PIN as stored: random salt plus SHA-256 of salt and PIN, both hex. The PIN itself is never kept. */
 data class ParentalLock(val saltHex: String, val hashHex: String) {

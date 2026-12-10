@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import android.os.SystemClock
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.aspectRatio
@@ -153,6 +154,16 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     // took focus in time to receive the release as a click and re-tune, so the list vanished behind a banner.
     val okPending = remember { androidx.compose.runtime.mutableStateOf(false) }
     val longPressFired = remember { mutableStateOf(false) }
+    // Time to usable: tell Android the app is fully drawn once the real guide rows (or the restored channel) are on screen.
+    // Shows up in logcat as "Fully drawn", which the Shield speed script reads.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow {
+            (app.screen == Screen.Guide && !app.loadingChannels && !app.launching && app.visibleRows.isNotEmpty()) ||
+                (app.screen == Screen.Player && app.playing != null)
+        }.first { it }
+        runCatching { activity?.reportFullyDrawn() }
+    }
 
     Box(
         Modifier
@@ -186,6 +197,13 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     app.go(Screen.Player)
                     return@onPreviewKeyEvent true
                 }
+                // Long Back on the video stops playback and goes back (TiviMate 5.3.3).
+                if (e.key == Key.Back && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 1 &&
+                    app.screen == Screen.Player && !app.menuOpen && !app.miniGuide && !app.inPip) {
+                    longPressFired.value = true
+                    app.leavePlayer(); app.back()
+                    return@onPreviewKeyEvent true
+                }
                 if (e.key == Key.Back) {
                     // Back acts on release everywhere, so the release can't land on the screen the press
                     // just opened. The player menu handles its own Back (it has a sub-page).
@@ -213,6 +231,11 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                         if (e.nativeKeyEvent.repeatCount == 1) app.guideFocus?.let { id ->
                             if (!app.sample) { longPressFired.value = true; app.channelMenu = id }
                         }
+                        return@onPreviewKeyEvent true
+                    }
+                    // Long OK on the video opens the menu (TiviMate 5.3.3).
+                    if (app.screen == Screen.Player && !app.menuOpen && !app.miniGuide && app.settings.longPressOkAction == RemoteAction.None) {
+                        if (e.nativeKeyEvent.repeatCount == 1) { longPressFired.value = true; app.trackPicker = false; app.menuOpen = true }
                         return@onPreviewKeyEvent true
                     }
                     if (e.nativeKeyEvent.repeatCount == 1 && app.settings.longPressOkAction != RemoteAction.None) {
@@ -433,6 +456,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         key == Key.Guide -> { app.home(); true }
         key == Key.Search && !typing -> { app.go(Screen.Search); true }
         key == Key.Window -> { actions.enterPip(); true }
+        app.screen == Screen.Guide && !app.sample && guideKeys(app, key) -> true
         key == Key.MediaRecord -> { recordCurrent(app); true }
         app.screen == Screen.Player -> playerKeys(app, key, t)
         app.screen == Screen.Multiview && key == Key.Back -> {
@@ -458,8 +482,9 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
 }
 
 private val defaultMapping = mapOf(
-    "Red" to RemoteAction.Record, "Green" to RemoteAction.Favorites,
-    "Yellow" to RemoteAction.Multiview, "Blue" to RemoteAction.Search,
+    // TiviMate 5.3.3 colour keys as COS verified them on DS's Shield.
+    "Red" to RemoteAction.Guide, "Green" to RemoteAction.Groups,
+    "Yellow" to RemoteAction.ControlPanel, "Blue" to RemoteAction.Settings,
 )
 
 private fun mappedAction(app: AppState, key: Key): RemoteAction? {
@@ -480,7 +505,26 @@ private fun runAction(app: AppState, actions: ActivityActions, a: RemoteAction, 
         RemoteAction.Search -> app.go(Screen.Search)
         RemoteAction.Record -> recordCurrent(app)
         RemoteAction.Multiview -> openMultiview(app)
+        RemoteAction.Groups -> { app.channelMenu = null; app.home(); app.sideMenu = true }
+        RemoteAction.ControlPanel -> if (app.screen == Screen.Player) { app.menuOpen = false; app.showBanner(t) }
+        RemoteAction.Settings -> app.go(Screen.Settings)
         RemoteAction.None -> Unit
+    }
+}
+
+/** TV Guide page keys from TiviMate 5.3.3 (COS's verified map), for the features this app has. */
+private fun guideKeys(app: AppState, key: Key): Boolean {
+    val id = app.guideFocus
+    return when (key) {
+        Key.Menu -> { id?.let { app.channelMenu = it }; id != null }
+        Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
+            val c = app.channel(id) ?: return false
+            val now = Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now ?: return false
+            app.go(Screen.Details(Browse.details(c, now, app.clock, c.id in app.favorites))); true
+        }
+        Key.MediaStop -> { val c = app.channel(id) ?: return false; app.toggleFavorite(c.id, c.id in app.favorites); true }
+        Key.MediaRecord -> { app.go(Screen.Recordings); true }
+        else -> false
     }
 }
 
@@ -517,7 +561,9 @@ private fun playerKeys(app: AppState, key: Key, t: Long): Boolean = if (key == K
     Key.Back, Key.Menu -> { app.menuOpen = false; app.trackPicker = false; true }
     else -> false
 } else when (key) {
-    Key.DirectionRight, Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
+    Key.DirectionLeft -> { if (!app.catchupPlaying) app.miniGuide = true; !app.catchupPlaying }
+    // TiviMate 5.3.3: Right jumps to the most recent channel.
+    Key.DirectionRight -> { if (!app.catchupPlaying) app.lastChannel(t); !app.catchupPlaying }
     // TiviMate: Up with the banner hidden brings it back; with it showing, Up changes channel.
     Key.DirectionUp -> {
         if (t >= app.bannerUntil) { app.showBanner(t); true }

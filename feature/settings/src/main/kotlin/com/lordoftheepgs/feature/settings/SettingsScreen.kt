@@ -510,6 +510,9 @@ private fun RemoteAction.label(): String = when (this) {
     RemoteAction.Search -> "Search"
     RemoteAction.Record -> "Record"
     RemoteAction.Multiview -> "Multiview"
+    RemoteAction.Groups -> "Guide groups"
+    RemoteAction.ControlPanel -> "Control panel"
+    RemoteAction.Settings -> "Settings"
     RemoteAction.None -> "Default"
 }
 
