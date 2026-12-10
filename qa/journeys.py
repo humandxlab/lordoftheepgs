@@ -1064,8 +1064,7 @@ class Gate:
         tv = self.tv
         base = self.a.baseline
         if not base or not os.path.exists(base) or os.path.getsize(base) < 1000:
-            self.step("no earlier passed build is stored yet, so the upgrade check starts with the next build")
-            return
+            raise Blocked("no earlier build to upgrade from (no qa-baseline release and the live download was not reachable)")
         tv.adb(f"uninstall {PKG}")
         out = tv.adb(f"install {base}")
         self.check("Success" in out, "the previous release installs")

@@ -87,8 +87,14 @@ jobs:
             echo "waiting for a test build newer than $want (have ${got:-none})"; sleep 30
           done
           gh release download test-build --pattern '*.apk' --output app.apk --clobber
-          # The last build that passed the gate, for the upgrade-in-place journey.
+          # The last build that passed the gate, for the upgrade-in-place journey; until one exists,
+          # the build people have now (the live download), which is the upgrade that matters.
           gh release download qa-baseline --pattern '*.apk' --output baseline.apk --clobber 2>/dev/null || true
+          if [ ! -s baseline.apk ]; then
+            lurl=$(curl -sf https://matriarch.humandx.ca/version.json | python3 -c "import json,sys;print(json.load(sys.stdin).get('url',''))" 2>/dev/null)
+            [ -n "$lurl" ] && curl -sfL "$lurl" -o baseline.apk || rm -f baseline.apk
+            [ -s baseline.apk ] && echo "upgrade base: the live download ($(sha256sum baseline.apk | cut -c1-12))"
+          fi
           commit=$(gh release view test-build --json body --jq .body | grep -oE '[0-9a-f]{7}' | head -1)
           published=$(gh release view test-build --json publishedAt --jq .publishedAt)
           echo "label=matriarch-tv.apk sha256 $(sha256sum app.apk | cut -d' ' -f1), from $commit, published $published" >> "$GITHUB_OUTPUT"
