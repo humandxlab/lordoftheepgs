@@ -16,11 +16,15 @@ PORT = int(sys.argv[1]); TS = sys.argv[2]
 HOST = f"http://10.0.2.2:{PORT}"
 USER, PASS, MAC = "tester", "test-pass-123", "00:1A:79:12:34:56"
 GROUPS = ["News", "Sports", "Movies", "Kids", "Documentary", "Music", "Comedy", "Lifestyle", "Local", "World", "Business", "Classic TV"]
-XT_CHANNELS = 6000      # a big provider lineup, sent as one JSON array
-XT_GUIDE = 200          # channels with listings
-GUIDE_DAYS_BACK, GUIDE_DAYS_AHEAD = 14, 14
+# Sizes can be raised for the stress run (FAKE_SCALE=big): shaped like a large real provider.
+BIG = os.environ.get("FAKE_SCALE") == "big"
+XT_CHANNELS = 24000 if BIG else 6000    # live lineup, sent as one JSON array
+XT_GUIDE = 2600 if BIG else 200         # channels with listings
+XT_VOD = 60000 if BIG else 300
+XT_SERIES = 12000 if BIG else 60
+GUIDE_DAYS_BACK, GUIDE_DAYS_AHEAD = (2, 7) if BIG else (14, 14)
 DESC = ("A long programme description of the kind real guides carry, repeated so the guide is as heavy "
-        "as a big provider's. ") * 7
+        "as a big provider's. ") * (4 if BIG else 7)
 now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
 fmt = lambda t: t.strftime("%Y%m%d%H%M%S +0000")
 TITLES = ["Morning Report", "City Desk", "Match Day", "Feature Film", "Cartoon Club", "Planet Wild", "Top 40", "Stand-up Hour", "Home Fix", "Local Live", "World Now", "Market Close", "Classic Rerun"]
@@ -81,6 +85,26 @@ class H(BaseHTTPRequestHandler):
                         yield ("," if i else "") + json.dumps(o)
                     yield "]"
                 return self.stream(gen(), "application/json")
+            if a in ("get_vod_categories", "get_series_categories"):
+                return self.send(200, json.dumps([{"category_id": str(100 + i), "category_name": f"{g} {k}"} for i, g in enumerate(GROUPS) for k in ("EN", "FR", "4K")]))
+            if a == "get_vod_streams":
+                def vod():
+                    yield "["
+                    for i in range(XT_VOD):
+                        o = {"num": i + 1, "name": f"Film {i + 1} ({1970 + i % 55})", "stream_type": "movie", "stream_id": 100000 + i, "stream_icon": "",
+                             "rating": str(i % 10), "added": str(1700000000 + i), "category_id": str(100 + i % (len(GROUPS) * 3)), "container_extension": "mp4"}
+                        yield ("," if i else "") + json.dumps(o)
+                    yield "]"
+                return self.stream(vod(), "application/json")
+            if a == "get_series":
+                def ser():
+                    yield "["
+                    for i in range(XT_SERIES):
+                        o = {"num": i + 1, "name": f"Series {i + 1}", "series_id": 200000 + i, "cover": "", "plot": DESC[:200],
+                             "genre": GROUPS[i % len(GROUPS)], "rating": str(i % 10), "last_modified": str(1700000000 + i), "category_id": str(100 + i % (len(GROUPS) * 3))}
+                        yield ("," if i else "") + json.dumps(o)
+                    yield "]"
+                return self.stream(ser(), "application/json")
             return self.send(200, "[]")
         if p == "/xmltv.php":
             if not authed: return self.send(401, "", "text/plain")
