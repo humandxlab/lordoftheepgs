@@ -165,15 +165,18 @@ interface AiringDao {
     fun observeAllInWindow(fromSec: Long, toSec: Long): Flow<List<AiringEntity>>
 
     /**
-     * The guide's own read: only what a grid and hero show (a short synopsis, no artwork or categories), so a
-     * lineup of tens of thousands of channels fits in memory on a 2 GB box.
+     * The guide's own read: only what the grid draws (no synopsis, artwork or categories), so a lineup of tens
+     * of thousands of channels fits in memory on a 2 GB box. The header loads the focused synopsis by [description].
      */
     @Query(
-        "SELECT id, channelId, title, NULL AS subTitle, substr(description, 1, 240) AS description, NULL AS category, " +
+        "SELECT id, channelId, title, NULL AS subTitle, NULL AS description, NULL AS category, " +
             "NULL AS iconUrl, startEpochSec, endEpochSec, generationId FROM airings " +
             "WHERE startEpochSec < :toSec AND endEpochSec > :fromSec ORDER BY channelId, startEpochSec",
     )
     fun observeGuideWindow(fromSec: Long, toSec: Long): Flow<List<AiringEntity>>
+
+    @Query("SELECT substr(description, 1, 1200) FROM airings WHERE id = :id")
+    suspend fun description(id: String): String?
 
     @Query("SELECT * FROM airings WHERE channelId = :channelId AND startEpochSec <= :atSec AND endEpochSec > :atSec LIMIT 1")
     suspend fun at(channelId: String, atSec: Long): AiringEntity?

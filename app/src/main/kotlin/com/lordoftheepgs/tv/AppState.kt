@@ -215,13 +215,48 @@ class AppState(
     val displayZone: ZoneId get() = if (sample) Fixtures.toronto else zone
 
     /** Guide rows after the view filter, with SD/HD/4K variants folded into one row when that setting is on. */
+    // These used to be recomputed on every read, and the UI reads them many times per key press. With a big
+    // provider (20,000+ channels) that ran filtering and variant folding on the main thread for each focus move,
+    // which froze the guide until Android killed the app. Each is now cached against the exact inputs it uses.
     val visibleRows: List<com.lordoftheepgs.core.model.CollapsedChannel>
-        get() = com.lordoftheepgs.core.model.QualityVariants.visible(
-            Browse.apply(filter, channels, favorites, recents).filterNot { settings.hideAdultContent && isAdult(it) },
-            settings.collapseQualityVariants,
-        )
+        get() {
+            val ch = channels; val fav = favorites; val rec = recents; val f = filter
+            val hide = settings.hideAdultContent; val fold = settings.collapseQualityVariants
+            val c = rowsCache
+            if (c != null && c.channels === ch && c.favorites === fav && c.recents === rec && c.filter == f && c.hide == hide && c.fold == fold) return c.rows
+            val rows = com.lordoftheepgs.core.model.QualityVariants.visible(
+                Browse.apply(f, ch, fav, rec).filterNot { hide && isAdult(it) },
+                fold,
+            )
+            rowsCache = RowsCache(ch, fav, rec, f, hide, fold, rows)
+            return rows
+        }
 
-    val visibleChannels: List<Channel> get() = visibleRows.map { it.row }
+    private class RowsCache(
+        val channels: List<Channel>, val favorites: List<ChannelId>, val recents: List<ChannelId>, val filter: ChannelFilter,
+        val hide: Boolean, val fold: Boolean, val rows: List<com.lordoftheepgs.core.model.CollapsedChannel>,
+    ) { val visible: List<Channel> = rows.map { it.row } }
+    private var rowsCache: RowsCache? = null
+
+    private var byIdFor: List<Channel>? = null
+    private var byId: Map<ChannelId, Channel> = emptyMap()
+    private fun channelIndex(): Map<ChannelId, Channel> {
+        val ch = channels
+        if (byIdFor !== ch) { byId = ch.associateBy { it.id }; byIdFor = ch }
+        return byId
+    }
+
+    private var filtersFor: List<Channel>? = null
+    private var filtersCache: List<ChannelFilter> = emptyList()
+    /** The guide's views (All, Favorites, smart views, provider groups), worked out once per lineup. */
+    val guideFilters: List<ChannelFilter>
+        get() {
+            val ch = channels
+            if (filtersFor !== ch) { filtersCache = Browse.filters(ch); filtersFor = ch }
+            return filtersCache
+        }
+
+    val visibleChannels: List<Channel> get() { visibleRows; return rowsCache?.visible ?: emptyList() }
 
     /** The guide row of whatever is playing, so a playing HD variant still highlights its folded row. */
     val playingRow: ChannelId? get() = com.lordoftheepgs.core.model.QualityVariants.rowFor(visibleRows, playing)?.primary?.id ?: playing
@@ -447,6 +482,8 @@ class AppState(
 
     private fun verifyMessage(result: VerifyResult, kind: String): String = when (result) {
         VerifyResult.LoginRejected -> "The provider rejected this login. Check the username and password."
+        is VerifyResult.AccountExpired -> "This account has expired" + (result.endedOn?.let { " (it ended " + java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy").withZone(java.time.ZoneId.systemDefault()).format(it) + ")" } ?: "") + ". Renew it with your provider, then add it again."
+        is VerifyResult.AccountInactive -> "Your provider has switched this account off (${result.status}). Contact them, then add it again."
         VerifyResult.Invalid -> "Some details look wrong. Check the address."
         VerifyResult.Unexpected -> if (kind == SourceSetup.KIND_XTREAM) {
             "That server answered, but not like an Xtream Codes server. Check the address (some need a port, like :8080), or use M3U URL with your playlist link."
@@ -677,7 +714,11 @@ class AppState(
         go(Screen.Player)
     }
 
-    fun channel(id: ChannelId?): Channel? = channels.firstOrNull { it.id == id }
+    /** The full synopsis of one airing, read on demand (the guide grid leaves it out to save memory). */
+    suspend fun airingDescription(id: String): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { graph.database.airings().description(id) }.getOrNull() }
+
+    fun channel(id: ChannelId?): Channel? = id?.let { channelIndex()[it] }
 
     companion object {
         const val KEY_SETTINGS = "app_settings"

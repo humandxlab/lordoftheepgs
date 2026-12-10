@@ -252,35 +252,47 @@ private fun HeroHost(focused: MutableState<FocusedCell?>, fallback: Channel?, he
 
 /** Default hero text: programme title, one metadata line, two lines of synopsis and a LIVE badge. */
 @Composable
-fun GuideHero(channel: Channel?, airing: Airing?, zone: ZoneId, now: Instant, modifier: Modifier = Modifier) {
+fun GuideHero(
+    channel: Channel?,
+    airing: Airing?,
+    zone: ZoneId,
+    now: Instant,
+    modifier: Modifier = Modifier,
+    description: String? = airing?.description,
+) {
+    // Laid out like TiviMate's guide header: title, then times with a progress line and minutes left, then a
+    // few lines of synopsis; the channel and its group sit on the right of the time line.
     val channelLabel = channel?.let { "${it.displayNumber.orEmpty()} ${it.name}".trim() }.orEmpty()
-    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Top) {
         Text(airing?.title ?: channel?.name.orEmpty(), style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val meta = if (airing != null) {
-            listOf(channelLabel, "${TimeLabels.clock(airing.start, zone)} – ${TimeLabels.clock(airing.end, zone)}")
-        } else listOf(channelLabel, if (channel != null) "Listings unavailable" else "")
-        // The state rides inline with the metadata (as on Apple TV), so the hero keeps room for the synopsis.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
-            if (airing != null && airing.covers(now)) {
-                Text(
-                    "LIVE",
-                    Modifier.background(Purple.Live, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
-                    style = LotType.Caption,
-                    color = Color.White,
-                )
-            } else if (airing != null && channel != null && Browse.state(airing, channel, now) == AiringState.CatchUp) {
-                Text(
-                    "$ReplayGlyph Catch-up",
-                    Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
-                    style = LotType.Caption,
-                    color = LotFocus.Border,
-                )
+        Row(Modifier.padding(top = LotSpace.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.s)) {
+            if (airing != null) {
+                Text("${TimeLabels.clock(airing.start, zone)} – ${TimeLabels.clock(airing.end, zone)}", style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
+                if (airing.covers(now)) {
+                    val total = (airing.end.epochSecond - airing.start.epochSecond).coerceAtLeast(1)
+                    val done = ((now.epochSecond - airing.start.epochSecond).toFloat() / total).coerceIn(0f, 1f)
+                    Box(Modifier.width(72.dp).height(3.dp).background(LotSurface.TextSecondary.copy(alpha = 0.35f), LotShape.Pill)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(done).background(LotSurface.TextPrimary, LotShape.Pill))
+                    }
+                    val left = ((airing.end.epochSecond - now.epochSecond) / 60).coerceAtLeast(0)
+                    Text("$left min", style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
+                } else if (channel != null && Browse.state(airing, channel, now) == AiringState.CatchUp) {
+                    Text(
+                        "$ReplayGlyph Catch-up",
+                        Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = LotSpace.s, vertical = 1.dp),
+                        style = LotType.Caption,
+                        color = LotFocus.Border,
+                    )
+                }
+            } else {
+                Text(if (channel != null) "Listings unavailable" else "", style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1)
             }
-            Text(meta.filter { it.isNotEmpty() }.joinToString(" · "), style = LotType.BodyStrong, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.weight(1f))
+            val right = listOfNotNull(channelLabel.takeIf { it.isNotEmpty() }, channel?.groups?.firstOrNull()).joinToString(" · ")
+            Text(right, style = LotType.Caption, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        val description = airing?.description
         if (!description.isNullOrBlank()) {
-            Text(description, Modifier.padding(top = LotSpace.xs), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description, Modifier.padding(top = LotSpace.s), style = LotType.Body, color = LotSurface.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -100,15 +100,19 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        val start = Instant.now()
-        // Two days either side keeps a lineup of tens of thousands of channels within a TV box's memory. If even
-        // that fails, fall back to a narrower window rather than take the app down.
-        app.store.observe(start.minus(Duration.ofDays(2)), start.plus(Duration.ofDays(2)))
-            .catch { e ->
-                app.graph.crashLog.record(e)
-                emitAll(app.store.observe(start.minus(Duration.ofHours(6)), start.plus(Duration.ofHours(18))).catch { app.graph.crashLog.record(it) })
+        // The guide holds 6 hours back to 30 hours ahead (TiviMate-like), moved along every 3 hours, so a lineup of
+        // tens of thousands of channels stays within a TV box's memory. Further days load on the schedule screens.
+        while (true) {
+            val start = Instant.now()
+            kotlinx.coroutines.withTimeoutOrNull(3 * 60 * 60 * 1000L) {
+                app.store.observe(start.minus(Duration.ofHours(6)), start.plus(Duration.ofHours(30)))
+                    .catch { e ->
+                        app.graph.crashLog.record(e)
+                        emitAll(app.store.observe(start.minus(Duration.ofHours(2)), start.plus(Duration.ofHours(10))).catch { app.graph.crashLog.record(it) })
+                    }
+                    .collect { app.onSnapshot(it) }
             }
-            .collect { app.onSnapshot(it) }
+        }
     }
     LaunchedEffect(Unit) { app.graph.sourceRepository.observeSources().collect { app.onPlaylists(it) } }
     // Update notice: check on launch, then hourly see whether a day has passed since the last check.
@@ -531,9 +535,12 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
             onProgramme = { a -> app.channel(a.channelId)?.let { c -> app.go(Screen.Details(Browse.details(c, a, app.clock, c.id in app.favorites))) } },
         )
         Screen.NowNext -> {
-            FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it })
+            FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it })
             NowNextList(
-                rows = app.visibleChannels.map { Browse.nowNext(it, app.schedules[it.id].orEmpty(), app.clock) },
+                rows = run {
+                    val vis = app.visibleChannels; val sch = app.schedules; val at = app.clock
+                    remember(vis, sch, at) { vis.map { Browse.nowNext(it, sch[it.id].orEmpty(), at) } }
+                },
                 zone = app.displayZone,
                 onSelect = { row -> app.watch(row.channel, SystemClock.uptimeMillis()) },
             )
@@ -567,10 +574,13 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 hero = { airing, channel ->
                     Row(Modifier.fillMaxSize().padding(bottom = LotSpace.s), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
                         if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
-                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
-                            FilterChips(Browse.filters(app.channels), app.filter, onSelect = { app.filter = it })
-                            GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f))
+                        // Groups moved to the Back panel, as in TiviMate, so the header keeps room for the synopsis.
+                        val description by androidx.compose.runtime.produceState(airing?.description, airing?.id) {
+                            value = airing?.description
+                            val id = airing?.id
+                            if (id != null && value == null && !app.sample) value = app.airingDescription(id)
                         }
+                        GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f).fillMaxHeight(), description = description)
                     }
                 },
                 channels = app.visibleChannels,

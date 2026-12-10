@@ -68,6 +68,10 @@ data class SourceSummary(
 sealed interface VerifyResult {
     data object Ok : VerifyResult
     data object LoginRejected : VerifyResult
+    /** The login works but the provider says the subscription ended (on [endedOn], when it says). */
+    data class AccountExpired(val endedOn: Instant?) : VerifyResult
+    /** The login works but the account is switched off (banned, disabled), per the provider's [status]. */
+    data class AccountInactive(val status: String) : VerifyResult
     data object Invalid : VerifyResult
     /** The server answered, but not with what this kind of playlist sends (an HTML page, say). */
     data object Unexpected : VerifyResult
@@ -185,7 +189,8 @@ class SourceRepository(
         try {
             if (draft.kind == SourceSetup.KIND_XTREAM) {
                 val account = XtreamAccount(draft.serverUrl, draft.username.orEmpty().trim(), draft.secret.orEmpty())
-                if (XtreamClient(account, fetcher).login().authenticated) VerifyResult.Ok else VerifyResult.LoginRejected
+                val info = XtreamClient(account, fetcher).login()
+                xtreamAccountState(info.authenticated, info.status, info.expiresAt, now())
             } else if (draft.kind == SourceSetup.KIND_STALKER) {
                 val client = StalkerClient(StalkerAccount(draft.serverUrl, draft.secret.orEmpty()), headerFetcher)
                 client.handshake()
@@ -216,6 +221,20 @@ class SourceRepository(
             val mac = draft.secret?.takeIf { it.isNotBlank() }
             if (mac != null || requireSecret) require(mac != null && StalkerAccount.isValidMac(mac)) { "MAC address is missing or invalid" }
         }
+    }
+}
+
+/** How a new Xtream login's account looks: TiviMate-style, an ended or switched-off account is not added silently. */
+internal fun xtreamAccountState(authenticated: Boolean, status: String?, expiresAt: Instant?, now: Instant): VerifyResult {
+    if (!authenticated) return VerifyResult.LoginRejected
+    val st = status?.trim().orEmpty()
+    // exp_date of 0 or null means no end date on most panels.
+    val ended = expiresAt != null && expiresAt.epochSecond > 0 && expiresAt.isBefore(now)
+    return when {
+        st.equals("Expired", ignoreCase = true) || ended -> VerifyResult.AccountExpired(expiresAt?.takeIf { it.epochSecond > 0 })
+        st.isEmpty() || st.equals("Active", ignoreCase = true) -> VerifyResult.Ok
+        st.equals("Banned", true) || st.equals("Disabled", true) -> VerifyResult.AccountInactive(st)
+        else -> VerifyResult.Ok // unknown words (Trial and so on) still play
     }
 }
 
