@@ -419,7 +419,7 @@ fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier 
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = LotSpace.s), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
                     Box(
-                        Modifier.size(48.dp).background(if (hasFocus) Purple.Focused else Color.Transparent, CircleShape),
+                        Modifier.size(48.dp).background(if (hasFocus) Purple.Focused else Color.Transparent, LotShape.Card),
                         contentAlignment = Alignment.Center,
                     ) { Text(item.glyph, style = LotType.Title, color = if (hasFocus) LotSurface.OnFocused else Color.White, maxLines = 1) }
                     // Always white: the bar sits on video under a dark scrim, in every theme (light ones included).

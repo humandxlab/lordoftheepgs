@@ -96,7 +96,8 @@ data class AppSettings(
     val theme: String = "purple",
     /** Custom theme colours as "#RRGGBB,#RRGGBB": background, then accent. */
     val customColors: String = "#0E0A16,#A78BFA",
-    val confirmOnExit: Boolean = true,
+    /** TiviMate leaves without asking; the prompt is a setting. */
+    val confirmOnExit: Boolean = false,
     val longPressOkAction: RemoteAction = RemoteAction.None,
     /** The view the guide opens on. */
     val defaultView: DefaultGuideView = DefaultGuideView.All,

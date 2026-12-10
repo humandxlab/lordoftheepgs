@@ -62,6 +62,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.lordoftheepgs.core.designsystem.LocalGuideColors
 import com.lordoftheepgs.core.designsystem.LotFocus
+import androidx.compose.foundation.border
 import com.lordoftheepgs.core.designsystem.LotShape
 import com.lordoftheepgs.core.designsystem.LotSpace
 import com.lordoftheepgs.core.designsystem.LotSurface
@@ -127,6 +128,8 @@ fun GuideScreen(
     hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = { _, _ -> },
     /** OK on the channel column (logo and name): opens the channel menu. Null leaves the column inert. */
     onChannel: ((ChannelId) -> Unit)? = null,
+    /** Left on a channel name opens the groups panel (TiviMate: "Left: show groups"). */
+    onGroups: (() -> Unit)? = null,
     /** Bump after an overlay over the guide closes (the Back panel): focus goes back to the cell it left. */
     refocus: Int = 0,
     /** True while an overlay over the guide (the Back panel) holds focus: the guide never pulls it back. */
@@ -265,6 +268,7 @@ fun GuideScreen(
                         lastFocus = if (focused.value?.channel?.id == channel.id) lastFocus else null,
                         onSelect = { cell -> onSelect(channel.id, cell) },
                         onChannel = onChannel?.let { cb -> { cb(channel.id) } },
+                        onGroups = onGroups,
                     )
                     }
                 }
@@ -460,14 +464,21 @@ private fun GuideRow(
     onChannel: (() -> Unit)? = null,
     /** Set on the first row in view: lands focus on its live cell when nothing else can take it. */
     visibleRequester: FocusRequester? = null,
+    onGroups: (() -> Unit)? = null,
 ) {
     val colors = LocalGuideColors.current
     var rowFocused by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(spec.rowSlot).onFocusChanged { rowFocused = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
+    // The focused row gets a thin outline; the focused programme cell inside it is filled.
+    Row(Modifier.fillMaxWidth().height(spec.rowSlot).onFocusChanged { rowFocused = it.hasFocus }
+        .then(if (rowFocused) Modifier.border(1.dp, LotFocus.Border.copy(alpha = 0.7f), LotShape.Cell) else Modifier),
+        verticalAlignment = Alignment.CenterVertically) {
       Surface(
         onClick = { onChannel?.invoke() },
         enabled = onChannel != null,
         modifier = Modifier.width(ChannelColumnWidth - 8.dp).height(spec.rowHeight)
+            .onPreviewKeyEvent { e ->
+                if (onGroups != null && e.key == Key.DirectionLeft && e.type == KeyEventType.KeyDown) { onGroups(); true } else false
+            }
             .semantics { contentDescription = "${channel.displayNumber.orEmpty()} ${channel.name}, channel options" },
         shape = ClickableSurfaceDefaults.shape(shape = LotShape.Cell),
         colors = ClickableSurfaceDefaults.colors(

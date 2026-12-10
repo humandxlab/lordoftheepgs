@@ -152,6 +152,7 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
     // OK over full-screen video acts on release: acting on the press opened the channel list, whose first row
     // took focus in time to receive the release as a click and re-tune, so the list vanished behind a banner.
     val okPending = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val longPressFired = remember { mutableStateOf(false) }
 
     Box(
         Modifier
@@ -170,6 +171,19 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     // Handled here rather than by the button, so it works wherever focus happens to be.
                     val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     if ((ok || e.key == Key.Back) && e.type == KeyEventType.KeyUp) app.dismissUpdate()
+                    return@onPreviewKeyEvent true
+                }
+                // A long press already acted (long Back to the player, long OK for the channel panel): its release does nothing.
+                if (e.type == KeyEventType.KeyUp && longPressFired.value && (e.key == Key.Back || e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) {
+                    longPressFired.value = false
+                    return@onPreviewKeyEvent true
+                }
+                // Long Back: straight back to full-screen video from anywhere (TiviMate's "Long press Back").
+                if (e.key == Key.Back && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 1 &&
+                    app.screen != Screen.Player && app.playing != null && !app.sample) {
+                    longPressFired.value = true
+                    app.sideMenu = false; app.channelMenu = null; app.clearTuneError()
+                    app.go(Screen.Player)
                     return@onPreviewKeyEvent true
                 }
                 if (e.key == Key.Back) {
@@ -194,6 +208,13 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                 if (app.screen == Screen.Player && app.menuOpen && e.key != Key.Menu) return@onPreviewKeyEvent false
                 val longOk = (e.key == Key.DirectionCenter || e.key == Key.Enter) && e.nativeKeyEvent.repeatCount > 0
                 if (longOk) {
+                    // Long OK on the TV Guide opens the channel panel for the focused channel.
+                    if (app.screen == Screen.Guide && !app.sideMenu && app.settings.longPressOkAction == RemoteAction.None) {
+                        if (e.nativeKeyEvent.repeatCount == 1) app.guideFocus?.let { id ->
+                            if (!app.sample) { longPressFired.value = true; app.channelMenu = id }
+                        }
+                        return@onPreviewKeyEvent true
+                    }
                     if (e.nativeKeyEvent.repeatCount == 1 && app.settings.longPressOkAction != RemoteAction.None) {
                         runAction(app, actions, app.settings.longPressOkAction, SystemClock.uptimeMillis())
                     }
@@ -420,9 +441,10 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
         // Back in the panel only closes it. Back again straight away (within 3 s) asks to exit; later it reopens the panel.
-        key == Key.Back && app.sideMenu -> { app.sideMenu = false; app.panelClosedAt = t; app.guideRefocus++; true }
-        key == Key.Back && app.screen == Screen.Guide && t - app.panelClosedAt < 3_000 -> {
-            app.panelClosedAt = 0L
+        // One level per press (TiviMate 5.3.3): guide → groups panel → main menu (on TV) → leave the app.
+        key == Key.Back && app.sideMenu && !app.sideMenuRail -> { app.railFocusRequest++; true }
+        key == Key.Back && app.sideMenu -> {
+            app.sideMenu = false
             if (app.settings.confirmOnExit) { app.askExit(); true } else false
         }
         key == Key.Back && app.screen == Screen.Guide -> { app.sideMenu = true; true }
@@ -689,6 +711,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 zone = app.displayZone,
                 playing = app.playingRow,
                 onChannel = { id -> if (!app.sample) app.channelMenu = id else app.say("Channel options work once you add a playlist") },
+                onGroups = { app.sideMenu = true },
                 density = app.settings.guideDensity,
                 refocus = app.guideRefocus,
                 holdFocus = app.sideMenu,
@@ -833,6 +856,7 @@ private fun VodBody(app: AppState) {
     // TiviMate keeps Movies and Shows to categories plus posters; a big row of recent live channels on top
     // pushed the posters off a TV screen, so recent channels stay on the guide.
     VodHomeScreen(
+        initialTab = app.vodTab,
         movies = catalog.movies, series = catalog.series,
         movieCategories = catalog.movieCategories, seriesCategories = catalog.seriesCategories,
         continueWatching = cont,
@@ -935,11 +959,12 @@ private fun FollowedBody(app: AppState) {
     )
 }
 
-/** Channel options from the guide's channel column, as Rogers and Bell do: watch, record, favourite, schedule. */
+/** The channel panel (long OK on the guide, or OK on a channel name), with only the actions this app has. */
 @Composable
 private fun ChannelMenuHost(app: AppState, c: com.lordoftheepgs.core.model.Channel) {
     val close = { app.channelMenu = null }
     val fav = c.id in app.favorites
+    val now = Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now
     com.lordoftheepgs.feature.guide.ChannelMenu(
         channel = c,
         isFavorite = fav,
@@ -947,17 +972,20 @@ private fun ChannelMenuHost(app: AppState, c: com.lordoftheepgs.core.model.Chann
         onWatch = { close(); app.watch(c, SystemClock.uptimeMillis()) },
         onFavorite = { app.toggleFavorite(c.id, fav) },
         onDismiss = close,
-        onRecord = {
-            close()
-            Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now
-                ?.let { a -> app.go(Screen.Record(Browse.details(c, a, app.clock, fav))) }
-                ?: app.say("Nothing in the TV Guide to record on ${c.name}")
-        },
+        onRecord = now?.let { a -> { close(); app.go(Screen.Record(Browse.details(c, a, app.clock, fav))) } },
         onSchedule = { close(); app.go(Screen.ChannelSchedule(c.id)) },
-        onInfo = {
-            close()
-            Browse.nowNext(c, app.schedules[c.id].orEmpty(), app.clock).now
-                ?.let { a -> app.go(Screen.Details(Browse.details(c, a, app.clock, fav))) }
+        onInfo = now?.let { a -> { close(); app.go(Screen.Details(Browse.details(c, a, app.clock, fav))) } },
+        programmeTitle = now?.title,
+        onSearch = { close(); app.go(Screen.Search) },
+        onSettings = { close(); app.go(Screen.Settings) },
+        onFollow = now?.let { a ->
+            {
+                close()
+                app.launchDvr {
+                    DvrActions.followShow(it, a)
+                    app.say("Added ${a.title} to My list")
+                }
+            }
         },
     )
 }
@@ -1045,6 +1073,8 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
     val groupFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var entered by remember { mutableStateOf(false) }
     var railFocused by remember { mutableStateOf(false) }
+    val tvFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(railFocused) { app.sideMenuRail = railFocused }
     val filters = app.guideFilters
     val current = filters.indexOf(app.filter).coerceAtLeast(0)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 4).coerceAtLeast(0))
@@ -1084,17 +1114,24 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
             ) {
                 val top = buildList<Triple<String, String, () -> Unit>> {
                     add(Triple("\u2315", "Search") { app.go(Screen.Search) })
-                    add(Triple("\u25A6", "TV Guide") { app.home() })
-                    add(Triple("\u25B6", "Movies & Series") { app.openVod() })
+                    add(Triple("\u25A6", "TV") { app.home() })
+                    add(Triple("\u25B6", "Movies") { app.openVod(com.lordoftheepgs.feature.vod.VodTab.Movies) })
+                    add(Triple("\u25A3", "Shows") { app.openVod(com.lordoftheepgs.feature.vod.VodTab.Series) })
                     add(Triple("\u25C9", "Recordings") { app.go(Screen.Recordings) })
-                    add(Triple("\u2630", "Now & Next") { app.go(Screen.NowNext) })
-                    if (app.playing != null && !app.sample) add(Triple("\u21A9", "Back to video") { app.go(Screen.Player) })
+                    add(Triple("\u2605", "My list") { app.go(Screen.Followed) })
+                    add(Triple("\u2699", "Settings") { app.go(Screen.Settings) })
                 }
-                top.forEach { (glyph, label, action) -> RailItem(glyph, label, railFocused) { pick(action) } }
-                androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.s))
-                RailItem("\u2261", "Switch playlist", railFocused) { pick { app.go(Screen.Settings) } }
+                // Back from the groups lands here on TV; Back again leaves the app.
+                LaunchedEffect(app.railFocusRequest) {
+                    if (app.railFocusRequest == 0) return@LaunchedEffect
+                    repeat(10) { if (runCatching { tvFocus.requestFocus() }.isSuccess) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { } }
+                }
+                top.forEach { (glyph, label, action) ->
+                    RailItem(glyph, label, railFocused, if (label == "TV") Modifier.focusRequester(tvFocus) else Modifier) { pick(action) }
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.l))
+                if (app.playing != null && !app.sample) RailItem("\u21A9", "Back to video", railFocused) { pick { app.go(Screen.Player) } }
                 RailItem("+", "Add playlist", railFocused) { pick { app.addPrefill = null; app.go(Screen.AddPlaylist) } }
-                RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
                 if (!app.sample && app.playlists.isNotEmpty()) RailItem("\u21E5", "Sign out", railFocused) { pick { app.confirmSignOut = true } }
                 RailItem("\u21BA", "Start over", railFocused) { pick { app.confirmStartOver = true } }
                 RailItem("\u21BB", "Restart app", railFocused) { pick { actions.restart() } }
@@ -1124,11 +1161,11 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
 }
 
 @Composable
-private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: () -> Unit) {
+private fun RailItem(glyph: String, label: String, expanded: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     androidx.tv.material3.Surface(
         onClick = onClick,
         // The glyph alone says nothing to TalkBack or a test driver, so every item carries its name.
-        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp)
+        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp)
             .semantics { contentDescription = label },
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(

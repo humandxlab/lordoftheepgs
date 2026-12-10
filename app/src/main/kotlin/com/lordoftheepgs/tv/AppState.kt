@@ -710,6 +710,8 @@ class AppState(
     /** The toast text of the last playback error, so it can be cleared when the viewer moves on. */
     private var failToast: String? = null
     private var lastGuideFocus: ChannelId? = null
+    /** The channel the TV Guide's focus is on (for long OK). */
+    val guideFocus: ChannelId? get() = lastGuideFocus
 
     fun onTuneState(state: TuneState) {
         tune = state
@@ -884,7 +886,16 @@ class AppState(
 
     // ---- VOD ----
 
-    fun openVod() {
+    /** Which library Movies & Shows opens on (the rail has Movies and Shows). */
+    var vodTab by mutableStateOf(com.lordoftheepgs.feature.vod.VodTab.Movies)
+    /** Focus is on the Back panel's main menu rail (not its groups). */
+    var sideMenuRail by mutableStateOf(false)
+    /** Bumped to move focus from the groups to the rail's TV item. */
+    var railFocusRequest by mutableStateOf(0)
+
+    fun openVod(tab: com.lordoftheepgs.feature.vod.VodTab = vodTab) {
+        vodTab = tab
+        if (screen == Screen.Vod) return
         go(Screen.Vod)
         scope.launch {
             val source = graph.vodRepository.xtreamSources().firstOrNull()

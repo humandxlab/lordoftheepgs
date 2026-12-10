@@ -39,21 +39,25 @@ object LotSpace {
     val Safe = PaddingValues(horizontal = SafeHorizontal, vertical = SafeVertical)
 }
 
+/** Rectangles with slightly rounded corners everywhere (TV-guide style); no circles or pills for focus. */
 object LotShape {
-    val Cell = RoundedCornerShape(8.dp)
-    val Card = RoundedCornerShape(12.dp)
-    val Panel = RoundedCornerShape(20.dp)
-    val Pill = RoundedCornerShape(50)
+    val Cell = RoundedCornerShape(4.dp)
+    val Card = RoundedCornerShape(6.dp)
+    val Panel = RoundedCornerShape(8.dp)
+    /** Buttons, chips and tags. The name stays for existing callers; the shape is a rectangle now. */
+    val Pill = RoundedCornerShape(6.dp)
 }
 
 object LotFocus {
-    const val CardScale = 1.08f
-    const val ButtonScale = 1.05f
-    const val CellScale = 1.03f
+    // Flat focus: a filled rectangle, no lift on buttons or guide cells (posters keep a small one).
+    const val CardScale = 1.04f
+    const val ButtonScale = 1.0f
+    const val CellScale = 1.0f
     val Border get() = LotPalette.current.accent
     val BorderWidth = 2.dp
     val Glow get() = LotPalette.current.primary.copy(alpha = if (LotPalette.current.isLight) 0.30f else 0.45f)
-    val GlowElevation = 12.dp
+    /** No glow or shadow under focused items. */
+    val GlowElevation = 0.dp
 }
 
 object LotSurface {

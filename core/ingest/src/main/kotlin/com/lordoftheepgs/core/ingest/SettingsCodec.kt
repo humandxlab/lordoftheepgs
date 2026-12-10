@@ -75,7 +75,7 @@ object SettingsCodec {
 
     /** Returns null only when [json] is not a JSON object. */
     /** Bumped when default values change in a way that should move viewers who never chose them. */
-    const val DEFAULTS_VERSION = 3
+    const val DEFAULTS_VERSION = 4
 
     fun decode(json: String): AppSettings? {
         val o = try {
@@ -90,6 +90,8 @@ object SettingsCodec {
         val legacy = savedDefaults < 2
         // v3: "Open on" moved from TV Guide to Last channel.
         val beforeOpenOn = savedDefaults < 3
+        // v4: no "Exit the app?" prompt by default.
+        val beforeExit = savedDefaults < 4
         val parental = o.obj("parental")?.let { p ->
             val salt = p.str("salt")
             val hash = p.str("hash")
@@ -133,7 +135,7 @@ object SettingsCodec {
             fontScale = o.float("fontScale")?.takeIf { v -> AppSettings.FONT_SCALE_CHOICES.any { kotlin.math.abs(it - v) < 0.001f } }
                 ?.let { v -> if (legacy && kotlin.math.abs(v - 1.0f) < 0.001f) d.fontScale else v } ?: d.fontScale,
             accent = o.str("accent")?.let { enumOrNull<AccentColor>(it) } ?: d.accent,
-            confirmOnExit = o.bool("confirmOnExit") ?: d.confirmOnExit,
+            confirmOnExit = o.bool("confirmOnExit")?.let { v -> if (beforeExit && v) d.confirmOnExit else v } ?: d.confirmOnExit,
             longPressOkAction = o.str("longPressOkAction")?.let { enumOrNull<RemoteAction>(it) } ?: d.longPressOkAction,
             defaultView = o.str("defaultView")?.let { enumOrNull<DefaultGuideView>(it) } ?: d.defaultView,
             collapseQualityVariants = o.bool("collapseQualityVariants") ?: d.collapseQualityVariants,

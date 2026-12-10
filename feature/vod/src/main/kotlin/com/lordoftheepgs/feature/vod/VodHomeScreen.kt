@@ -138,7 +138,7 @@ fun VodHomeScreen(
         return
     }
 
-    var tab by remember { mutableStateOf(initialTab) }
+    var tab by remember(initialTab) { mutableStateOf(initialTab) }
     val plots = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(VodSort.RecentlyAdded) }
