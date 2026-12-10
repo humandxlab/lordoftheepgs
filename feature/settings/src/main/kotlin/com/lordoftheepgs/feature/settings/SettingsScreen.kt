@@ -119,13 +119,24 @@ fun SettingsScreen(
     var choice by remember { mutableStateOf<ChoiceSpec?>(null) }
     val host = remember { OverlayHost { choice = it } }
     val firstCategory = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { firstCategory.requestFocus() } }
+    var listFocused by remember { mutableStateOf(false) }
+    // One early request can fail before the list is laid out and leave focus nowhere; keep asking briefly.
+    LaunchedEffect(Unit) {
+        repeat(40) {
+            if (listFocused) return@LaunchedEffect
+            runCatching { firstCategory.requestFocus() }
+            kotlinx.coroutines.delay(30)
+        }
+    }
 
     CompositionLocalProvider(LocalOverlay provides host) {
         Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
             LazyColumn(
-                Modifier.width(280.dp).fillMaxHeight().focusRestorer(firstCategory),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.xs), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+                Modifier.width(280.dp).fillMaxHeight().focusRestorer(firstCategory)
+                    .onFocusChanged { if (it.hasFocus) listFocused = true },
+                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+                // The bottom padding keeps the last category (About) clear of the overscan band when it's focused.
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 12.dp, bottom = 56.dp)
 ) {
                 items(SettingsCategory.entries, key = { it.name }) { c ->
                     CategoryItem(

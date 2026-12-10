@@ -38,6 +38,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.heightIn
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -384,7 +387,7 @@ private fun handleKey(app: AppState, actions: ActivityActions, key: Key, t: Long
         key == Key.Back && app.confirmSignOut -> { app.confirmSignOut = false; true }
         // TiviMate-style: Back on the TV Guide opens the side menu; Back again offers to exit.
         // Back in the panel only closes it. Back again straight away (within 3 s) asks to exit; later it reopens the panel.
-        key == Key.Back && app.sideMenu -> { app.sideMenu = false; app.panelClosedAt = t; true }
+        key == Key.Back && app.sideMenu -> { app.sideMenu = false; app.panelClosedAt = t; app.guideRefocus++; true }
         key == Key.Back && app.screen == Screen.Guide && t - app.panelClosedAt < 3_000 -> {
             app.panelClosedAt = 0L
             if (app.settings.confirmOnExit) { app.go(Screen.ExitConfirm); true } else false
@@ -593,19 +596,30 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
         }
         else -> {
             // TiviMate: the preview region is always there at the top left, black until the channel starts.
-            val p = app.exoPlayer?.takeIf { app.settings.guidePreview && app.playing != null && !app.catchupPlaying }
+            val p = app.exoPlayer?.takeIf { app.settings.guidePreview && app.playing != null && !app.catchupPlaying && !app.sample }
             GuideScreen(
                 hero = { focusedAiring, channel ->
                     // The header follows the focused cell; on the channel column it shows what's on now.
                     val airing = focusedAiring ?: channel?.let { c -> app.schedules[c.id]?.firstOrNull { it.covers(app.clock) } }
-                    Row(Modifier.fillMaxSize().padding(bottom = LotSpace.xs), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
-                        if (app.settings.guidePreview) {
-                            if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
-                            else Box(
-                                Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Color.Black, LotShape.Card),
-                                contentAlignment = Alignment.Center,
-                            ) { if (app.sample) Text("Preview plays here once you add a playlist", style = LotType.Caption, color = LotSurface.TextTertiary, modifier = Modifier.padding(LotSpace.m)) }
+                    // While the Back panel is open it covers the left of the screen, so the preview moves to the right
+                    // and stays in view (TiviMate keeps the guide visible behind its panel).
+                    val previewRight = app.sideMenu
+                    val preview: @Composable () -> Unit = {
+                        if (p != null) com.lordoftheepgs.feature.player.GuidePreview(p, Modifier.fillMaxHeight())
+                        else Box(
+                            Modifier.fillMaxHeight().aspectRatio(16f / 9f)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Purple.Focused, Color.Black)), LotShape.Card),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (app.sample) "Preview plays here once you add a playlist" else "Preview starts with the channel",
+                                style = LotType.Caption, color = LotSurface.TextSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(LotSpace.m),
+                            )
                         }
+                    }
+                    Row(Modifier.fillMaxSize().padding(bottom = LotSpace.xs), horizontalArrangement = Arrangement.spacedBy(LotSpace.xl)) {
+                        if (app.settings.guidePreview && !previewRight) preview()
                         val description by androidx.compose.runtime.produceState(airing?.description, airing?.id) {
                             value = airing?.description
                             val id = airing?.id
@@ -614,11 +628,23 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
                             // DS approved the filter chips for the guide (R-20), so they stay above the header.
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f)) { FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it }) }
+                                Box(
+                                    Modifier.weight(1f)
+                                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                        .drawWithContent {
+                                            drawContent()
+                                            val fade = 56.dp.toPx()
+                                            drawRect(
+                                                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
+                                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                            )
+                                        },
+                                ) { FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it }) }
                                 Text(TimeLabels.clock(app.clock, app.displayZone), style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(start = LotSpace.m))
                             }
                             GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f).fillMaxWidth(), description = description)
                         }
+                        if (app.settings.guidePreview && previewRight) preview()
                     }
                 },
                 channels = app.visibleChannels,
@@ -628,6 +654,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                 playing = app.playingRow,
                 onChannel = { id -> if (!app.sample) app.channelMenu = id else app.say("Channel options work once you add a playlist") },
                 density = app.settings.guideDensity,
+                refocus = app.guideRefocus,
                 onSelect = { channelId, cell ->
                     val channel = app.channel(channelId) ?: return@GuideScreen
                     val airing = (cell as? GuideCell.Programme)?.airing
@@ -1006,7 +1033,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
         }
     }
     fun pick(action: () -> Unit) { app.sideMenu = false; action() }
-    Box(Modifier.fillMaxSize().background(LotSurface.Scrim.copy(alpha = 0.35f))) {
+    Box(Modifier.fillMaxSize().background(LotSurface.Scrim.copy(alpha = 0.15f))) {
         Row(
             Modifier.fillMaxHeight()
                 .background(LotSurface.Raised)
@@ -1019,11 +1046,10 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                     .onFocusChanged { railFocused = it.hasFocus }
                     // A TV screen is about 540 dp tall: the rail scrolls rather than clip at large text sizes.
                     .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                    .padding(horizontal = LotSpace.s, vertical = LotSpace.xl),
-                verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
+                    // Inside the TV safe area top and bottom, so the last item never sits in the overscan band.
+                    .padding(horizontal = LotSpace.s, vertical = LotSpace.SafeVertical),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(if (railFocused) "MatriArch TV" else "M", style = LotType.Title, color = Purple.Accent, maxLines = 1,
-                    modifier = Modifier.padding(start = LotSpace.m, bottom = LotSpace.l))
                 val top = buildList<Triple<String, String, () -> Unit>> {
                     add(Triple("\u2315", "Search") { app.go(Screen.Search) })
                     add(Triple("\u25A6", "TV Guide") { app.home() })
@@ -1033,7 +1059,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                     if (app.playing != null && !app.sample) add(Triple("\u21A9", "Back to video") { app.go(Screen.Player) })
                 }
                 top.forEach { (glyph, label, action) -> RailItem(glyph, label, railFocused) { pick(action) } }
-                androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.l))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(LotSpace.s))
                 RailItem("\u2261", "Switch playlist", railFocused) { pick { app.go(Screen.Settings) } }
                 RailItem("+", "Add playlist", railFocused) { pick { app.addPrefill = null; app.go(Screen.AddPlaylist) } }
                 RailItem("\u2699", "Settings", railFocused) { pick { app.go(Screen.Settings) } }
@@ -1050,7 +1076,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
                 verticalArrangement = Arrangement.spacedBy(LotSpace.xs),
             ) {
                 if (app.sample || app.onlyFreeChannels) item(key = "leave") {
-                    SideMenuItem((if (app.sample) "Leave the sample" else "Leave free channels") + " · add my playlist", Modifier) { pick { app.leaveFreeChannels() } }
+                    SideMenuItem((if (app.sample) "Leave the sample" else "Leave free channels") + "\nAdd my playlist", Modifier, lines = 2) { pick { app.leaveFreeChannels() } }
                 }
                 items(filters.size, key = { "g$it" }) { i ->
                     val f = filters[i]
@@ -1069,7 +1095,7 @@ private fun SideMenu(app: AppState, actions: ActivityActions) {
 private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: () -> Unit) {
     androidx.tv.material3.Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -1079,7 +1105,7 @@ private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: (
         ),
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = LotSpace.m), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = LotSpace.m, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(glyph, style = LotType.BodyStrong, modifier = Modifier.width(28.dp), maxLines = 1)
             if (expanded) Text(label, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -1087,10 +1113,10 @@ private fun RailItem(glyph: String, label: String, expanded: Boolean, onClick: (
 }
 
 @Composable
-private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = false, onClick: () -> Unit) {
+private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = false, lines: Int = 1, onClick: () -> Unit) {
     androidx.tv.material3.Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = LotShape.Pill),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = if (selected) Purple.Focused.copy(alpha = 0.25f) else Color.Transparent,
@@ -1100,8 +1126,8 @@ private fun SideMenuItem(label: String, modifier: Modifier, selected: Boolean = 
         ),
         scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = LotSpace.l), contentAlignment = Alignment.CenterStart) {
-            Text(label, style = LotType.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = LotSpace.l, vertical = LotSpace.xs), contentAlignment = Alignment.CenterStart) {
+            Text(label, style = LotType.BodyStrong, maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
     }
 }

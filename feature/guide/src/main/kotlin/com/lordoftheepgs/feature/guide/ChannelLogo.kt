@@ -127,8 +127,10 @@ class LogoContrast(private val darkTile: Boolean, private val always: Boolean) :
         val l = lum / weight; val s = sat / weight
         // A logo with an opaque background of its own (a full tile) is left as it is.
         val coverage = weight / (((bmp.width + step - 1) / step) * ((bmp.height + step - 1) / step)).toDouble()
-        if (coverage > 0.92 || s > 0.35) return false
-        return if (darkTile) l < 0.28 else l > 0.78
+        if (coverage > 0.92) return false
+        // On a dark tile only near-monochrome dark logos flip. On a light tile a mostly white logo vanishes even
+        // with a little colour in it, so the bar there is lower.
+        return if (darkTile) s <= 0.35 && l < 0.28 else s <= 0.5 && l > 0.62
     }
 }
 

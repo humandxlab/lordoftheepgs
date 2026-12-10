@@ -270,7 +270,11 @@ key KEYCODE_BACK
 shot 86-back-menu-normal 2
 key KEYCODE_DPAD_LEFT
 shot 86b-back-menu-rail-wide 2
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+shot 86c-rail-bottom 1
+# One Back closes the panel and focus goes back to the cell; a second Back within 3 s asks to exit.
 key KEYCODE_BACK
+shot 86d-panel-closed-focus 0
 key KEYCODE_BACK
 shot 87-exit-prompt 2
 key KEYCODE_BACK

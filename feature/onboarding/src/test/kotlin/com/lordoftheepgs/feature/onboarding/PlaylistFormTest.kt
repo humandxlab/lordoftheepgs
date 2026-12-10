@@ -58,8 +58,8 @@ class PlaylistFormTest {
     }
 
     @Test fun suggestsNameFromHost() {
-        kotlin.test.assertEquals("iptv.humandx.ca (Xtream)", PlaylistNames.suggest("Xtream", "https://iptv.humandx.ca:443/"))
-        kotlin.test.assertEquals("example.com (M3U)", PlaylistNames.suggest("M3U", "http://www.example.com/get.php?x=1"))
-        kotlin.test.assertEquals("Stalker", PlaylistNames.suggest("Stalker", "not a url"))
+        kotlin.test.assertEquals("My Xtream playlist", PlaylistNames.suggest("Xtream", "https://iptv.humandx.ca:443/"))
+        kotlin.test.assertEquals("My M3U playlist", PlaylistNames.suggest("M3U", "http://www.example.com/get.php?x=1"))
+        kotlin.test.assertEquals("My Stalker playlist", PlaylistNames.suggest("Stalker", "not a url"))
     }
 }

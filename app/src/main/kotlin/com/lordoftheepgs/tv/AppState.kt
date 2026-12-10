@@ -354,6 +354,8 @@ class AppState(
 
     /** When the Back panel last closed (uptime ms), so a second Back can ask to exit. */
     var panelClosedAt = 0L
+    /** Bumped when the Back panel closes, so the guide puts focus back on the cell it left. */
+    var guideRefocus by mutableStateOf(0)
 
     /** The "Sign out" dialog from the Back menu: pick a playlist to remove with its saved login. */
     var confirmSignOut by mutableStateOf(false)

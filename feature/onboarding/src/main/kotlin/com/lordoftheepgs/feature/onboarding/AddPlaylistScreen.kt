@@ -152,7 +152,7 @@ fun AddPlaylistScreen(
                 PlaylistType.Xtream -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
-                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "https://iptv.humandx.ca")
+                        LabelledField("Server URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com:8080")
                     },
                     right = {
                         LabelledField("Username", username, { username = it })
@@ -162,7 +162,7 @@ fun AddPlaylistScreen(
                 PlaylistType.M3u -> TwoColumns(
                     left = {
                         LabelledField("Name", name, { name = it }, hint = "Optional, such as Living room")
-                        LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/list.m3u")
+                        LabelledField("Playlist URL", url, { url = it }, keyboardType = KeyboardType.Uri, hint = "http://example.com/playlist.m3u")
                     },
                     right = {
                         LabelledField("EPG URL (optional)", epgUrl, { epgUrl = it }, keyboardType = KeyboardType.Uri, last = true, onDone = ::submit)

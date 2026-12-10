@@ -97,10 +97,11 @@ fun PlaylistForm.toSourceInput(id: String): SourceInput? = when (this) {
     is PlaylistForm.Stalker -> null
 }
 
-/** A name for a playlist the viewer left unnamed: the server's host and the kind, such as "iptv.example.com (Xtream)". */
+/**
+ * A name for a playlist the viewer left unnamed. Never the server address: addresses mean nothing on a TV
+ * screen and can carry account details. "My Xtream playlist", "My M3U playlist" and so on.
+ */
 object PlaylistNames {
-    fun suggest(kind: String, url: String): String {
-        val host = runCatching { java.net.URI(url.trim()).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
-        return if (host == null) kind else "$host ($kind)"
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun suggest(kind: String, url: String): String = "My $kind playlist"
 }

@@ -132,7 +132,7 @@ fun LotEpgTheme(
             live = palette.live, stale = palette.stale, catchUp = palette.catchUp, nowLine = palette.accent,
             focusRing = palette.focusRing, channelColumn = palette.channelColumn, pastCell = palette.surfaceSunken,
             // TiviMate-style: the focused programme is a solid accent fill, the rest of its row a muted tint.
-            cell = palette.surface, focusedCell = palette.primary, gapOutline = palette.outline,
+            cell = if (palette.isLight) palette.surfaceRaised else palette.surface, focusedCell = palette.primary, gapOutline = palette.outline,
             onFocusedCell = palette.onPrimary, focusedRow = palette.focused,
         ),
         LocalDensity provides scaled,

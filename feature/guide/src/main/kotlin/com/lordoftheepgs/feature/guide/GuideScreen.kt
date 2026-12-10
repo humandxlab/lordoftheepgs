@@ -122,6 +122,8 @@ fun GuideScreen(
     hero: @Composable (focused: Airing?, channel: Channel?) -> Unit = { _, _ -> },
     /** OK on the channel column (logo and name): opens the channel menu. Null leaves the column inert. */
     onChannel: ((ChannelId) -> Unit)? = null,
+    /** Bump after an overlay over the guide closes (the Back panel): focus goes back to the cell it left. */
+    refocus: Int = 0,
 ) {
     val spec = density.spec()
     val baseWindow = GuideWindow.around(now, slots = WindowSlots)
@@ -144,6 +146,7 @@ fun GuideScreen(
     val initialFocus = remember { FocusRequester() }
     val focused = remember { mutableStateOf<FocusedCell?>(null) }
     val gridFocused = remember { mutableStateOf(false) }
+    val gridRequester = remember { FocusRequester() }
     val localDensity = LocalDensity.current
     val targetIndex = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
     val targetId = channels.getOrNull(targetIndex)?.id
@@ -168,7 +171,8 @@ fun GuideScreen(
             }
         },
     ) {
-        HeroHost(focused, channels.firstOrNull { it.id == playing }, hero)
+        val ids = remember(channels) { channels.mapTo(HashSet()) { it.id } }
+        HeroHost(focused, ids, channels.firstOrNull { it.id == playing } ?: channels.firstOrNull(), hero)
         Row(Modifier.height(RulerHeight)) {
             Box(Modifier.width(ChannelColumnWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 if (offsetMinutes.value != 0L) {
@@ -197,7 +201,7 @@ fun GuideScreen(
             // A little room above the first row so its focus scale never slides under the time ruler.
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 12.dp),
                 state = listState,
-                modifier = Modifier.fillMaxSize().focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
+                modifier = Modifier.fillMaxSize().focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
             ) {
                 items(channels, key = { it.id.value }) { channel ->
                     val cells = remember(channel.id, window, schedules[channel.id]) {
@@ -244,6 +248,27 @@ fun GuideScreen(
             kotlinx.coroutines.delay(50)
         }
     }
+    // An overlay closed: the grid's focus restorer puts focus back on the cell it last had.
+    LaunchedEffect(refocus) {
+        if (refocus == 0) return@LaunchedEffect
+        repeat(40) {
+            if (gridFocused.value) return@LaunchedEffect
+            runCatching { gridRequester.requestFocus() }
+            if (!gridFocused.value) runCatching { initialFocus.requestFocus() }
+            kotlinx.coroutines.delay(30)
+        }
+    }
+    // Rows snap to whole rows when scrolling settles, so the top row is never half hidden under the ruler.
+    LaunchedEffect(listState) {
+        androidx.compose.runtime.snapshotFlow { listState.isScrollInProgress }.collect { moving ->
+            if (moving) return@collect
+            val first = listState.firstVisibleItemIndex
+            val off = listState.firstVisibleItemScrollOffset
+            if (off == 0 || !listState.canScrollForward) return@collect
+            val focusedIndex = focused.value?.let { f -> channels.indexOfFirst { it.id == f.channel.id } } ?: -1
+            listState.animateScrollToItem(if (focusedIndex == first) first else first + 1)
+        }
+    }
     // Listings often arrive after the guide opens (free channels, a fresh sync). When the playing channel's
     // listings first appear, move focus from the placeholder (or an ended airing it landed on) to the live airing,
     // unless the viewer has already moved elsewhere.
@@ -258,8 +283,9 @@ fun GuideScreen(
 }
 
 @Composable
-private fun HeroHost(focused: MutableState<FocusedCell?>, fallback: Channel?, hero: @Composable (Airing?, Channel?) -> Unit) {
-    val f = focused.value
+private fun HeroHost(focused: MutableState<FocusedCell?>, ids: Set<ChannelId>, fallback: Channel?, hero: @Composable (Airing?, Channel?) -> Unit) {
+    // A cell remembered from another lineup (a playlist was just added or switched) is never shown.
+    val f = focused.value?.takeIf { it.channel.id in ids }
     Box(Modifier.fillMaxWidth().height(HeroHeight).clipToBounds()) {
         hero((f?.cell as? GuideCell.Programme)?.airing, f?.channel ?: fallback)
     }
