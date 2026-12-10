@@ -14,6 +14,23 @@ adb logcat -c
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.7; done; }
 open() { adb shell am start -n $PKG/.MainActivity --es open_screen "$1" > /dev/null; }
+# Gate: the run must prove what it claims. Records problems in gate.txt; any line there fails the walkthrough.
+gate() { echo "$*" | tee -a "$OUT/gate.txt"; }
+# Is the top-left preview moving? Two raw frames 1.5 s apart, compared over the preview region only.
+moving() {
+  adb exec-out screencap > /tmp/mv-a.raw; sleep 1.5; adb exec-out screencap > /tmp/mv-b.raw
+  python3 - /tmp/mv-a.raw /tmp/mv-b.raw <<'PY'
+import sys, struct
+def frame(p):
+    b = open(p, 'rb').read()
+    w, h = struct.unpack('<II', b[:8]); head = len(b) - w * h * 4
+    return w, h, b[head:]
+w, h, a = frame(sys.argv[1]); _, _, c = frame(sys.argv[2])
+x0, x1, y0, y1 = int(w * 0.05), int(w * 0.24), int(h * 0.06), int(h * 0.26)
+diff = sum(1 for y in range(y0, y1, 4) for x in range(x0, x1, 4) if a[(y * w + x) * 4:(y * w + x) * 4 + 3] != c[(y * w + x) * 4:(y * w + x) * 4 + 3])
+sys.exit(0 if diff > 20 else 1)
+PY
+}
 
 adb shell am start -W -n $PKG/.MainActivity | tee "$OUT/start.txt"
 shot 00-launch 6
@@ -55,6 +72,8 @@ adb shell am start -n $PKG/.MainActivity --ez test_playlist true > /dev/null
 shot 30-live-loading 4
 sleep 25
 shot 31-live-guide 1
+ok=no; for i in 1 2; do moving && { ok=yes; break; }; done
+[ $ok = yes ] || gate "test playlist: preview video is not moving"
 # Focus must start on a guide cell: Down and Right move it, OK goes full screen.
 key KEYCODE_DPAD_DOWN
 shot 31a-live-guide-down 1
@@ -217,6 +236,8 @@ shot 71-free-loading 10
 sleep 80
 # The guide on first open, before any key press: the preview at the top left should already be playing.
 shot 72-free-guide 1
+ok=no; for i in 1 2; do moving && { ok=yes; break; }; done
+[ $ok = yes ] || gate "free channels: preview video is not moving"
 key KEYCODE_BACK
 shot 72b-free-guide-one-back 2
 key KEYCODE_BACK
@@ -273,7 +294,13 @@ key KEYCODE_DPAD_LEFT
 shot 86b-back-menu-rail-wide 2
 key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
 shot 86c-rail-bottom 1
-# One Back closes the panel and focus goes back to the cell; a second Back within 3 s asks to exit.
+# Start over asks first; Back cancels it.
+key KEYCODE_DPAD_UP KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
+shot 86e-start-over-confirm 1
+key KEYCODE_BACK
+sleep 1
+# One Back opens the panel, the next closes it with focus back on the cell; a third within 3 s asks to exit.
+key KEYCODE_BACK
 key KEYCODE_BACK
 shot 86d-panel-closed-focus 0
 key KEYCODE_BACK
@@ -292,4 +319,11 @@ adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 cat "$OUT/crash-before-free.txt" >> "$OUT/crash.txt" 2>/dev/null || true
 if grep -q "Process: $PKG" "$OUT/crash.txt"; then echo "App crashed"; grep -A20 "Process: $PKG" "$OUT/crash.txt"; exit 1; fi
-echo "Walkthrough finished without a crash"
+# Key screens must all differ from each other and from Settings and Welcome; identical files mean a step never
+# happened (a playlist that didn't load, a key that went nowhere).
+key_shots="26-settings-moved 70-welcome 31-live-guide 31a-live-guide-down 32-player 33-banner 34-channel-list 34a-channel-schedule 35-player-menu 72-free-guide 62-movies 63-series"
+dups=$(cd "$OUT" && for f in $key_shots; do [ -f "$f.png" ] && echo "$(md5sum < "$f.png" | cut -c1-32) $f"; done | sort | awk '{ if ($1 == p) print pf" = "$2; p = $1; pf = $2 }')
+[ -n "$dups" ] && gate "identical key screens: $(echo $dups)"
+for f in $key_shots; do [ -f "$OUT/$f.png" ] || gate "missing screen $f"; done
+if [ -s "$OUT/gate.txt" ]; then echo "Walkthrough gate failed:"; cat "$OUT/gate.txt"; exit 1; fi
+echo "Walkthrough finished without a crash; gate passed"

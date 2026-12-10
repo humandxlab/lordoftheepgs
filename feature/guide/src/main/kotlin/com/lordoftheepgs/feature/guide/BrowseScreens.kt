@@ -62,38 +62,75 @@ fun ChannelFilter.label(): String = when (this) {
     is ChannelFilter.Smart -> view.label
 }
 
-/** Filter chips above the guide: quiet text pills. Selected is filled violet; focus lifts with border and glow. */
+/**
+ * Filter chips above the guide: quiet text pills. Selected is filled violet; focus lifts with border and glow.
+ * [fit] shows only the chips that fit whole (the selected one always among them) instead of a scrolling row, so
+ * no chip is ever cut to a letter against whatever sits beside the row; every group is still in the Back panel.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun FilterChips(filters: List<ChannelFilter>, selected: ChannelFilter, onSelect: (ChannelFilter) -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalGuideColors.current
+fun FilterChips(filters: List<ChannelFilter>, selected: ChannelFilter, onSelect: (ChannelFilter) -> Unit, modifier: Modifier = Modifier, fit: Boolean = false) {
+    if (fit) {
+        val shown = remember(filters, selected) {
+            val head = filters.take(10)
+            if (selected in head || selected !in filters) head else head.dropLast(1) + selected
+        }
+        val gap = LotSpace.s
+        androidx.compose.ui.layout.Layout(
+            content = { shown.forEach { f -> FilterChip(f, f == selected, onSelect) } },
+            modifier = modifier.focusRestorer().padding(vertical = LotSpace.s, horizontal = LotSpace.s),
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val placeables = measurables.map { it.measure(loose) }
+            val gapPx = gap.roundToPx()
+            val selIndex = shown.indexOf(selected)
+            // Keep whole chips from the left; the selected chip claims its room first.
+            val keep = BooleanArray(placeables.size)
+            var used = 0
+            if (selIndex >= 0 && placeables[selIndex].width <= constraints.maxWidth) { keep[selIndex] = true; used = placeables[selIndex].width }
+            placeables.forEachIndexed { i, p ->
+                if (keep[i]) return@forEachIndexed
+                val need = p.width + gapPx
+                if (used + need <= constraints.maxWidth) { keep[i] = true; used += need }
+            }
+            val height = placeables.maxOfOrNull { it.height } ?: 0
+            layout(constraints.maxWidth, height) {
+                var x = 0
+                placeables.forEachIndexed { i, p -> if (keep[i]) { p.placeRelative(x, (height - p.height) / 2); x += p.width + gapPx } }
+            }
+        }
+        return
+    }
     LazyRow(
         modifier.focusRestorer(),
         horizontalArrangement = Arrangement.spacedBy(LotSpace.s),
         contentPadding = PaddingValues(vertical = LotSpace.s, horizontal = LotSpace.s),
     ) {
-        items(filters, key = { it.label() }) { f ->
-            val isSelected = f == selected
-            Surface(
-                onClick = { onSelect(f) },
-                modifier = Modifier.semantics { this.selected = isSelected },
-                shape = ClickableSurfaceDefaults.shape(LotShape.Pill),
-                colors = ClickableSurfaceDefaults.colors(
-                    containerColor = if (isSelected) Purple.Primary.copy(alpha = 0.4f) else Color.Transparent,
-                    contentColor = if (isSelected) LotSurface.TextPrimary else LotSurface.TextSecondary,
-                    focusedContainerColor = colors.focusedCell,
-                    focusedContentColor = LotSurface.OnFocused,
-                ),
-                border = ClickableSurfaceDefaults.border(
-                    border = Border.None,
-                    focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Pill),
-                ),
-                glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.ButtonScale),
-            ) {
-                Text(f.label(), Modifier.padding(horizontal = LotSpace.l, vertical = LotSpace.s), style = LotType.Label, maxLines = 1)
-            }
-        }
+        items(filters, key = { it.label() }) { f -> FilterChip(f, f == selected, onSelect) }
+    }
+}
+
+@Composable
+private fun FilterChip(f: ChannelFilter, isSelected: Boolean, onSelect: (ChannelFilter) -> Unit) {
+    val colors = LocalGuideColors.current
+    Surface(
+        onClick = { onSelect(f) },
+        modifier = Modifier.semantics { this.selected = isSelected },
+        shape = ClickableSurfaceDefaults.shape(LotShape.Pill),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (isSelected) Purple.Primary.copy(alpha = 0.4f) else Color.Transparent,
+            contentColor = if (isSelected) LotSurface.TextPrimary else LotSurface.TextSecondary,
+            focusedContainerColor = colors.focusedCell,
+            focusedContentColor = LotSurface.OnFocused,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(LotFocus.BorderWidth, LotFocus.Border), shape = LotShape.Pill),
+        ),
+        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.ButtonScale),
+    ) {
+        Text(f.label(), Modifier.padding(horizontal = LotSpace.l, vertical = LotSpace.s), style = LotType.Label, maxLines = 1)
     }
 }
 

@@ -615,7 +615,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                         ) {
                             Text(
                                 if (app.sample) "Preview plays here once you add a playlist" else "Preview starts with the channel",
-                                style = LotType.Caption, color = Color.White.copy(alpha = 0.85f),
+                                style = LotType.BodyStrong, color = Color.White,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(LotSpace.m),
                             )
                         }
@@ -630,18 +630,7 @@ private fun Body(app: AppState, s: Screen, actions: ActivityActions, onFinishWiz
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
                             // DS approved the filter chips for the guide (R-20), so they stay above the header.
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.weight(1f)
-                                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                                        .drawWithContent {
-                                            drawContent()
-                                            val fade = 56.dp.toPx()
-                                            drawRect(
-                                                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
-                                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                                            )
-                                        },
-                                ) { FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it }) }
+                                FilterChips(app.guideFilters, app.filter, onSelect = { app.filter = it }, modifier = Modifier.weight(1f), fit = true)
                                 Text(TimeLabels.clock(app.clock, app.displayZone), style = LotType.BodyStrong, color = LotSurface.TextPrimary, modifier = Modifier.padding(start = LotSpace.m))
                             }
                             GuideHero(channel, airing, app.displayZone, app.clock, Modifier.weight(1f).fillMaxWidth(), description = description)

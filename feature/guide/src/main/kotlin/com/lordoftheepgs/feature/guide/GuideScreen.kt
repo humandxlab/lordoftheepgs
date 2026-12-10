@@ -99,7 +99,8 @@ private fun GuideDensity.spec(): DensitySpec = when (this) {
 
 private const val ReplayGlyph = "\u21BA"
 private val DpPerMinute = 4.dp
-private val HeroHeight = 150.dp
+// Chip row (about 54 dp) + title + time line + two synopsis lines, so the synopsis never runs under the ruler.
+private val HeroHeight = 184.dp
 private val RulerHeight = 28.dp
 private const val WindowSlots = 13 // 6.5 h, scrolled so that now - 30 min starts at the left edge
 
@@ -534,7 +535,9 @@ private fun GuideCellView(
         ),
         border = ClickableSurfaceDefaults.border(border = Border.None, focusedBorder = Border.None),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LotFocus.Glow, LotFocus.GlowElevation)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = LotFocus.CellScale),
+        // A wide cell scaled from its centre grows far past the left edge and cuts its own first letters
+        // ("istings unavailable"); wide cells rely on the fill instead of the lift.
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (width > 320.dp) 1f else LotFocus.CellScale),
     ) {
         Box(Modifier.fillMaxSize()) {
             Column(
