@@ -68,15 +68,14 @@ data class PlaylistRow(
 )
 
 enum class SettingsCategory(val label: String) {
+    General("General"),
     Playlists("Playlists"),
-    TvGuide("TV Guide"),
+    TvGuide("EPG"),
     Appearance("Appearance"),
     Playback("Playback"),
-    Channels("Channels"),
-    Recordings("Recordings"),
-    Parental("Parental control"),
-    Remote("Remote buttons"),
-    Backup("Backup and restore"),
+    Remote("Remote control"),
+    Parental("Parental controls"),
+    Other("Other"),
     About("About"),
 }
 
@@ -115,7 +114,7 @@ fun SettingsScreen(
     onOpenSports: () -> Unit = {},
     onOpenFollowed: () -> Unit = {},
 ) {
-    var category by remember { mutableStateOf(SettingsCategory.Playlists) }
+    var category by remember { mutableStateOf(SettingsCategory.General) }
     var choice by remember { mutableStateOf<ChoiceSpec?>(null) }
     val host = remember { OverlayHost { choice = it } }
     val firstCategory = remember { FocusRequester() }
@@ -153,11 +152,10 @@ fun SettingsScreen(
                     SettingsCategory.TvGuide -> GuidePane(settings, onChange, onOpenSports)
                     SettingsCategory.Appearance -> AppearancePane(settings, onChange)
                     SettingsCategory.Playback -> PlaybackPane(settings, onChange)
-                    SettingsCategory.Channels -> ChannelsPane(onOpenChannels)
-                    SettingsCategory.Recordings -> RecordingsPane(onRecordingStorage, recordingStorageLabel, onReminders, onOpenFollowed)
+                    SettingsCategory.General -> GeneralPane(onOpenChannels, onRecordingStorage, recordingStorageLabel, onReminders, onOpenFollowed)
                     SettingsCategory.Parental -> ParentalPane(settings, onChange)
                     SettingsCategory.Remote -> RemotePane(settings, onChange)
-                    SettingsCategory.Backup -> BackupPane(onBackup, onRestore)
+                    SettingsCategory.Other -> OtherPane(onBackup, onRestore)
                     SettingsCategory.About -> AboutPane(settings, onChange, appVersion, onCheckUpdates, onProblemReport)
                 }
             }
@@ -360,7 +358,7 @@ private fun PlaylistsPane(
 
 @Composable
 private fun GuidePane(s: AppSettings, onChange: (AppSettings) -> Unit, onSports: () -> Unit) {
-    Pane("TV Guide") {
+    Pane("EPG") {
         item(key = "refresh") { ChoiceRow("Update EPG every", s.refreshIntervalHours, AppSettings.REFRESH_CHOICES, { "$it hours" }) { onChange(s.copy(refreshIntervalHours = it)) } }
         item(key = "clock") { ChoiceRow("Time format", s.clockFormat, ClockFormat.entries, { if (it == ClockFormat.Hours12) "12-hour" else "24-hour" }) { onChange(s.copy(clockFormat = it)) } }
         item(key = "hours") { ChoiceRow("Hours visible", s.guideHoursVisible, AppSettings.GUIDE_HOURS_CHOICES, { "$it hours" }) { onChange(s.copy(guideHoursVisible = it)) } }
@@ -439,15 +437,9 @@ private fun PlaybackPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
 }
 
 @Composable
-private fun ChannelsPane(onOpenChannels: () -> Unit) {
-    Pane("Channels") {
+private fun GeneralPane(onOpenChannels: () -> Unit, onStorage: () -> Unit, storageLabel: String?, onReminders: () -> Unit, onFollowed: () -> Unit) {
+    Pane("General") {
         item(key = "channels") { SettingRow("Channels and groups", null, summary = "Hide, reorder and rename", onClick = onOpenChannels) }
-    }
-}
-
-@Composable
-private fun RecordingsPane(onStorage: () -> Unit, storageLabel: String?, onReminders: () -> Unit, onFollowed: () -> Unit) {
-    Pane("Recordings") {
         item(key = "storage") { SettingRow("Recording storage", storageLabel, summary = "Where recordings are saved", onClick = onStorage) }
         item(key = "reminders") { SettingRow("Reminders", null, summary = "Programmes you asked to be reminded about", onClick = onReminders) }
         item(key = "followed") { SettingRow("Followed shows", null, summary = "Shows you follow: flag, remind or record every airing", onClick = onFollowed) }
@@ -462,7 +454,7 @@ private fun ParentalPane(s: AppSettings, onChange: (AppSettings) -> Unit) {
     var first by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val lock = s.parentalLock
-    Pane("Parental control") {
+    Pane("Parental controls") {
         if (stage != PinStage.Idle) {
             item(key = "pin") {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
@@ -523,7 +515,7 @@ private fun RemoteAction.label(): String = when (this) {
 
 @Composable
 private fun RemotePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
-    Pane("Remote buttons") {
+    Pane("Remote control") {
         note("help", "Choose what each button does. Default keeps the standard behaviour.")
         items(AppSettings.REMAPPABLE_BUTTONS, key = { "b:$it" }) { button ->
             ChoiceRow(button, s.remoteMapping[button] ?: RemoteAction.None, RemoteAction.entries, { it.label() }) { pick ->
@@ -534,8 +526,8 @@ private fun RemotePane(s: AppSettings, onChange: (AppSettings) -> Unit) {
 }
 
 @Composable
-private fun BackupPane(onBackup: () -> Unit, onRestore: () -> Unit) {
-    Pane("Backup and restore") {
+private fun OtherPane(onBackup: () -> Unit, onRestore: () -> Unit) {
+    Pane("Other") {
         note("help", "Save playlists, rules, favorites and settings to a file, or load them back.")
         item(key = "backup") { SettingRow("Back up", null, summary = "Write a backup file", onClick = onBackup) }
         item(key = "restore") { SettingRow("Restore", null, summary = "Load a backup file", onClick = onRestore) }
