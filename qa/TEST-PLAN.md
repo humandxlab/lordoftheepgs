@@ -59,6 +59,10 @@ the mock's request log). The workflow never fails a run.
 | J35 | UI G10: Movies | Hero text (year, rating, synopsis) changes with each focused poster; Left reaches a groups column |
 | J36 | UI G11: text size | At 150% text (the app's Text size if it has one, else system font scale, restored after) the guide has no layout flags and at least 5 full rows |
 | J37 | Leave text boxes | On the M3U, Stalker and Xtream forms, with the keyboard closed, Down or Up moves focus out of every text box (a box that traps the remote fails) |
+| J38 | Big film library | Xtream with 28,400 synthetic films in 120 groups and 4,000 series in 40 groups (2 GB box): opening Movies and then Series shows the first poster row within 2 s, with no not-responding dialog, ANR, crash or out-of-memory in logcat. Timing is a window from screen reads; only a row proven missing after 2 s fails |
+| J39 | No sample channels | Xtream on a slow provider (6 s a request) whose channel names never overlap the built-in samples: while signing in and on two cold relaunches, no Harbour News, Harbour Tonight, Northline Sports, City Culture, Test Channel / Colour Bars, Sports Desk West or "plays here once you add a playlist" at any screen read |
+| J40 | New defaults | Clean install: Settings > Appearance > Text size is the smallest choice and Settings > TV Guide > Row size is Compact; guide, channel menu, Movies, Settings and the player menu show no clipped, spilling or ellipsized text. J23 also checks that an untouched size moves to these defaults on update |
+| J41 | Chosen text size kept | On the live build choose a larger Text size on purpose, update in place: the chosen size is kept |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.

@@ -140,7 +140,20 @@ def ring(png, f, nodes):
     mid = edge([(f.cx + dx, f.cy) for dx in (-20, 0, 20)])
     if mid and sum(_close(c, ringc) for c in mid) >= 2:
         return found
-    share = {s: (sum(_close(c, ringc) for c in v) / len(v)) if v else 1 for s, v in sides.items()}
+    # Rounded pills and circles: the outline curves inward away from the box edge. A side counts as drawn
+    # where the ring colour turns up within a short way in from that edge (up to 40 px or half the size).
+    depth = max(3, min(40, (f.r - f.l) // 2, (f.b - f.t) // 2))
+
+    def inward(x, y, dx, dy):
+        return any(_close(c, ringc) for c in edge([(x + dx * k, y + dy * k) for k in range(0, depth, 2)]))
+
+    sides = {
+        "top": [inward(x, f.t + inset, 0, 1) for x in xs],
+        "left": [inward(f.l + inset, y, 1, 0) for y in ys],
+        "right": [inward(f.r - 1 - inset, y, -1, 0) for y in ys],
+        "bottom": [True],
+    }
+    share = {s: (sum(v) / len(v)) if v else 1 for s, v in sides.items()}
     good = [s for s, v in share.items() if v >= 0.8]
     # The bottom edge is left out: live cells draw a progress bar there, which reads as a missing ring.
     bad = [s for s, v in share.items() if v < 0.4 and s != "bottom"]

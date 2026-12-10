@@ -44,7 +44,7 @@ class OverBudget(Exception):
 
 # Time budget per journey, in seconds (stated in the report before any journey runs).
 BUDGET = {"J03": 1200, "J04": 1200, "J24": 2400, "J25": 1200, "J26": 1200, "J27": 1200, "J30": 1800,
-          "J31": 1200, "J33": 1200, "J36": 1200}
+          "J31": 1200, "J33": 1200, "J36": 1200, "J38": 900, "J39": 600, "J40": 900, "J41": 900}
 DEFAULT_BUDGET = 900
 
 
@@ -947,6 +947,156 @@ class Gate:
         self.check(not p, f"no crash, out-of-memory or not-responding while the big guide imported and scrolled ({p[:3]})")
         self.check(tv.alive() and tv.in_front(), "the app is still open on the guide after 5 minutes")
 
+    ANR_RX = r"FATAL EXCEPTION|OutOfMemoryError|ANR in com\.lordoftheepgs|Application Not Responding|lowmemorykiller.*lordoftheepgs|Kill.*com\.lordoftheepgs"
+
+    def log_problems(self):
+        log = self.tv.adb("logcat -d -b main -b system -b crash", timeout=60)
+        return sorted({l.strip()[:200] for l in log.splitlines() if re.search(self.ANR_RX, l)})
+
+    def time_first_row(self, row_rx, limit=20.0):
+        """Presses OK on the focused entry and times the first matching poster text. Each screen read takes
+        about a second, so the result is a window: the row was surely missing at `absent` s and shown by
+        `seen` s. Only `absent` > 2 s proves the 2 s budget was missed (no false fails from slow reads)."""
+        tv = self.tv
+        t0 = time.time()
+        tv.press("ok", wait=0)
+        absent, seen, frozen = 0.0, None, []
+        while time.time() - t0 < limit:
+            ts = time.time()
+            try:
+                nodes = tv.dump(tries=1)
+            except Exception:
+                nodes = []
+            took = time.time() - ts
+            if took > 5:
+                frozen.append(round(took, 1))
+            if not nodes:
+                continue  # a failed read proves nothing either way
+            if any(n.text and re.search(row_rx, n.text) for n in nodes):
+                seen = round(time.time() - t0, 1)
+                break
+            absent = round(ts - t0, 1)
+            if tv.find(r"isn.t responding|keeps stopping|has stopped", fresh=False):
+                break
+        return absent, seen, frozen
+
+    def j38_big_vod(self):
+        """A real-sized film library (DS's Shield froze here on 0.1.46): about 28,400 films in 120 groups
+        and 4,000 series in 40 groups, synthetic. Opening Movies and Series must not freeze the app
+        (no ANR) and must show the first row within 2 s."""
+        tv = self.tv
+        tv.adb("logcat -c -b all")
+        self.add_xtream(self.a.local + "/bigvod", name="QA Big Library")
+        res, txt = self.submit(wait=180)
+        if res != "ok":
+            raise Blocked(f"the big-library playlist did not load ({res}): {txt[:160] if txt else ''}")
+        time.sleep(5)
+        self.step("ok: the playlist with 28,400 films and 4,000 series loaded")
+        problems = []
+        for what, entry, row in (("Movies", r"Movies & Series|^Movies$|VOD", r"Synthetic Film \d+|The Moth|Harbour Lights|Northern Arch|Signal Lost|Quiet Grid|Violet Hour"),
+                                 ("Series", r"^Series$", r"Synthetic Series \d+|Northline Stories")):
+            since = self.mark()
+            ok = self.nav(entry, focus_only=True) if what == "Movies" else tv.focus_on(entry)
+            if not ok:
+                if what == "Series" and tv.has(r"Synthetic Series|Northline Stories"):
+                    self.step("Series titles were already on the Movies & Series screen; no separate Series entry")
+                    continue
+                raise Blocked(f"could not move focus to the {what} entry with the remote")
+            absent, seen, frozen = self.time_first_row(row)
+            self.shot(f"{what.lower()}-first-row")
+            vod = [r for r in self.requests(since, r"get_(vod|series)") ]
+            self.step(f"{what}: first row seen by {seen} s (surely not shown at {absent} s); provider requests: "
+                      f"{[r['path'].split('action=')[-1][:30] for r in vod][:4]}")
+            if frozen:
+                self.step(f"note: single screen reads took {frozen} s while {what} opened")
+                if max(frozen) > 10:
+                    problems.append(f"{what}: the screen did not answer for {max(frozen)} s while opening")
+            if tv.has(r"isn.t responding|keeps stopping|has stopped"):
+                self.shot(f"{what.lower()}-not-responding")
+                problems.append(f"{what}: Android showed a not-responding or crash dialog")
+                tv.press("enter", wait=2)  # Wait / Close
+            if seen is None:
+                problems.append(f"{what}: no poster row appeared within 20 s")
+            elif absent > 2.0:
+                problems.append(f"{what}: the first row was still missing {absent} s after OK (budget 2 s)")
+            # Scroll a little: moving through a big row must stay responsive too.
+            ts = time.time()
+            tv.press(*(["right"] * 6 + ["down"] * 3), wait=0.4)
+            f = tv.focused()
+            if time.time() - ts > 10 or f is None:
+                problems.append(f"{what}: the screen did not answer after scrolling (took {time.time() - ts:.0f} s)")
+            if what == "Movies":
+                tv.press("up", "up", "up", wait=0.6)
+            if not tv.alive():
+                problems.append(f"{what}: the app died")
+                break
+        p = self.log_problems()
+        if p:
+            problems.append(f"logcat: {p[:3]}")
+        mem = re.search(r"TOTAL\s+(?:PSS:\s*)?(\d+)", tv.adb(f"shell dumpsys meminfo {PKG}"))
+        self.step(f"app memory after Movies and Series: {int(mem.group(1)) // 1024 if mem else '?'} MB")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: Movies and Series opened without freezing and showed a row within 2 s")
+
+    SAMPLE_RX = (r"Harbour News|Harbour Tonight|Northline Sports|City Culture|Test Channel|Colour Bars|Color Bars|"
+                 r"Sports Desk West|plays here once you add a playlist")
+
+    def watch_loading(self, label, seconds, problems, seen_ok):
+        """Reads the screen as often as it can for `seconds`, keeping a screenshot every few reads, and
+        notes any built-in sample channel name shown while the provider's playlist is signed in."""
+        tv = self.tv
+        end, reads, kept = time.time() + seconds, 0, 0
+        while time.time() < end:
+            try:
+                if not tv.dump(tries=1):
+                    continue
+            except Exception:
+                continue
+            reads += 1
+            txt = " | ".join(n.text or n.desc for n in tv.nodes if n.text or n.desc)
+            m = re.search(self.SAMPLE_RX, txt)
+            if m:
+                name = self.shot(f"{label}-sample")
+                problems.append(f"{label}: '{m.group(0)}' was on screen {seconds - (end - time.time()):.1f} s in ({name})")
+                return reads
+            if re.search(r"Maple Ridge News|Granite Bay Sports|Riverbend Arts", txt):
+                seen_ok.append(label)
+            if reads % 3 == 1 and kept < 6:
+                self.shot(f"{label}-{reads:02d}")
+                kept += 1
+        self.step(f"{label}: read the screen {reads} times over {seconds} s; no sample channel names")
+        return reads
+
+    def j39_no_sample_channels(self):
+        """No built-in sample channels at any moment once an Xtream playlist is signed in: while it loads,
+        after sign-in and on a cold relaunch. The loading state should be a spinner or skeleton only.
+        The provider here is slow (6 s a request) and uses channel names that never overlap the samples."""
+        tv = self.tv
+        problems, seen_ok = [], []
+        self.add_xtream(self.a.local + "/alt/slow", name="QA Alt")
+        if tv.has(r"Login|Server URL") and tv.ime_shown():
+            tv.press("back", wait=1)
+        if not tv.select(r"^Add playlist$|^Add$|^Save$|^Connect$"):
+            raise Blocked("could not move to the Add playlist button")
+        self.step("pressed Add playlist on a slow provider (6 s a request)")
+        self.watch_loading("signing-in", 45, problems, seen_ok)
+        if not seen_ok:
+            if tv.wait_for(r"Maple Ridge News|Granite Bay Sports", 60):
+                seen_ok.append("late")
+            else:
+                raise Blocked(f"the provider's channels never appeared; on screen: {self.onscreen(160)}")
+        self.step("ok: the provider's own channels appeared")
+        for n in (1, 2):
+            tv.stop()
+            tv.launch()
+            self.step(f"cold relaunch {n}")
+            self.watch_loading(f"relaunch-{n}", 25, problems, seen_ok)
+        self.step("LOOK: the signing-in and relaunch screenshots show a spinner or empty skeleton while loading, never sample rows")
+        if problems:
+            raise Fail("built-in sample content showed while an Xtream playlist was signed in: " + "; ".join(problems[:4]))
+        self.step("ok: no sample channel names or sample-channel text at any read")
+
     def selftest(self):
         """Before any journey: can the gate focus a text box, type, reach a button and scroll a list?"""
         tv = self.tv
@@ -1112,6 +1262,154 @@ class Gate:
             time.sleep(1)
             self.check(tv.has(rf"{theme}"), f"the {theme} theme is kept")
             self.shot("theme-after-update")
+        # New defaults (0.1.47): this person never touched text size or row size, so the update moves them
+        # from the old middle defaults to the new ones (smallest text, compact rows).
+        tv.press("back", wait=1)
+        size = self.setting_value("Appearance", r"^Text size")
+        choices = self.text_size_choices()
+        pct = [int(x) for x in re.findall(r"(\d+)\s?%", size)]
+        self.shot("text-size-after-update")
+        self.check((choices and pct and pct[0] == min(choices)) or (not pct and "Small" in size),
+                   f"an untouched text size moves to the new smallest default (reads '{size[:30]}', choices {choices})")
+        tv.press("back", wait=1)
+        rows = self.setting_value("TV Guide", r"^Row size|^Guide layout|^Layout|^Density")
+        self.check(re.search(r"Compact", rows, re.I), f"an untouched row size moves to the new Compact default (reads '{rows[:30]}')")
+
+    def setting_value(self, section, row_rx):
+        """Settings > section > row: returns (row text, choices or None). Opens a picker only to read it,
+        then closes it with Back; never presses OK on a row that cycles (3-4 choices), so nothing changes."""
+        tv = self.tv
+        in_settings = tv.find(r"^Appearance$", fresh=True) and tv.find(r"^Playback$", fresh=False)
+        if not in_settings and not self.nav(r"^Settings$"):
+            raise Blocked("no Settings reachable with the remote")
+        if not tv.select(rf"^{section}$", where=SIDE):
+            raise Blocked(f"could not open Settings > {section}")
+        time.sleep(1)
+        if not tv.focus_on(row_rx, max_moves=30):
+            raise Blocked(f"could not reach the '{row_rx}' row in Settings > {section}")
+        f = tv.focused()
+        text = f.all_text() if f else ""
+        return text
+
+    def text_size_choices(self):
+        """With focus on the Text size row: opens its picker if it has one, reads the percentages, closes it."""
+        tv = self.tv
+        f = tv.focused()
+        if not f or not re.search(r"\d+\s?%", f.all_text()):
+            return None
+        tv.press("ok", wait=1.5)
+        pcts = sorted({int(m) for n in tv.dump() if n.text for m in re.findall(r"(\d+)\s?%", n.text)})
+        if len(pcts) >= 3:
+            self.shot("text-size-choices")
+            tv.press("back", wait=1)
+            return pcts
+        return None  # it cycled instead of opening a picker (caller reports this)
+
+    def j40_new_defaults(self):
+        """New defaults (DS via COS, for 0.1.47): after a clean install Settings shows the smallest text size
+        and compact rows, and the guide, Movies, Settings and menus show no clipped text."""
+        tv = self.tv
+        self.setup_xtream()
+        problems = []
+        size = self.setting_value("Appearance", r"^Text size")
+        self.shot("text-size")
+        choices = self.text_size_choices()
+        pct = [int(x) for x in re.findall(r"(\d+)\s?%", size)]
+        self.step(f"Text size row reads '{size[:60]}'; choices {choices}")
+        if choices is None and pct:
+            problems.append(f"the Text size row has no picker to read the choices from (row reads '{size[:40]}')")
+        elif choices and pct and pct[0] != min(choices):
+            problems.append(f"Text size is '{size[:40]}', not the smallest choice ({min(choices)}%)")
+        elif not pct and not re.search(r"Small", size):
+            problems.append(f"Text size reads '{size[:40]}', not the smallest size")
+        tv.press("back", wait=1)
+        rows = self.setting_value("TV Guide", r"^Row size|^Guide layout|^Layout|^Density")
+        self.shot("row-size")
+        self.step(f"guide layout row reads '{rows[:60]}'")
+        if not re.search(r"Compact", rows, re.I):
+            problems.append(f"the guide layout is '{rows[:40]}', not Compact")
+        # No new truncation: screenshots of the main screens get the layout check; clipped or spilling text
+        # and controls cut at an edge count, the focus-outline heuristic does not.
+        self.back_to_guide()
+        time.sleep(2)
+        self.shot("guide")
+        tv.press("ok", wait=2)
+        self.shot("channel-menu")
+        tv.press("back", wait=1)
+        if self.nav(r"Movies & Series|^Movies$|VOD"):
+            tv.wait_for(r"The Moth|Harbour Lights", 20)
+            self.shot("movies")
+            tv.press("back", wait=1)
+        if self.nav(r"^Settings$"):
+            for sec in ("Appearance", "TV Guide", "Playback"):
+                if tv.select(rf"^{sec}$", where=SIDE):
+                    time.sleep(1)
+                    self.shot("settings-" + re.sub(r"\W+", "-", sec.lower()))
+        self.back_to_guide()
+        try:
+            self.go_fullscreen()
+            self.clear_player()
+            tv.press("menu", wait=2)
+            self.shot("player-menu")
+            tv.press("back", wait=1)
+        except Blocked as e:
+            self.step(f"note: player menu not checked ({e})")
+        cut = [f for f in self.flags_matching(r"sticks out|overlaps|cut off at the|runs off the screen")]
+        ell = [n.text[:40] for n in tv.nodes if n.text and n.text.rstrip().endswith(("…", "..."))]
+        self.step("LOOK: guide, channel-menu, movies, settings and player-menu screenshots at the new defaults: no clipped words")
+        if cut:
+            problems.append(f"{len(cut)} clipped or overlapping items at the new defaults, e.g. {cut[:3]}")
+        if ell:
+            problems.append(f"text cut with an ellipsis: {ell[:3]}")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: smallest text and compact rows by default, with nothing clipped")
+
+    def j41_kept_text_size(self):
+        """Upgrade in place from the live build keeps a text size the person chose on purpose."""
+        tv = self.tv
+        base = self.a.baseline
+        if not base or not os.path.exists(base) or os.path.getsize(base) < 1000:
+            raise Blocked("no earlier build to upgrade from (no qa-baseline release and the live download was not reachable)")
+        tv.adb(f"uninstall {PKG}")
+        self.check("Success" in tv.adb(f"install {base}"), "the previous release installs")
+        tv.launch()
+        if not tv.wait_for(r"Welcome|Add playlist", 30):
+            raise Blocked("the previous build did not open")
+        self.open_add_playlist()
+        self.tab(r"^Xtream Codes$")
+        self.fill(r"^Name$", "QA Upgrade")
+        self.fill(r"Server URL", self.a.local)
+        self.fill(r"Username", "qa_user")
+        self.fill(r"Password", "qa_pass", secret=True)
+        res, _ = self.submit()
+        if res != "ok":
+            raise Blocked("could not set up the previous build")
+        time.sleep(4)
+        size = self.setting_value("Appearance", r"^Text size")
+        tv.press("ok", wait=1.5)
+        picked = ""
+        for name in (r"^Large \(", r"^Larger \(", r"115\s?%", r"130\s?%"):
+            if tv.select(name):
+                picked = name
+                break
+        time.sleep(1.5)
+        tv.dump()
+        after = tv.focused()
+        chosen = after.all_text() if after else ""
+        self.shot("chosen-size")
+        if not picked or not re.search(r"Large|115|130", chosen):
+            raise Blocked(f"could not choose a larger text size on the previous build (row read '{size[:40]}', then '{chosen[:40]}')")
+        self.step(f"on the previous build chose Text size '{chosen[:40]}'")
+        out = tv.adb(f"install -r {self.a.apk}")
+        self.check("Success" in out, f"the new build installs over the old one ({out.strip()[-80:]})")
+        tv.launch()
+        time.sleep(6)
+        now = self.setting_value("Appearance", r"^Text size")
+        self.shot("size-after-update")
+        want = re.search(r"\d+\s?%", chosen)
+        self.check((want and want.group(0).replace(" ", "") in now.replace(" ", "")) or (not want and chosen[:8] in now),
+                   f"the chosen text size is kept after the update (before '{chosen[:30]}', after '{now[:30]}')")
 
     # ---- UI review 01: acceptance journeys G1..G11 (J26..J36) -------------------------------
     SAFE = (96, 54, 1824, 1026)  # the screen minus a 5% overscan margin, in pixels at 1080p
@@ -1146,21 +1444,22 @@ class Gate:
                 return
             tv.press("back", wait=1.5)
 
-    def nav(self, pattern):
+    def nav(self, pattern, focus_only=False):
         """Opens a main section (Settings, Search, Movies & Series, Recordings) the way a person would:
         the top bar on builds that have one; otherwise Back opens the groups list and its icon rail, and
         Left widens the rail to show its labels."""
         tv = self.tv
-        if tv.select(pattern):
+        act = tv.focus_on if focus_only else tv.select
+        if act(pattern):
             return True
         tv.press("back", wait=1.5)
-        if tv.select(pattern):
+        if act(pattern):
             return True
         tv.press("left", wait=1)
-        if tv.select(pattern):
+        if act(pattern):
             return True
         tv.press("left", wait=1)
-        return tv.select(pattern)
+        return act(pattern)
 
     def open_settings(self):
         return self.nav(r"^Settings$")
@@ -1220,6 +1519,20 @@ class Gate:
                 return f
             tv.press("right", wait=1)
         raise Blocked("could not move focus from the channel name onto a programme cell")
+
+    def clear_player(self):
+        """Full-screen video with nothing on top: Back closes a channel list or banner left open (up to
+        three presses), never leaving the app."""
+        tv = self.tv
+        for _ in range(3):
+            tv.dump()
+            if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3 \
+                    and not tv.find(r"min left|\d+ min$", fresh=False):
+                return True
+            tv.press("back", wait=1.5)
+            if not tv.in_front():
+                raise Blocked("Back left the app while clearing the player")
+        return False
 
     def go_fullscreen(self):
         tv = self.tv
@@ -1474,10 +1787,17 @@ class Gate:
         tv = self.tv
         self.setup_xtream()
         self.go_fullscreen()
+        if not self.clear_player():
+            raise Blocked(f"could not clear the player to plain video before pressing OK; on screen: {self.onscreen(120)}")
+        self.shot("clean-video")
         tv.press("ok", wait=2)
         self.shot("ok-list")
         tv.dump()
         problems = []
+        if not any(n.text for n in tv.nodes):
+            tv.dump()
+        if not any(n.text for n in tv.nodes):
+            raise Blocked("the screen read after OK had no text, so the driver cannot tell what OK opened (app or driver: unproven)")
         if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3:
             problems.append(f"OK in full-screen video showed {self.onscreen(80)!r}, not the channel list")
             for key in ("ok", "right"):  # find the list anyway, to check the rest of G6
@@ -1903,6 +2223,10 @@ class Gate:
         R("J35", "UI G10: Movies hero follows focus; groups column", self.j35_g10_movies, "UI review 01 G10")
         R("J36", "UI G11: guide at 150% text size", self.j36_g11_text_size, "UI review 01 G11")
         R("J37", "Arrow keys leave every text box on Add playlist", self.j37_leave_text_boxes, "remote focus on forms")
+        R("J38", "Big film library: 28,400 films, 40 series groups; Movies and Series open in 2 s, no freeze", self.j38_big_vod, "VOD at real-provider size")
+        R("J39", "No built-in sample channels while an Xtream playlist loads or relaunches", self.j39_no_sample_channels, "loading state")
+        R("J40", "New defaults: smallest text and compact rows, nothing clipped", self.j40_new_defaults, "default settings")
+        R("J41", "Update in place keeps a text size chosen on purpose", self.j41_kept_text_size, "signing, updates")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)

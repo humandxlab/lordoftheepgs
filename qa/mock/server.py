@@ -10,6 +10,8 @@ tunnel. Path prefixes change behaviour for any endpoint:
   /r/...         301 redirect to the same path without /r
   /r302/...      302 redirect, same idea
   /cf401/...     wrong or missing logins get HTTP 401 with a small JSON body (like DS's provider)
+  /bigvod/...    28,400 films in 120 groups and 4,000 series in 40 groups (like a big real panel)
+  /alt/...       the normal channels under other names (no overlap with the app's sample channels)
   /big/...       a large provider: 15,000+ live channels in 300 groups, 20,000 films, 5,000 series
                  and an XMLTV of about 120 MB (36 airings per channel), streamed as it is made
 Logins:
@@ -72,6 +74,20 @@ BIG_CHANNELS = [(10000 + i, 100 + i, f"{BIG_CATS[i % 300][1].split(' |')[0]} | C
                  f"big{i}.qa", 7 if i % 10 == 0 else 0, f"ch{1 + i % 4}") for i in range(BIG_N)]
 BIG_VOD = [(500000 + i, f"QA Film {i} ({1980 + i % 45})", "10", "mp4") for i in range(20000)]
 BIG_SERIES = [(700000 + i, f"QA Series {i}", "20") for i in range(5000)]
+
+# The large film library behind /bigvod: about 28,400 films in 120 groups and 4,000 series in 40 groups,
+# with the normal live channels. All synthetic; sized like a real panel whose get_vod_streams is ~11 MB.
+BIGVOD_CATS = [(str(1000 + i), f"{('EN', 'FR', 'ES', 'DE', 'IT', 'PT')[i % 6]} | Films {i}") for i in range(120)]
+BIGVOD = [(800000 + i, f"Synthetic Film {i} ({1960 + i % 65})", BIGVOD_CATS[i % 120][0], "mkv" if i % 3 else "mp4")
+          for i in range(28400)]
+BIGSER_CATS = [(str(2000 + i), f"{('EN', 'FR', 'ES', 'DE')[i % 4]} | Series {i}") for i in range(40)]
+BIGSER = [(900000 + i, f"Synthetic Series {i}", BIGSER_CATS[i % 40][0]) for i in range(4000)]
+
+# /alt: the same channels under other names, so a journey can tell provider channels from the
+# app's own built-in sample channels (which reuse names like Harbour News and City Culture).
+ALT_NAMES = {101: "CA | Maple Ridge News HD", 102: "CA | Granite Bay Sports East", 103: "CA | Granite Bay Sports West",
+             104: "US | Riverbend Arts", 105: "UK | Pattern Card", 106: "CA | Little Owls",
+             107: "CA | Lakeside Weather", 108: "UK | Garden Hour", 109: "CA | Prairie Sports", 110: "CA | Story Time"}
 
 LOG_LOCK = threading.Lock()
 ARGS = None
@@ -210,7 +226,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.strict401 = False
         self.big = False
+        self.bigvod = False
+        self.alt = False
         path = self.path
+        if path.startswith("/bigvod/"):
+            path = path[len("/bigvod"):]
+            self.bigvod = True
+        if path.startswith("/alt/"):
+            path = path[len("/alt"):]
+            self.alt = True
         if path.startswith("/big/"):
             path = path[len("/big"):]
             self.big = True
@@ -290,8 +314,13 @@ class Handler(BaseHTTPRequestHandler):
             return BIG_CHANNELS[sid - 10000]
         return next((c for c in CHANNELS if c[0] == sid), None)
 
+    def base_chans(self):
+        if getattr(self, "alt", False):
+            return [(c[0], c[1], ALT_NAMES.get(c[0], c[2])) + tuple(c[3:]) for c in CHANNELS]
+        return CHANNELS
+
     def chans(self):
-        return CHANNELS + BIG_CHANNELS if getattr(self, "big", False) else CHANNELS
+        return self.base_chans() + BIG_CHANNELS if getattr(self, "big", False) else self.base_chans()
 
     # ---- Xtream --------------------------------------------------------------------------
     def auth(self, q):
@@ -339,13 +368,15 @@ class Handler(BaseHTTPRequestHandler):
                 "tv_archive_duration": arch} for sid, num, name, c, epg, arch, _ in self.chans()
                 if not cat or cat == c])
         if action == "get_vod_categories":
-            return self.json([{"category_id": "10", "category_name": "Movies", "parent_id": 0}])
+            return self.json([{"category_id": c, "category_name": n, "parent_id": 0}
+                              for c, n in [("10", "Movies")] + (BIGVOD_CATS if self.bigvod else [])])
         if action == "get_vod_streams":
             return self.json([{"num": i + 1, "name": n, "stream_type": "movie", "stream_id": sid,
                                "stream_icon": f"{self.base()}/logos/{sid}.png", "rating": VOD_RATING.get(sid, "7.1"),
                                "rating_5based": round(float(VOD_RATING.get(sid, "7.1")) / 2, 1), "added": "1700000000", "category_id": c,
                                "container_extension": ext, "custom_sid": "", "direct_source": ""}
-                              for i, (sid, n, c, ext) in enumerate(VOD + (BIG_VOD if self.big else []))])
+                              for i, (sid, n, c, ext) in enumerate(VOD + (BIG_VOD if self.big else []) + (BIGVOD if self.bigvod else []))
+                              if not q.get("category_id") or q.get("category_id") == c])
         if action == "get_vod_info":
             sid = int(q.get("vod_id", 0))
             v = next((x for x in VOD if x[0] == sid), VOD[0])
@@ -355,12 +386,14 @@ class Handler(BaseHTTPRequestHandler):
                                        "genre": "Drama", "releasedate": f"{year}-01-01", "rating": VOD_RATING.get(v[0], "7.1")},
                               "movie_data": {"stream_id": v[0], "name": v[1], "container_extension": v[3]}})
         if action == "get_series_categories":
-            return self.json([{"category_id": "20", "category_name": "Series", "parent_id": 0}])
+            return self.json([{"category_id": c, "category_name": n, "parent_id": 0}
+                              for c, n in [("20", "Series")] + (BIGSER_CATS if self.bigvod else [])])
         if action == "get_series":
             return self.json([{"num": 1, "name": n, "series_id": sid, "cover": f"{self.base()}/logos/{sid}.png",
                                "plot": "A QA test series.", "genre": "Drama", "releaseDate": "2024-01-01",
                                "rating": "7", "category_id": c, "last_modified": "1700000000"}
-                              for sid, n, c in SERIES + (BIG_SERIES if self.big else [])])
+                              for sid, n, c in SERIES + (BIG_SERIES if self.big else []) + (BIGSER if self.bigvod else [])
+                              if not q.get("category_id") or q.get("category_id") == c])
         if action == "get_series_info":
             return self.json({"seasons": [{"season_number": 1, "name": "Season 1", "episode_count": 2}],
                               "info": {"name": SERIES[0][1], "plot": "A QA test series.",
@@ -409,13 +442,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def xmltv(self):
         out = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="qa-mock">']
-        for sid, num, name, *_rest in CHANNELS:
+        for sid, num, name, *_rest in self.base_chans():
             epg = _rest[1]
             if epg:
                 out.append(f'  <channel id="{epg}"><display-name>{escape(name)}</display-name>'
                            f'<icon src="{self.base()}/logos/{sid}.png"/></channel>')
         fmt = lambda t: t.strftime("%Y%m%d%H%M%S +0000")
-        for sid, num, name, c, epg, arch, _ in CHANNELS:
+        for sid, num, name, c, epg, arch, _ in self.base_chans():
             if not epg:
                 continue
             for a, b, title, desc in airings(epg, num):
