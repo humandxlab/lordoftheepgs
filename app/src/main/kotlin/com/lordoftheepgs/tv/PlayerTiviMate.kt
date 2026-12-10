@@ -59,6 +59,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val PLAYERTIVIMATE_RX0 = Regex("""\d+x\d+""")
+
 // The player's overlays, laid out like TiviMate's (from DS's photos): a channel list on the left with the
 // focused channel's schedule beside it and the groups behind it, an info banner across the top with a
 // progress bar along the bottom, and a menu bar of icons along the bottom.
@@ -272,7 +275,7 @@ fun PlayerTopBanner(app: AppState, channel: Channel, modifier: Modifier = Modifi
     val stats = app.stats()
     val badges = buildList {
         stats?.videoFormat?.split(' ')?.forEach { part ->
-            if (Regex("""\d+x\d+""").matches(part)) add(part)
+            if (PLAYERTIVIMATE_RX0.matches(part)) add(part)
             if (part.endsWith("fps", ignoreCase = true)) add(part.uppercase().replace("FPS", " FPS"))
         }
         stats?.audio?.let { add(it.uppercase()) }

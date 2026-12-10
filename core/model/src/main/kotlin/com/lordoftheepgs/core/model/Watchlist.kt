@@ -1,5 +1,12 @@
 package com.lordoftheepgs.core.model
 
+// Compiled once: each Regex holds native ICU memory that only a GC finaliser frees, and these run per channel.
+private val WATCHLIST_RE0 = Regex("\\p{M}+")
+private val WATCHLIST_RE1 = Regex("\\((new|live|repeat|rerun|hd)\\)")
+private val WATCHLIST_RE2 = Regex("\\bs\\d+\\s*e\\d+\\b.*$")
+private val WATCHLIST_RE3 = Regex("[^a-z0-9]+")
+
+
 /** What to do when a followed show is about to air. */
 enum class FollowMode { Flag, Remind, Record }
 
@@ -14,11 +21,11 @@ data class FollowedShow(
 object Watchlist {
     /** Lower case, accents and punctuation dropped, trailing episode noise such as "S2 E4" or "(New)" removed. */
     fun normalise(title: String): String {
-        var t = java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+        var t = java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFD).replace(WATCHLIST_RE0, "")
         t = t.lowercase()
-        t = t.replace(Regex("\\((new|live|repeat|rerun|hd)\\)"), " ")
-        t = t.replace(Regex("\\bs\\d+\\s*e\\d+\\b.*$"), " ")
-        t = t.replace(Regex("[^a-z0-9]+"), " ").trim()
+        t = t.replace(WATCHLIST_RE1, " ")
+        t = t.replace(WATCHLIST_RE2, " ")
+        t = t.replace(WATCHLIST_RE3, " ").trim()
         return t
     }
 

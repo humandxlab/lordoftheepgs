@@ -65,6 +65,9 @@ import com.lordoftheepgs.core.ingest.VodCategory
 import com.lordoftheepgs.core.ingest.VodSort
 import com.lordoftheepgs.core.ingest.VodStream
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val VODHOMESCREEN_RX0 = Regex("""\((19|20)\d\d\)""")
+
 enum class VodTab(val label: String) { Movies("Movies"), Series("Series") }
 
 private fun VodSort.label() = when (this) {
@@ -338,7 +341,7 @@ private fun buildRails(
         val shown = VodBrowser.sortMovies(VodBrowser.searchMovies(query, movies), sort)
         fun item(m: VodStream) = RailItem(
             "m:${m.streamId}", m.name, m.icon, null, { onMovie(m) }, rating = m.rating?.takeIf { it > 0 },
-            meta = listOfNotNull("Movie", Regex("""\((19|20)\d\d\)""").find(m.name)?.value?.trim('(', ')')).joinToString(" · "),
+            meta = listOfNotNull("Movie", VODHOMESCREEN_RX0.find(m.name)?.value?.trim('(', ')')).joinToString(" · "),
             movie = m,
         )
         if (query.isNotEmpty()) {

@@ -34,6 +34,11 @@ import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.LogoStyle
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val CHANNELLOGO_RX0 = Regex("^\\s*[\\[(]?[A-Za-z]{2,3}[\\])]?\\s*[|:\\-]+\\s*")
+private val CHANNELLOGO_RX1 = Regex("^\\s*\\[[^\\]]*\\]\\s*")
+private val CHANNELLOGO_RX2 = Regex("[^\\p{L}\\p{N}]+")
+
 /** How channel logos show: on or off, and how they sit on the theme's tiles. Provided at the app root. */
 data class LogoPrefs(val show: Boolean = true, val style: LogoStyle = LogoStyle.Auto)
 
@@ -149,9 +154,9 @@ class LogoContrast(private val darkTile: Boolean, private val always: Boolean) :
  */
 internal fun initialsOf(name: String): String {
     var n = name.trim()
-    n = n.replace(Regex("^\\s*[\\[(]?[A-Za-z]{2,3}[\\])]?\\s*[|:\\-]+\\s*"), "")
-    n = n.replace(Regex("^\\s*\\[[^\\]]*\\]\\s*"), "")
-    val words = n.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+    n = n.replace(CHANNELLOGO_RX0, "")
+    n = n.replace(CHANNELLOGO_RX1, "")
+    val words = n.split(CHANNELLOGO_RX2).filter { it.isNotBlank() }
         .filterNot { it.uppercase() in setOf("HD", "FHD", "UHD", "SD", "4K", "HEVC", "H265") }
     val letters = words.take(3).joinToString("") { it.first().uppercase() }
     return letters.ifEmpty { name.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "TV" }

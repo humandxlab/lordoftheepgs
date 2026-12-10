@@ -2,6 +2,10 @@ package com.lordoftheepgs.core.model
 
 import java.text.Normalizer
 
+// Compiled once: each Regex holds native ICU memory that only a GC finaliser frees, and these run per channel.
+private val QUALITYVARIANTS_RE0 = Regex("[^\\p{L}\\p{N}+]+")
+
+
 /** Picture quality read from a channel name. [rank] orders variants; an unmarked name sits between SD and HD. */
 enum class Quality(val rank: Int, val label: String) {
     Sd(1, "SD"),
@@ -62,7 +66,7 @@ object QualityVariants {
     private fun tokens(name: String): List<String> =
         Normalizer.normalize(fold(name), Normalizer.Form.NFD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-            .split(Regex("[^\\p{L}\\p{N}+]+"))
+            .split(QUALITYVARIANTS_RE0)
             .filter { it.isNotEmpty() }
 
     private fun isQualityToken(t: String) = t in uhd || t in fhd || t in hd || t in sd || t in codec

@@ -4,13 +4,16 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val RECORDINGNAMES_RX0 = Regex("\\s+")
+
 object RecordingNames {
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
     private val illegal = Regex("[^\\p{L}\\p{N} ._-]+")
 
     /** A safe file-name stem: no path separators or reserved characters, collapsed spaces, capped length. */
     fun sanitise(text: String, maxLength: Int = 60): String {
-        val cleaned = illegal.replace(text, "").replace(Regex("\\s+"), " ").trim(' ', '.', '-', '_')
+        val cleaned = illegal.replace(text, "").replace(RECORDINGNAMES_RX0, " ").trim(' ', '.', '-', '_')
         val capped = if (cleaned.length > maxLength) cleaned.take(maxLength).trimEnd(' ', '.', '-', '_') else cleaned
         return capped.ifEmpty { "Recording" }
     }

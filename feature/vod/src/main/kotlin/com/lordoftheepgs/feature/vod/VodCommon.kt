@@ -40,8 +40,11 @@ import com.lordoftheepgs.core.designsystem.LotSurface
 import com.lordoftheepgs.core.designsystem.LotType
 import com.lordoftheepgs.core.designsystem.Purple
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val VODCOMMON_RX0 = Regex("\\s+")
+
 internal fun initials(title: String): String {
-    val words = title.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val words = title.trim().split(VODCOMMON_RX0).filter { it.isNotEmpty() }
     return when {
         words.isEmpty() -> "?"
         words.size == 1 -> words[0].take(2).uppercase()

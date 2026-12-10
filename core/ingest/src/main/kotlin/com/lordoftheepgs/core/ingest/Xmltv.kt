@@ -10,6 +10,10 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.zip.GZIPInputStream
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val XMLTV_RX0 = Regex("\\s+")
+private val XMLTV_RX1 = Regex("^([+-])(\\d{2}):?(\\d{2})$")
+
 data class XmltvChannel(val id: String, val displayNames: List<String>, val iconUrl: String?)
 
 data class XmltvProgramme(
@@ -67,7 +71,7 @@ object XmltvParser {
     /** Reads an XMLTV time: `20261209011000 +0000`, `20261209011000`, or `202612090110`. No offset means UTC. */
     fun parseTime(raw: String?): Instant? {
         if (raw.isNullOrBlank()) return null
-        val parts = raw.trim().split(Regex("\\s+"))
+        val parts = raw.trim().split(XMLTV_RX0)
         val digits = parts[0].takeWhile { it.isDigit() }
         val padded = when (digits.length) {
             14 -> digits
@@ -81,7 +85,7 @@ object XmltvParser {
     }
 
     private fun parseOffset(text: String): ZoneOffset? {
-        val m = Regex("^([+-])(\\d{2}):?(\\d{2})$").find(text) ?: return null
+        val m = XMLTV_RX1.find(text) ?: return null
         val sign = if (m.groupValues[1] == "-") -1 else 1
         return runCatching {
             ZoneOffset.ofHoursMinutes(sign * m.groupValues[2].toInt(), sign * m.groupValues[3].toInt())

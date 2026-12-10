@@ -3,6 +3,9 @@ package com.lordoftheepgs.core.ingest
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelId
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val RULES_RX0 = Regex("\\s{2,}")
+
 /** Picks channels a rule applies to. */
 sealed interface Selector {
     fun matches(c: Channel): Boolean
@@ -92,7 +95,7 @@ object RuleEngine {
         for (x in suffixes.map { it.trim() }.filter { it.isNotEmpty() }) {
             if (n.trimEnd().endsWith(x, ignoreCase = true)) n = n.trimEnd().dropLast(x.length)
         }
-        return n.replace(Regex("\\s{2,}"), " ").trim().ifEmpty { name.trim() }
+        return n.replace(RULES_RX0, " ").trim().ifEmpty { name.trim() }
     }
 
     fun apply(channels: List<Channel>, rules: List<Rule>): RuleResult {

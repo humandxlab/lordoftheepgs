@@ -6,6 +6,11 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+// Compiled once: each Regex holds native ICU memory that only a GC finaliser frees, and these run per channel.
+private val LOGOS_RE0 = Regex("[\\(\\[\\{][^\\)\\]\\}]*[\\)\\]\\}]")
+private val LOGOS_RE1 = Regex("[^\\p{L}\\p{N}]+")
+
+
 /** Where a chosen logo URL came from, in priority order. */
 enum class LogoSource { UserOverride, Playlist, Xmltv }
 
@@ -97,8 +102,8 @@ object Initials {
 
     fun of(name: String): String {
         val words = name
-            .replace(Regex("[\\(\\[\\{][^\\)\\]\\}]*[\\)\\]\\}]"), " ")
-            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .replace(LOGOS_RE0, " ")
+            .split(LOGOS_RE1)
             .filter { it.isNotEmpty() }
         var kept = words.filter { it.lowercase() !in filler }
         if (kept.isEmpty()) kept = words

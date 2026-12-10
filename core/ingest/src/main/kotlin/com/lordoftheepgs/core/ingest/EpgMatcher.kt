@@ -3,6 +3,9 @@ package com.lordoftheepgs.core.ingest
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelId
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val EPGMATCHER_RX0 = Regex("[^a-z0-9 ]")
+
 /** Why a guide channel was suggested for a playlist channel. Shown to the user, never applied silently. */
 enum class MatchEvidence { SameName, SimilarName }
 
@@ -31,7 +34,7 @@ object EpgMatcher {
         .replace(quality, " ")
         .replace("+1", " plus1 ")
         .lowercase()
-        .replace(Regex("[^a-z0-9 ]"), " ")
+        .replace(EPGMATCHER_RX0, " ")
         .split(' ').filter { it.isNotBlank() }
         .joinToString(" ")
 

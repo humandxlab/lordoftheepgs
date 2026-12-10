@@ -2,6 +2,10 @@ package com.lordoftheepgs.core.model
 
 import java.text.Normalizer
 
+// Compiled once: each Regex holds native ICU memory that only a GC finaliser frees, and these run per channel.
+private val SMARTVIEWS_RE0 = Regex("[^a-z0-9]+")
+
+
 /** Content-based guide views offered next to All, Favorites and Recents. */
 enum class SmartView(val label: String) {
     Movies("Movies"),
@@ -68,7 +72,7 @@ object SmartViews {
     fun words(text: String): List<String> =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-            .split(Regex("[^a-z0-9]+"))
+            .split(SMARTVIEWS_RE0)
             .filter { it.isNotEmpty() }
 
     /** True when any of [texts] matches [view]'s keyword table. [SmartView.Catchup] is not text based. */

@@ -5,6 +5,9 @@ import com.lordoftheepgs.core.model.CatchupCapability
 import com.lordoftheepgs.core.model.Channel
 import com.lordoftheepgs.core.model.ChannelId
 
+// Compiled once (each Regex holds native ICU memory freed only by a GC finaliser; these run per item).
+private val LINEUP_RX0 = Regex("""\s*\(\?\)\s*$""")
+
 /** Turns raw source data into the guide's [Channel] model. Channel IDs come from provider IDs, never names. */
 object LineupMapper {
     fun fromXtream(sourceId: String, streams: List<XtreamLiveStream>, categories: List<XtreamCategory>): List<Channel> {
@@ -105,4 +108,4 @@ class AiringCollector(
 }
 
 /** Some free guides mark uncertain listings with a trailing "(?)"; viewers only see noise. */
-internal fun cleanTitle(title: String): String = title.replace(Regex("""\s*\(\?\)\s*$"""), "").ifEmpty { title }
+internal fun cleanTitle(title: String): String = title.replace(LINEUP_RX0, "").ifEmpty { title }
