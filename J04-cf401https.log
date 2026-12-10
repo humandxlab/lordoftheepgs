@@ -1,0 +1,89 @@
+Running on test
+ > Flow J04case
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.21.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Run add_xtream.yaml...
+  Clear state of com.lordoftheepgs.tv... COMPLETED
+  Launch app "com.lordoftheepgs.tv"... COMPLETED
+  Assert that "Welcome" is visible... COMPLETED
+  Run focus-up-down.yaml...
+    Repeat while Contains descendants: ["${LABEL}"], focused is not visible (up to 10 times)...
+    Repeat while Contains descendants: ["${LABEL}"], focused is not visible (up to 10 times)... SKIPPED
+    Run flow when Contains descendants: ["${LABEL}"], focused is not visible...
+    Run flow when Contains descendants: ["Add playlist"], focused is not visible... SKIPPED
+    Assert that Contains descendants: ["${LABEL}"], focused is visible... COMPLETED
+  Run focus-up-down.yaml... COMPLETED
+  Press Remote Dpad Center key... COMPLETED
+  Assert that "Xtream Codes" is visible... COMPLETED
+  Run focus-up-left.yaml...
+    Repeat while Contains descendants: ["${LABEL}"], focused is not visible (up to 10 times)...
+    Repeat while Contains descendants: ["${LABEL}"], focused is not visible (up to 10 times)... SKIPPED
+    Run flow when Contains descendants: ["${LABEL}"], focused is not visible...
+    Run flow when Contains descendants: ["Xtream Codes"], focused is not visible... SKIPPED
+    Assert that Contains descendants: ["${LABEL}"], focused is visible... COMPLETED
+  Run focus-up-left.yaml... COMPLETED
+  Press Remote Dpad Center key... COMPLETED
+  Press Remote Dpad Down key... COMPLETED
+  Input text ${NAME}... COMPLETED
+  Assert that "${NAME}", Below "Name", Above "Server URL", Left of "Username" is visible... COMPLETED
+  Press Enter key... COMPLETED
+  Input text ${SERVER}... COMPLETED
+  Assert that ".*${SERVER.split('//').pop().split('/')[0].split(':')[0]}.*", Below "Server URL", Left of "Password" is visible... COMPLETED
+  Press Enter key... COMPLETED
+  Input text ${USER}... COMPLETED
+  Assert that "${USER}", Below "Username", Above "Password" is visible... COMPLETED
+  Press Enter key... COMPLETED
+  Input text ${PASS}... COMPLETED
+  Take screenshot form-filled... COMPLETED
+  Press Enter key... COMPLETED
+Run add_xtream.yaml... COMPLETED
+Assert that "(?is)(?!Your login is stored)(?=.*(${GOOD})).{20,}" is visible...maestro.js.JsEvaluationException: SyntaxError: <eval>:1:4 Expected eof but found }
+GOOD})).{20,
+    ^
+	at maestro.js.GraalJsEngine.evalWithIIFE(GraalJsEngine.kt:142)
+	at maestro.js.GraalJsEngine.evaluateScript(GraalJsEngine.kt:108)
+	at maestro.js.GraalJsEngine.evaluateScript(GraalJsEngine.kt:28)
+	at maestro.js.JsEngine.evaluateScript$default(JsEngine.kt:9)
+	at maestro.orchestra.util.Env.evaluateScripts$lambda$0(Env.kt:16)
+	at kotlin.text.Regex.replace(Regex.kt:196)
+	at maestro.orchestra.util.Env.evaluateScripts(Env.kt:12)
+	at maestro.orchestra.ElementSelector.evaluateScripts(ElementSelector.kt:58)
+	at maestro.orchestra.Condition.evaluateScripts(Condition.kt:17)
+	at maestro.orchestra.AssertConditionCommand.evaluateScripts(Commands.kt:455)
+	at maestro.orchestra.MaestroCommand.evaluateScripts(MaestroCommand.kt:204)
+	at maestro.orchestra.Orchestra.executeCommands(Orchestra.kt:371)
+	at maestro.orchestra.Orchestra.access$executeCommands(Orchestra.kt:137)
+	at maestro.orchestra.Orchestra$executeCommands$1.invokeSuspend(Orchestra.kt)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at maestro.cli.runner.TestRunner.runSingle$lambda$0(TestRunner.kt:73)
+	at maestro.cli.runner.TestRunner.runCatching-ta8aW1Q(TestRunner.kt:190)
+	at maestro.cli.runner.TestRunner.runSingle(TestRunner.kt:72)
+	at maestro.cli.command.TestCommand.runSingleFlow(TestCommand.kt:566)
+	at maestro.cli.command.TestCommand.runShardSuite$lambda$10(TestCommand.kt:528)
+	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:133)
+	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:64)
+	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:477)
+	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:438)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/lordoftheepgs/lordoftheepgs/out/maestro/2026-12-10_003413
