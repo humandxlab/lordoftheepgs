@@ -148,6 +148,9 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
         }
     }
     LaunchedEffect(app.toast) { if (app.toast != null) { delay(6_000); app.toast = null } }
+    // OK over full-screen video acts on release: acting on the press opened the channel list, whose first row
+    // took focus in time to receive the release as a click and re-tune, so the list vanished behind a banner.
+    val okPending = remember { androidx.compose.runtime.mutableStateOf(false) }
 
     Box(
         Modifier
@@ -167,6 +170,16 @@ fun LotEpgApp(app: AppState, actions: ActivityActions) {
                     if (app.screen == Screen.Player && (app.menuOpen || app.miniGuide)) return@onPreviewKeyEvent false
                     if (e.type == KeyEventType.KeyUp && !handleKey(app, actions, e.key, SystemClock.uptimeMillis())) actions.exit()
                     return@onPreviewKeyEvent true
+                }
+                val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                if (isOk && app.screen == Screen.Player && !app.miniGuide && !app.menuOpen && !app.inPip) {
+                    if (e.type == KeyEventType.KeyDown) {
+                        if (e.nativeKeyEvent.repeatCount == 0) { okPending.value = true; return@onPreviewKeyEvent true }
+                        okPending.value = false // a long press: handled below
+                    } else if (e.type == KeyEventType.KeyUp) {
+                        if (okPending.value) { okPending.value = false; handleKey(app, actions, e.key, SystemClock.uptimeMillis()) }
+                        return@onPreviewKeyEvent true
+                    }
                 }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 // The player's options panel moves focus with the D-pad, so only Menu (to close it) passes through here.

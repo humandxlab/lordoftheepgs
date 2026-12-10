@@ -406,7 +406,13 @@ private fun TimeRuler(window: GuideWindow, now: Instant, zone: ZoneId, scroll: a
                         TimeLabels.clock(t, zone),
                         Modifier.offset(x = x).align(Alignment.CenterStart)
                             // A label half under the left edge reads as "M" or "PI", so it hides until fully in view.
-                            .graphicsLayer { alpha = if (x.toPx() < scroll.value - 2f) 0f else 1f },
+                            // Same at the right edge, so it never reads as "4:30 P".
+                            .graphicsLayer {
+                                val left = x.toPx()
+                                val cut = left < scroll.value - 2f ||
+                                    (scroll.viewportSize > 0 && left + 76.dp.toPx() > scroll.value + scroll.viewportSize)
+                                alpha = if (cut) 0f else 1f
+                            },
                         style = LotType.Caption,
                         color = LotSurface.TextTertiary,
                     )

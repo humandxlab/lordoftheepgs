@@ -376,7 +376,8 @@ fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier 
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
     val gap = LotSpace.s
     val usable = maxWidth - 96.dp
-    val count = ((usable + gap) / (112.dp + gap)).toInt().coerceAtLeast(1)
+    // Wide enough that every label fits on one line ("Movies & Series", "Audio and subtitles").
+    val count = ((usable + gap) / (150.dp + gap)).toInt().coerceAtLeast(1)
     val itemWidth = (usable - gap * (count - 1)) / count
     val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { (itemWidth + gap).toPx() }
     // Scroll by whole items (no TV pivot), inside side margins that are outside the scrolling area, so the
@@ -401,8 +402,9 @@ fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier 
     LazyRow(
         Modifier.fillMaxWidth()
             .onFocusChanged { barFocused = it.hasFocus }
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-            .padding(vertical = LotSpace.l)
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color.Black.copy(alpha = 0.75f), 1f to Color.Black.copy(alpha = 0.9f)))
+            // Bottom padding keeps the labels inside the 5% title-safe area of the screen.
+            .padding(top = LotSpace.l, bottom = LotSpace.l + 27.dp)
             .padding(horizontal = 48.dp)
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.Back || e.key == Key.Escape || e.key == Key.Menu) { if (e.type == KeyEventType.KeyUp) onClose(); true } else false
@@ -423,8 +425,9 @@ fun PlayerMenuBar(items: List<BarItem>, onClose: () -> Unit, modifier: Modifier 
                     Box(
                         Modifier.size(48.dp).background(if (hasFocus) Purple.Focused else Color.Transparent, CircleShape),
                         contentAlignment = Alignment.Center,
-                    ) { Text(item.glyph, style = LotType.Title, color = if (hasFocus) LotSurface.OnFocused else LotSurface.TextPrimary, maxLines = 1) }
-                    Text(item.label, style = LotType.Label, color = LotSurface.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    ) { Text(item.glyph, style = LotType.Title, color = if (hasFocus) LotSurface.OnFocused else Color.White, maxLines = 1) }
+                    // Always white: the bar sits on video under a dark scrim, in every theme (light ones included).
+                    Text(item.label, style = LotType.Label, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }

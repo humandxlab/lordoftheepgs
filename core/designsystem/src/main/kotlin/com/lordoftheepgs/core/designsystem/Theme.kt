@@ -96,20 +96,31 @@ val LocalGuideColors = staticCompositionLocalOf { GuideColors() }
 
 /**
  * The focused programme's fill. On dark themes the plain accent can sit under 3:1 against the cells beside
- * it (WCAG 1.4.11), so it is lifted toward white until it clears 3:1 against a cell up to luminance 0.02,
- * while white text on it stays at 4.5:1 or better.
+ * it (WCAG 1.4.11), so it is lifted toward white (in sRGB) until it clears 3:1 against the lighter of the
+ * two cell colours beside it, the plain cell and the on-air cell.
  */
 internal fun focusedCellFor(palette: Palette): Color {
     if (palette.isLight) return palette.primary
+    val neighbour = maxOf(palette.surface.luminance(), palette.surfaceRaised.luminance())
+    val target = 3.03f * (neighbour + 0.05f) - 0.05f
     var c = palette.primary
     var t = 0f
-    while (c.luminance() < 0.16f && t < 0.5f) {
-        t += 0.02f
-        val next = androidx.compose.ui.graphics.lerp(palette.primary, Color.White, t)
-        if (1.05f / (next.luminance() + 0.05f) < 4.5f) break
-        c = next
+    while (c.luminance() < target && t < 0.6f) {
+        t += 0.01f
+        c = Color(
+            red = palette.primary.red + (1f - palette.primary.red) * t,
+            green = palette.primary.green + (1f - palette.primary.green) * t,
+            blue = palette.primary.blue + (1f - palette.primary.blue) * t,
+        )
     }
     return c
+}
+
+/** Text on [focusedCellFor]: white while it keeps 4.5:1, otherwise the theme's darkest colour. */
+internal fun onFocusedCellFor(palette: Palette): Color {
+    val fill = focusedCellFor(palette)
+    // Cell titles are bold and large (WCAG large text needs 3:1), so white stays unless it drops well below 4.5.
+    return if (1.05f / (fill.luminance() + 0.05f) >= 4.3f) palette.onPrimary else palette.background
 }
 
 private fun schemeFor(p: Palette) = (if (p.isLight) androidx.tv.material3.lightColorScheme() else darkColorScheme()).copy(
@@ -152,7 +163,7 @@ fun LotEpgTheme(
             focusRing = palette.focusRing, channelColumn = palette.channelColumn, pastCell = palette.surfaceSunken,
             // TiviMate-style: the focused programme is a solid accent fill, the rest of its row a muted tint.
             cell = if (palette.isLight) palette.surfaceRaised else palette.surface, focusedCell = focusedCellFor(palette), gapOutline = palette.outline,
-            onFocusedCell = palette.onPrimary, focusedRow = palette.focused,
+            onFocusedCell = onFocusedCellFor(palette), focusedRow = palette.focused,
         ),
         LocalDensity provides scaled,
     ) {
