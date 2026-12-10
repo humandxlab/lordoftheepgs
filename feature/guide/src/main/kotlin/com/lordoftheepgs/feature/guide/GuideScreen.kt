@@ -143,6 +143,7 @@ fun GuideScreen(
     val listState = rememberLazyListState()
     val initialFocus = remember { FocusRequester() }
     val focused = remember { mutableStateOf<FocusedCell?>(null) }
+    val gridFocused = remember { mutableStateOf(false) }
     val localDensity = LocalDensity.current
     val targetIndex = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
     val targetId = channels.getOrNull(targetIndex)?.id
@@ -196,7 +197,7 @@ fun GuideScreen(
             // A little room above the first row so its focus scale never slides under the time ruler.
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 12.dp),
                 state = listState,
-                modifier = Modifier.fillMaxSize().focusRestorer(),
+                modifier = Modifier.fillMaxSize().focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
             ) {
                 items(channels, key = { it.id.value }) { channel ->
                     val cells = remember(channel.id, window, schedules[channel.id]) {
@@ -230,11 +231,17 @@ fun GuideScreen(
         val anchor = now.minusSeconds(30 * 60).plusSeconds(offsetMinutes.value * 60)
         scroll.scrollTo(with(localDensity) { (DpPerMinute * Duration.between(window.start, anchor).toMinutes().toFloat()).roundToPx() })
     }
-    LaunchedEffect(Unit) {
-        if (channels.isNotEmpty()) {
-            listState.scrollToItem(targetIndex)
-            kotlinx.coroutines.delay(50)
+    // Land focus on the grid when the guide opens and whenever its lineup first arrives. The chips above the
+    // grid are focusable too, so a single early request that fails (rows not laid out yet) used to leave focus on
+    // a chip, where Down and OK did nothing useful. Retry for a moment, and stop as soon as the grid has focus.
+    val hasChannels = channels.isNotEmpty()
+    LaunchedEffect(hasChannels, targetId) {
+        if (!hasChannels) return@LaunchedEffect
+        if (!gridFocused.value) listState.scrollToItem(targetIndex)
+        repeat(40) {
+            if (gridFocused.value) return@LaunchedEffect
             runCatching { initialFocus.requestFocus() }
+            kotlinx.coroutines.delay(50)
         }
     }
     // Listings often arrive after the guide opens (free channels, a fresh sync). When the playing channel's
@@ -253,7 +260,7 @@ fun GuideScreen(
 @Composable
 private fun HeroHost(focused: MutableState<FocusedCell?>, fallback: Channel?, hero: @Composable (Airing?, Channel?) -> Unit) {
     val f = focused.value
-    Box(Modifier.fillMaxWidth().height(HeroHeight)) {
+    Box(Modifier.fillMaxWidth().height(HeroHeight).clipToBounds()) {
         hero((f?.cell as? GuideCell.Programme)?.airing, f?.channel ?: fallback)
     }
 }

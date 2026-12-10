@@ -260,6 +260,7 @@ shot 86-back-menu-normal 2
 key KEYCODE_DPAD_LEFT
 shot 86b-back-menu-rail 2
 key KEYCODE_BACK
+key KEYCODE_BACK
 shot 87-exit-prompt 2
 key KEYCODE_BACK
 # Update notice from a newer version.json on the fake provider; OK dismisses it.

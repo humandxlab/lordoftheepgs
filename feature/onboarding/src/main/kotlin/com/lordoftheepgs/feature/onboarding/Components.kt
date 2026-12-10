@@ -66,6 +66,17 @@ internal fun LabelledField(
     // Password fields get a Show/Hide button to the right, so a typo made with the remote can be checked.
     var revealed by remember { mutableStateOf(false) }
     val hidden = masked && !revealed
+    // TV norm: moving onto a field with the D-pad doesn't open the on-screen keyboard; OK does. Otherwise the
+    // keyboard swallows the arrows and the remote can't move past the field.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var wantKeyboard by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(focused) {
+        if (!focused) { wantKeyboard = false; return@LaunchedEffect }
+        repeat(3) {
+            kotlinx.coroutines.delay(80)
+            if (!wantKeyboard) keyboard?.hide()
+        }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LotSpace.xs)) {
         Text(label, style = LotType.Label, color = LotSurface.TextSecondary)
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LotSpace.m)) {
@@ -90,6 +101,13 @@ internal fun LabelledField(
                 // Single-line fields: D-pad Up and Down always move to the next control, keyboard open
                 // or closed, so a remote never gets stuck in a box.
                 .onPreviewKeyEvent { e ->
+                    val ok = e.key == androidx.compose.ui.input.key.Key.DirectionCenter ||
+                        e.key == androidx.compose.ui.input.key.Key.Enter ||
+                        e.key == androidx.compose.ui.input.key.Key.NumPadEnter
+                    if (ok && !wantKeyboard) {
+                        if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyUp) { wantKeyboard = true; keyboard?.show() }
+                        return@onPreviewKeyEvent true
+                    }
                     if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
                         androidx.compose.ui.input.key.Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
