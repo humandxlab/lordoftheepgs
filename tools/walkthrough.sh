@@ -96,6 +96,10 @@ key KEYCODE_CHANNEL_DOWN
 sleep 2
 key KEYCODE_DPAD_CENTER
 shot 34-channel-list 1
+# Real input focus, as an accessibility client sees it (QA reads focused="true"), about 2.5 s after OK.
+adb shell uiautomator dump /sdcard/ui34.xml > /dev/null 2>&1
+adb shell cat /sdcard/ui34.xml 2>/dev/null | grep -o '<node [^>]*focused="true"[^>]*>' | sed 's/ bounds=.*//' > "$OUT/focus-34.txt" || true
+[ -s "$OUT/focus-34.txt" ] || echo "no focused node (or the dump failed while video played)" > "$OUT/focus-34.txt"
 key KEYCODE_DPAD_RIGHT
 shot 34a-channel-schedule 1
 key KEYCODE_BACK KEYCODE_DPAD_LEFT
