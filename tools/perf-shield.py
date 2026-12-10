@@ -151,6 +151,53 @@ def wait_playing(adb, pkg, since, timeout=30.0, need_change=False):
     return None
 
 
+NO_FRAME = 9223372036854775807
+
+
+def video_layers(adb, pkg):
+    """SurfaceFlinger layers of the app's video surfaces (SurfaceView), by name."""
+    out = adb.sh("dumpsys SurfaceFlinger --list", timeout=20)
+    return [l.strip() for l in out.splitlines()
+            if pkg in l and "SurfaceView" in l and not l.strip().startswith("Background") and "'" not in l]
+
+
+def presented_ns(adb, layer):
+    """Present times (ns, monotonic) of the layer's last 128 frames."""
+    out = adb.sh(f"dumpsys SurfaceFlinger --latency '{layer}'", timeout=20)
+    times = []
+    for line in out.splitlines()[1:]:
+        cols = line.split()
+        if len(cols) >= 2 and cols[1].isdigit():
+            t = int(cols[1])
+            if 0 < t < NO_FRAME:
+                times.append(t)
+    return times
+
+
+def zap_by_frames(adb, pkg, code, timeout=20.0, gap_ms=250):
+    """Seconds from the last video frame before the key to the first frame after the picture stalled.
+
+    Works for any player, with or without a media session: a channel change stops new video frames until the new
+    stream's first frame, and that frame is what the viewer waits for. None if no video layer or no stall."""
+    layers = video_layers(adb, pkg)
+    if not layers:
+        return None
+    before = max((max(ts) for ts in (presented_ns(adb, l) for l in layers) if ts), default=None)
+    if before is None:
+        return None
+    adb.key(code)
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        time.sleep(0.3)
+        frames = sorted({t for l in video_layers(adb, pkg) for t in presented_ns(adb, l) if t > before})
+        prev = before
+        for t in frames:
+            if t - prev > gap_ms * 1_000_000:
+                return round((t - before) / 1e9, 2)
+            prev = t
+    return None
+
+
 def gfx_reset(adb, pkg):
     adb.sh(f"dumpsys gfxinfo {pkg} reset")
 
@@ -301,14 +348,22 @@ def measure(adb, name, pkg, others, runs, only, mem_seconds, log):
     if "zap" in only:
         for label, code in (("channel up", "KEYCODE_CHANNEL_UP"), ("channel down", "KEYCODE_CHANNEL_DOWN")):
             times = []
+            how = set()
             for _ in range(3):
-                t0 = time.time()
-                adb.key(code)
-                z = wait_playing(adb, pkg, t0, timeout=20, need_change=True)
-                times.append(round(z, 2) if z else None)
+                z = zap_by_frames(adb, pkg, code)
+                if z is not None:
+                    how.add("video frames")
+                else:
+                    # No video layer found: fall back to the media session or audio track.
+                    t0 = time.time()
+                    adb.key(code)
+                    z = wait_playing(adb, pkg, t0, timeout=20, need_change=True)
+                    z = round(z, 2) if z else None
+                    how.add("session/audio")
+                times.append(z)
                 time.sleep(4)
             res[label.replace(" ", "_") + "_s"] = med(times)
-            log(f"{label} to playing: {times} s")
+            log(f"{label} to first new video frame: {times} s (from {', '.join(sorted(how))})")
 
     if "guide" in only:
         # Let the launch and any zapping settle, then count only the frames the Guide key causes.
