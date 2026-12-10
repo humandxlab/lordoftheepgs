@@ -47,6 +47,17 @@ the mock's request log). The workflow never fails a run.
 | J23 | Update in place | The last build that passed (kept as the `qa-baseline` release) installs, gets a playlist, a favourite and a theme; the new build installs over it and keeps all three |
 | J24 | Layout sweep | Guide, channel menu, Settings and Add playlist in every preset theme at normal and large (1.3×) system text. Each screenshot (in every journey) is checked for focus highlights cut off at a container edge, overlapping controls or text, and text spilling out of its button |
 | J25 | Big provider | Xtream with 15,000+ live channels in 300 groups, 20,000 films, 5,000 series and a ~170 MB XMLTV, on a 2 GB emulator. The guide sits and scrolls for 5 minutes while the guide data imports; any crash, out-of-memory, not-responding or kill fails it |
+| J26 | UI G1: guide preview | Cold start in free channels, then with the test playlist: live video plays in the top-left preview about 3 s after the guide appears, with no key pressed |
+| J27 | UI G2: Back panel | Back on the guide opens a panel (no Exit dialog) with the guide still visible; Left then Down x12 reaches every rail item including Exit on screen; Back closes it with focus on the same cell. Settings > Playlists > OK on the playlist offers Switch, Edit and Remove; Remove and confirm lands on Welcome |
+| J28 | UI G3: no tab bar | The guide has no top text tab bar and Up from the top row never focuses one |
+| J29 | UI G4: guide rows | At least 7 full channel rows below the ruler (counted from the channel-number nodes), none cut under the ruler, at the top and after scrolling |
+| J30 | UI G5: focus fill | In every theme, Down x3 on the guide: one cell carries the focused colour, at least 3:1 against its neighbours; the channel cell tint is measured (the accent look is checked by eye) |
+| J31 | UI G6: player lists | In full-screen live, OK opens a channel list on the left with Today and Tomorrow, Left opens groups, and Menu opens a bottom bar with every option inside the safe area |
+| J32 | UI G7: banner | Info and Channel up show N min left and a clock or date; the logo strip, LIVE and record marks are checked by eye |
+| J33 | UI G8: clipping | Light theme: "Listings unavailable" is complete and not cut at the grid edge; the last player Menu item and last Settings item sit inside the safe area; no layout flags |
+| J34 | UI G9: guide header | The header shows the focused live cell's title with minutes left, never "Listings unavailable", and follows after Right (the 100 ms limit cannot be timed) |
+| J35 | UI G10: Movies | Hero text (year, rating, synopsis) changes with each focused poster; Left reaches a groups column |
+| J36 | UI G11: text size | At 150% text (the app's Text size if it has one, else system font scale, restored after) the guide has no layout flags and at least 5 full rows |
 
 Each result is PASS, FAIL or BLOCKED (the gate could not get far enough to judge; treated as not
 passing). The release verdict is PASS only when every journey passes.

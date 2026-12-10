@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "driver"))
 from tv import TV, sh  # noqa: E402
 import look  # noqa: E402
 import layout  # noqa: E402
+from PIL import Image, ImageStat  # noqa: E402
 
 PKG = "com.lordoftheepgs.tv"
 ERR = r"couldn.t|can.t|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable"
@@ -40,7 +41,8 @@ class OverBudget(Exception):
 
 
 # Time budget per journey, in seconds (stated in the report before any journey runs).
-BUDGET = {"J03": 1200, "J04": 1200, "J24": 2400, "J25": 1200}
+BUDGET = {"J03": 1200, "J04": 1200, "J24": 2400, "J25": 1200, "J26": 1200, "J27": 1200, "J30": 1800,
+          "J31": 1200, "J33": 1200, "J36": 1200}
 DEFAULT_BUDGET = 900
 
 
@@ -1018,6 +1020,649 @@ class Gate:
             self.check(tv.has(rf"{theme}"), f"the {theme} theme is kept")
             self.shot("theme-after-update")
 
+    # ---- UI review 01: acceptance journeys G1..G11 (J26..J36) -------------------------------
+    SAFE = (96, 54, 1824, 1026)  # the screen minus a 5% overscan margin, in pixels at 1080p
+    TIME_RX = r"\d{1,2}:\d{2}"
+    TAB_NAMES = r"^(TV Guide|Now & Next|Movies & Series|Recordings|Search|Settings)$"
+
+    def onscreen(self, limit=300):
+        return " | ".join(n.text or n.desc for n in self.tv.nodes if n.text or n.desc)[:limit]
+
+    def flags_matching(self, rx):
+        return [f for f in self.cur.get("layout", []) if re.search(rx, f, re.I)]
+
+    def inside(self, n, box):
+        return n.l >= box[0] and n.t >= box[1] and n.r <= box[2] and n.b <= box[3]
+
+    def enter_free_channels(self):
+        tv = self.tv
+        self.fresh()
+        if not tv.select(r"free channels|sample channels"):
+            raise Blocked("no free channels option on the Welcome screen")
+        if not tv.wait_for(self.TIME_RX, 60, step=0.5):
+            raise Blocked("the free channels guide did not open within 60 s")
+        return time.time()
+
+    def back_to_guide(self):
+        tv = self.tv
+        if tv.select(r"^TV Guide$", where=lambda n: n.t < 150):
+            time.sleep(2)
+            return
+        for _ in range(3):
+            if tv.has(self.TIME_RX) and tv.has(CHANNEL):
+                return
+            tv.press("back", wait=1.5)
+
+    def open_settings(self):
+        tv = self.tv
+        if tv.select(r"^Settings$"):
+            return True
+        tv.press("back", wait=1.5)  # with no top bar, Settings lives in the Back panel
+        return tv.select(r"^Settings$")
+
+    def choose_theme(self, name):
+        tv = self.tv
+        if not self.open_themes() or not tv.select(rf"^({name})( theme)?$|^({name})\b"):
+            return False
+        time.sleep(1.5)
+        tv.press("back", wait=1)
+        self.back_to_guide()
+        return True
+
+    def ruler(self):
+        """Top and bottom of the guide's time ruler: the row where three or more time labels share a top edge."""
+        rows = {}
+        for n in self.tv.nodes:
+            if n.text and re.match(r"^\d{1,2}:\d{2}(\s?[AaPp][Mm])?$", n.text.strip()) and n.t > 100 and n.l > 400:
+                rows.setdefault(n.t, []).append(n)
+        best = max(rows.values(), key=len) if rows else []
+        if len(best) < 2:
+            return None
+        return min(n.t for n in best), max(n.b for n in best)
+
+    def guide_rows(self):
+        """Channel rows below the ruler, from the channel-number nodes in the left column.
+        Returns (full, cut, ruler). Android reports a clipped node with its visible part only, so a row
+        counts as full when its number node is as tall as the tallest one."""
+        self.tv.dump()
+        rl = self.ruler()
+        if rl is None:
+            raise Blocked("could not find the guide's time ruler in the accessibility tree")
+        cands = {}
+        for n in self.tv.nodes:
+            t = (n.text or "").strip()
+            if re.match(r"^\d{1,4}(\s|$)", t) and ":" not in t and "·" not in t and n.l < 420 and n.r - n.l < 260 and n.b > rl[0]:
+                cands[n.t] = n
+        if not cands:
+            raise Blocked("no channel-number nodes found in the guide's left column")
+        tallest = max(n.b - n.t for n in cands.values())
+        full, cut = [], []
+        for t, n in sorted(cands.items()):
+            ok = (n.b - n.t) >= 0.9 * tallest and n.t >= rl[1] - 3 and n.b <= 1080
+            (full if ok else cut).append(n)
+        return full, cut, rl
+
+    def focus_programme(self):
+        """Focus on a programme cell of the Harbour News row (not its channel name)."""
+        tv = self.tv
+        if not tv.focus_on(CHANNEL):
+            raise Blocked("could not focus the test channel in the guide")
+        for _ in range(3):
+            f = tv.focused()
+            if f is not None and not re.search(CHANNEL, f.all_text()):
+                return f
+            tv.press("right", wait=1)
+        raise Blocked("could not move focus from the channel name onto a programme cell")
+
+    def go_fullscreen(self):
+        tv = self.tv
+        tv.focus_on(CHANNEL)
+        tv.press("ok", wait=5)
+        tv.press("ok", wait=6)
+        a = self.shot("fullscreen-a")
+        time.sleep(3)
+        b = self.shot("fullscreen-b")
+        if look.moving(self.png(a), self.png(b), (200, 150, 1720, 930)) <= 3:
+            raise Blocked("could not reach full-screen live video (picture is not moving)")
+
+    # G1
+    def j26_g1_preview(self):
+        box = (0, 60, 960, 560)
+        failures = []
+        for mode in ("free channels (the Welcome sample)", "Xtream test playlist"):
+            self.step(f"-- {mode}")
+            if mode.startswith("free"):
+                t_guide = self.enter_free_channels()
+            else:
+                self.setup_xtream()
+                t_guide = time.time() - 5  # setup_xtream waits 5 s after the guide appears
+                self.step("note: the test playlist path waits 5 s inside setup_xtream, so only 'video is playing' is measured, not the 3 s limit")
+            left = 3.0 - (time.time() - t_guide)
+            if left > 0:
+                time.sleep(left)
+            a = self.shot(f"{mode[:4].strip()}-preview-a")
+            time.sleep(1.5)
+            b = self.shot(f"{mode[:4].strip()}-preview-b")
+            change = look.moving(self.png(a), self.png(b), box)
+            mean = look.mean_colour(self.png(b), box)
+            self.step(f"{mode}: top-left region change {change}, mean colour {mean}, {time.time() - t_guide:.0f} s after the guide appeared")
+            self.step("timing limit: the guide is detected by polling (about 1-2 s granularity), and each screenshot takes about 1 s, so '3 s' is checked at about 3-5 s")
+            if change <= 3:
+                failures.append(f"{mode}: no live video in the top-left preview about {time.time() - t_guide:.0f} s after the guide appeared "
+                                f"(picture change {change}, mean colour {mean}; on screen: {self.onscreen(200)})")
+            else:
+                self.step(f"ok: {mode}: live video plays at the top left")
+        if failures:
+            raise Fail("; ".join(failures))
+
+    # G2
+    def j27_g2_back_panel(self):
+        tv = self.tv
+        self.setup_xtream()
+        start = self.focus_programme()
+        s_text, s_pos = start.all_text(), (start.l, start.t)
+        self.step(f"start: focus on programme '{s_text[:50]}'")
+        self.shot("guide-focus")
+        tv.press("back", wait=2)
+        self.shot("after-back")
+        tv.dump()
+        txt = self.onscreen()
+        if tv.has(r"Exit the app"):
+            raise Fail(f"Back on the guide opened the Exit dialog instead of a panel; on screen: {txt}")
+        if not tv.has(r"^Exit$|Start over|Leave the sample|Switch playlist|Sign out|Remove playlist|^Playlists$"):
+            raise Fail(f"Back on the guide did not open a panel with rail items; on screen: {txt}")
+        self.check(tv.has(self.TIME_RX) and tv.has(CHANNEL), "the guide is still visible behind the panel")
+        f = tv.focused()
+        self.step(f"panel open, focus on '{f.all_text()[:50] if f else 'nothing'}' (expected: the current group)")
+        self.step("LOOK: in 02-after-back the panel is an icon rail plus a groups list over the guide, with the current group focused")
+        tv.press("left", wait=1)
+        problems, seen = [], []
+        for i in range(12):
+            tv.press("down", wait=0.6)
+            f = tv.focused()
+            if f is None:
+                problems.append(f"focus was lost on Down {i + 1}")
+                break
+            lab = f.all_text()[:40]
+            seen.append(lab)
+            if f.b > 1080 or f.t < 0 or f.r > 1920:
+                problems.append(f"focused item '{lab}' is off screen at [{f.l},{f.t}][{f.r},{f.b}]")
+            elif not self.inside(f, self.SAFE):
+                self.step(f"note: '{lab}' is on screen but inside the 5% overscan margin ([{f.l},{f.t}][{f.r},{f.b}])")
+        self.step(f"rail focus order: {' > '.join(dict.fromkeys(seen))}")
+        self.shot("rail-end")
+        missing = []
+        for what, rx in (("Switch / remove playlist (sign out)", r"Switch|Sign out|Log ?out|Remove playlist|Playlists"),
+                         ("Start over", r"Start over"), ("Exit", r"\bExit\b")):
+            hits = tv.find(rx)
+            if not hits:
+                missing.append(what)
+            elif not any(h.b <= 1080 and h.t >= 0 for h in hits):
+                problems.append(f"'{what}' is drawn off screen")
+        if not any(re.search(r"\bExit\b", s) for s in seen):
+            problems.append(f"Down x12 never put focus on Exit (focus visited: {list(dict.fromkeys(seen))})")
+        if missing:
+            problems.append(f"rail items not found on screen: {missing}")
+        tv.press("back", wait=2)
+        self.shot("after-close")
+        tv.dump()
+        if tv.has(r"Exit the app"):
+            problems.append("Back inside the panel also opened the Exit dialog")
+        elif tv.has(r"Start over|Leave the sample"):
+            problems.append("Back inside the panel did not close it")
+        f = tv.focused()
+        if f is None or f.all_text() != s_text or abs(f.l - s_pos[0]) > 6 or abs(f.t - s_pos[1]) > 6:
+            problems.append(f"after closing, focus is on '{f.all_text()[:50] if f else 'nothing'}', expected the same cell '{s_text[:50]}'")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: the Back panel opens, scrolls or fits, closes with one Back and returns focus to the same cell")
+        # Playlists: Switch, Edit and Remove on a playlist row.
+        if not self.open_settings():
+            raise Blocked("could not open Settings")
+        if not tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150):
+            raise Blocked("could not open Settings > Playlists")
+        time.sleep(1)
+        if not tv.focus_on(r"QA Xtream"):
+            raise Blocked("could not focus the QA Xtream playlist row")
+        tv.press("ok", wait=1.5)
+        self.shot("playlist-options")
+        tv.dump()
+        absent = [w for w, rx in (("Switch", r"^Switch"), ("Edit", r"^Edit"), ("Remove", r"^Remove")) if not tv.has(rx)]
+        if absent:
+            raise Fail(f"OK on the playlist row did not offer {absent}; on screen: {self.onscreen()}")
+        if not tv.select(r"^Remove( playlist)?$"):
+            raise Blocked("could not focus Remove")
+        time.sleep(1.5)
+        if not tv.has(r"^Welcome$"):
+            self.shot("remove-confirm")
+            if not tv.select(r"^Remove$|^Yes|^Confirm|^Delete|^OK$"):
+                raise Fail(f"no confirmation to confirm Remove; on screen: {self.onscreen()}")
+        if not tv.wait_for(r"^Welcome$", 15):
+            self.shot("after-remove")
+            raise Fail(f"after Remove and confirm the Welcome screen did not appear; on screen: {self.onscreen()}")
+        self.shot("welcome-after-remove")
+        self.step("ok: Remove and confirm lead to the Welcome screen")
+
+    # G3
+    def j28_g3_no_tab_bar(self):
+        tv = self.tv
+        self.setup_xtream()
+        self.shot("guide")
+        tv.dump()
+        tabs = [n for n in tv.nodes if n.text and re.search(self.TAB_NAMES, n.text.strip(), re.I) and n.t < 140 and n.l > 0]
+        names = sorted({n.text for n in tabs})
+        if len(names) >= 3:
+            raise Fail(f"the guide still has a top text tab bar: {names}")
+        self.step(f"ok: no top tab bar (top-row labels found: {names})")
+        path, last = [], None
+        for i in range(14):
+            f = tv.focused()
+            pos = (f.l, f.t, f.r, f.b) if f else None
+            lab = f.all_text()[:40] if f else "nothing"
+            path.append(lab)
+            if f is not None and f.t < 140 and re.search(self.TAB_NAMES, f.all_text().strip(), re.I):
+                self.shot("focus-in-tab-bar")
+                raise Fail(f"Up from the guide put focus on the tab bar item '{lab}' (path: {path})")
+            if pos == last:
+                break
+            last = pos
+            tv.press("up", wait=0.7)
+        self.shot("top-of-guide")
+        self.step(f"focus path going Up: {' > '.join(path)}")
+        self.step("ok: Up from the top row never reaches a tab bar (expected: the chips or the header)")
+
+    # G4
+    def j29_g4_rows(self):
+        tv = self.tv
+        self.setup_xtream()
+        self.focus_programme()
+        self.shot("guide-top")
+        best, problems = 0, []
+        for label, moves in (("top", 0), ("scrolled", 6)):
+            if moves:
+                tv.press(*(["down"] * moves), wait=0.5)
+                self.shot("guide-scrolled")
+            full, cut, rl = self.guide_rows()
+            self.step(f"{label}: ruler y {rl[0]}-{rl[1]}, {len(full)} full channel rows below it "
+                      f"({[n.text[:12] for n in full]}), partly hidden rows: {[n.text[:12] for n in cut]}")
+            best = max(best, len(full))
+            hidden = [n for n in cut if n.t < rl[1] and n.b > rl[0]]
+            if hidden:
+                problems.append(f"{label}: row {hidden[0].text[:20]!r} is cut under the ruler")
+        if best < 7:
+            problems.append(f"only {best} full channel rows are visible (expected at least 7)")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step(f"ok: {best} full rows and none cut under the ruler")
+
+    # G5
+    def measure_focus(self, label):
+        tv = self.tv
+        name = self.shot(label)
+        nodes = tv.nodes
+        f = [n for n in nodes if n.focused]
+        if not f:
+            raise Blocked(f"no focused node at {label}")
+        f = f[-1]
+        im = Image.open(self.png(name)).convert("RGB")
+
+        def strip(n):
+            return tuple(int(v) for v in ImageStat.Stat(im.crop((n.l + 10, max(n.t, n.b - 14), max(n.r - 10, n.l + 11), max(n.b - 10, n.t + 1)))).mean)
+
+        cells = [n for n in nodes if (n.focusable or n.clickable) and n.l > 420 and 120 < n.r - n.l < 1900 and 30 < n.b - n.t < 220
+                 and n.cls == f.cls and (n.b - n.t) < 1.7 * (f.b - f.t)]
+        if f not in cells:
+            cells.append(f)
+        fc = strip(f)
+        others = sorted((n for n in cells if n is not f), key=lambda n: abs(n.cy - f.cy) * 2 + abs(n.cx - f.cx) * 0.2)[:3]
+        ratios = [look.ratio(fc, strip(n)) for n in others]
+        same = [n for n in cells if sum(abs(a - b) for a, b in zip(strip(n), fc)) <= 24]
+        msg = []
+        if ratios and min(ratios) < 3.0:
+            msg.append(f"focused cell colour {fc} has only {min(ratios):.2f}:1 against its neighbour (needs 3:1)")
+        if len(same) != 1:
+            msg.append(f"{len(same)} cells share the focused colour (expected exactly 1)")
+        rown = [n for n in nodes if n.text and re.match(r"^\d{1,4}(\s|$)", n.text.strip()) and ":" not in n.text and n.l < 420 and f.t - 10 <= n.cy <= f.b + 10]
+        tint = None
+        if rown:
+            def box(n):
+                h = tv.target_holder(n)
+                return tuple(int(v) for v in ImageStat.Stat(im.crop((h.l + 4, h.t + 4, max(h.r - 4, h.l + 5), max(h.b - 4, h.t + 5)))).mean)
+            mine = box(rown[0])
+            others_c = [box(n) for n in nodes if n.text and re.match(r"^\d{1,4}(\s|$)", n.text.strip()) and ":" not in n.text and n.l < 420 and n not in rown and n.b <= 1080]
+            if others_c:
+                tint = min(sum(abs(a - b) for a, b in zip(mine, c)) for c in others_c)
+        self.step(f"{label}: focused '{f.all_text()[:40]}' colour {fc}, contrast vs neighbours {[round(r, 2) for r in ratios]}, "
+                  f"cells with that colour {len(same)}, channel-cell colour difference vs other rows {tint}")
+        if tint is not None and tint < 6:
+            self.step(f"LOOK: {name}.png: the focused row's channel name shows no measurable background tint; check it is highlighted (accent text or fill)")
+        return msg
+
+    def j30_g5_focus_fill(self):
+        tv = self.tv
+        self.setup_xtream()
+        problems = []
+        themes = [None] + self.theme_names()
+        for th in themes:
+            tag = "default" if th is None else th.split("|")[0].lower().replace(" ", "-")
+            if th is not None and not self.choose_theme(th):
+                self.step(f"could not choose the {tag} theme")
+                continue
+            self.focus_programme()
+            for i in range(4):
+                if i:
+                    tv.press("down", wait=0.8)
+                msg = self.measure_focus(f"{tag}-down{i}")
+                problems += [f"{tag} theme, Down x{i}: {m}" for m in msg]
+            self.step("LOOK: the focused cell is a solid accent fill (not an outline) in every {tag}-down* screenshot".replace("{tag}", tag))
+        if problems:
+            raise Fail("; ".join(problems[:6]))
+
+    # G6
+    def j31_g6_player_list(self):
+        tv = self.tv
+        self.setup_xtream()
+        self.go_fullscreen()
+        tv.press("ok", wait=2)
+        self.shot("ok-list")
+        tv.dump()
+        problems = []
+        names = [n for n in tv.nodes if n.text and re.search(CHANNEL, n.text)]
+        if not names:
+            raise Fail(f"OK in the player did not show a channel list; on screen: {self.onscreen()}")
+        if min(n.cx for n in names) > 960:
+            problems.append(f"the channel list is on the right (channel name at x={min(n.cx for n in names):.0f} of 1920), expected the left")
+        f = tv.focused()
+        if f is None or not re.search(CHANNEL, f.all_text()):
+            problems.append(f"focus is on '{f.all_text()[:50] if f else 'nothing'}', expected the current channel")
+        if not (tv.has(r"^Today$") and tv.has(r"Tomorrow")):
+            problems.append(f"the schedule pane does not show Today and Tomorrow; on screen: {self.onscreen()}")
+        self.step("LOOK: ok-list screenshot: channel rows have logos and progress bars; an info card is shown for the focused channel")
+        before = (f.l, f.all_text()) if f else (0, "")
+        tv.press("left", wait=1.5)
+        self.shot("left-groups")
+        g = tv.focused()
+        groups = tv.has(r"^(All( channels)?|Favou?rites|Groups|Categories)\b")
+        self.step(f"after Left: focus on '{g.all_text()[:40] if g else 'nothing'}'")
+        if not groups and (g is None or g.l >= before[0] - 40):
+            problems.append(f"Left from the list did not open a groups column (focus on '{g.all_text()[:40] if g else 'nothing'}', on screen: {self.onscreen(200)})")
+        tv.press("back", "back", wait=1.5)
+        tv.press("menu", wait=2)
+        self.shot("menu-bar")
+        tv.dump()
+        items = {"Audio": r"^Audio", "Subtitles": r"Subtitle|^CC$", "Sleep": r"Sleep", "Aspect": r"Aspect|Zoom|Ratio",
+                 "Favourite": r"Favou?rite", "Multiview": r"Multi-?view", "PiP": r"PiP|Picture.in.Picture",
+                 "External player": r"External", "Settings": r"^Settings$", "Exit": r"^Exit"}
+        absent, out = [], []
+        for k, rx in items.items():
+            hits = tv.find(rx, fresh=False)
+            if not hits:
+                absent.append(k)
+            elif not any(self.inside(h, self.SAFE) for h in hits):
+                out.append(k)
+        bar = [n for n in tv.nodes if n.focusable and n.l > 0 and n.t > 700]
+        if not bar:
+            problems.append("Menu did not open a bar along the bottom of the screen (no focusable item below y=700)")
+        if absent:
+            problems.append(f"the Menu bar lacks: {absent}; on screen: {self.onscreen(250)}")
+        if out:
+            problems.append(f"Menu items outside the safe area: {out}")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: OK opens the left list with schedule, Left opens groups, Menu opens a bottom bar with every item in the safe area")
+
+    # G7
+    def j32_g7_banner(self):
+        tv = self.tv
+        self.setup_xtream()
+        self.go_fullscreen()
+        problems = []
+        for how, key in (("Info", "info"), ("Channel up", "chup")):
+            tv.press(key, wait=1.5)
+            self.shot(f"banner-{how.lower().replace(' ', '-')}")
+            tv.dump()
+            if not tv.nodes or not self.onscreen():
+                problems.append(f"{how}: no banner text on screen")
+                continue
+            mins = tv.has(r"\d+\s*min")
+            clock = [n for n in tv.nodes if n.text and (re.match(r"^\d{1,2}:\d{2}(\s?[AaPp][Mm])?$", n.text.strip()) or
+                                                         re.search(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b|\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", n.text))]
+            icons = [n for n in tv.nodes if n.t > 780 and (n.cls.endswith("ImageView") or n.cls.endswith("Image")) and n.r - n.l > 30]
+            self.step(f"{how}: minutes left {'found' if mins else 'MISSING'}; clock/date nodes {[n.text[:20] for n in clock][:3]}; "
+                      f"image nodes in the bottom band {len(icons)}; on screen: {self.onscreen(200)}")
+            if not mins:
+                problems.append(f"{how}: the banner shows no 'N min left'")
+            if not clock:
+                problems.append(f"{how}: the banner shows no clock or date on its own")
+            self.step(f"LOOK: banner-{how.lower().replace(' ', '-')} screenshot: a strip of channel logos along the bottom, LIVE and record indicators, group and technical chips")
+            tv.press("back", wait=1.5)
+        if problems:
+            raise Fail("; ".join(problems))
+
+    # G8
+    def j33_g8_clipping(self):
+        tv = self.tv
+        self.setup_xtream()
+        if not self.choose_theme(r"Light"):
+            raise Blocked("could not choose the Light theme")
+        problems = []
+        if not tv.focus_on(r"City Culture"):
+            raise Blocked("could not focus City Culture (the channel with no listings)")
+        for _ in range(3):
+            f = tv.focused()
+            if f is not None and re.search(r"Listings unavailable|No listings", f.all_text()):
+                break
+            tv.press("right", wait=1)
+        f = tv.focused()
+        self.shot("light-no-listings")
+        if f is None or not re.search(r"Listings unavailable", f.all_text()):
+            raise Blocked(f"could not focus the Listings unavailable cell (focus: {f.all_text()[:60] if f else 'none'})")
+        chan = [n for n in tv.nodes if n.text and re.search(r"City Culture", n.text)]
+        edge = max([tv.target_holder(c).r for c in chan], default=0)
+        words = [n for n in tv.nodes if n.text and re.search(r"istings unavailable", n.text)]
+        if not words or not any(re.search(r"Listings unavailable", n.text) for n in words):
+            problems.append(f"the words 'Listings unavailable' are not complete in the tree: {[n.text for n in words]}")
+        for n in words:
+            if n.l < edge - 2:
+                problems.append(f"'{n.text[:25]}' starts at x={n.l}, left of the grid edge x={edge} (cut off)")
+        self.step("LOOK: light-no-listings screenshot: the first letter 'L' of 'Listings unavailable' and the focus outline are fully drawn on the left side")
+        # Player menu: last item.
+        self.back_to_guide()
+        self.go_fullscreen()
+        tv.press("menu", wait=2)
+        self.shot("player-menu")
+        lastf = None
+        for axis in ("down", "right"):
+            prev = None
+            for _ in range(20):
+                tv.press(axis, wait=0.5)
+                lastf = tv.focused()
+                pos = (lastf.l, lastf.t, lastf.r, lastf.b) if lastf else None
+                if pos is None or pos == prev:
+                    break
+                prev = pos
+        self.shot("player-menu-end")
+        if lastf is None:
+            raise Blocked("no focus in the player menu")
+        self.step(f"player menu end: focused '{lastf.all_text()[:40]}' at [{lastf.l},{lastf.t}][{lastf.r},{lastf.b}]")
+        if not self.inside(lastf, self.SAFE):
+            problems.append(f"the last player menu item '{lastf.all_text()[:30]}' is outside the safe area [{lastf.l},{lastf.t}][{lastf.r},{lastf.b}]")
+        tv.press("back", "back", wait=1.5)
+        # Settings: end of the list.
+        if not self.open_settings():
+            raise Blocked("could not open Settings")
+        tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
+        prev = None
+        for _ in range(15):
+            tv.press("down", wait=0.5)
+            f = tv.focused()
+            pos = (f.l, f.t, f.r, f.b) if f else None
+            if pos is None or pos == prev:
+                break
+            prev = pos
+        self.shot("settings-end")
+        if f is None:
+            raise Blocked("no focus in the Settings list")
+        self.step(f"Settings list end: focused '{f.all_text()[:40]}' at [{f.l},{f.t}][{f.r},{f.b}]")
+        if not self.inside(f, self.SAFE):
+            problems.append(f"the last Settings item '{f.all_text()[:30]}' is outside the safe area [{f.l},{f.t}][{f.r},{f.b}]")
+        flags = self.flags_matching(r"cut off|runs off|missing on the|sticks out|Listings|unavailable")
+        if flags:
+            problems.append(f"layout check flagged: {flags[:3]}")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: the Listings unavailable words, the last Menu item and the last Settings item are fully visible")
+
+    # G9
+    def j34_g9_header(self):
+        tv = self.tv
+        self.setup_xtream()
+        tv.focus_on(CHANNEL)
+        f = None
+        for _ in range(3):
+            f = tv.focused()
+            if f and re.search(r"Live", f.all_text()) and not re.search(CHANNEL, f.all_text()):
+                break
+            tv.press("right", wait=1)
+        f = tv.focused()
+        if not (f and re.search(r"Live", f.all_text())):
+            raise Blocked(f"could not put focus on a live cell (focus: {f.all_text()[:60] if f else 'none'})")
+
+        def title_of(n):
+            ts = [x.text for x in [n] + [c for c in tv.nodes if n.contains(c) and c is not n] if x.text]
+            return ts[0] if ts else ""
+
+        def header_of(n, title):
+            return [x for x in tv.nodes if x.text and title and title in x.text and not n.contains(x) and x.b <= n.t + 4]
+
+        problems = []
+        self.shot("live-cell")
+        t1 = title_of(f)
+        h = header_of(f, t1)
+        self.step(f"focused live cell '{t1[:40]}'; header nodes with that title: {[x.text[:40] for x in h]}")
+        if not t1 or not h:
+            problems.append(f"the header does not show the focused title '{t1[:40]}'; on screen: {self.onscreen(250)}")
+        above = [x.text for x in tv.nodes if x.text and x.b <= f.t and re.search(r"Listings unavailable", x.text)]
+        if above:
+            problems.append(f"the header says 'Listings unavailable' over a live cell ({above[0]})")
+        if not tv.has(r"\d+\s*min"):
+            problems.append("the header shows no 'N min left'")
+        if not [n for n in tv.nodes if "ProgressBar" in n.cls]:
+            self.step("LOOK: live-cell screenshot: the header has a progress bar (not exposed in the accessibility tree)")
+        tv.press("right", wait=0.3)
+        tv.dump()
+        f2 = tv.focused()
+        self.shot("after-right")
+        self.step("timing limit: uiautomator cannot measure 100 ms; the header is read after Right with a 0.3 s wait plus the dump time")
+        if f2 is None or f2.all_text() == f.all_text():
+            raise Blocked("Right did not move focus to another cell")
+        t2 = title_of(f2)
+        h2 = header_of(f2, t2)
+        self.step(f"after Right: focused '{t2[:40]}', header nodes: {[x.text[:40] for x in h2]}")
+        if not h2:
+            problems.append(f"after Right the header did not follow the focus to '{t2[:40]}'; on screen: {self.onscreen(250)}")
+        if problems:
+            raise Fail("; ".join(problems))
+        self.step("ok: the header follows the focused cell with minutes left and no false 'Listings unavailable'")
+
+    # G10
+    def j35_g10_movies(self):
+        tv = self.tv
+        self.setup_xtream()
+        if not tv.select(r"Movies & Series|Movies|VOD"):
+            raise Blocked("no Movies entry reachable with the remote")
+        if not tv.wait_for(r"The Moth|Harbour Lights", 30):
+            raise Blocked("the provider's movies did not appear")
+        self.shot("movies")
+        if not tv.focus_on(r"The Moth|Harbour Lights"):
+            raise Blocked("could not focus a poster")
+
+        def hero(n):
+            return {x.text.strip() for x in tv.nodes if x.text and len(x.text.strip()) > 2 and not n.contains(x)
+                    and not any(a.focusable or a.clickable for a in self._anc(x))}
+
+        first = tv.focused()
+        h0, p0 = hero(first), first
+        problems, heroes = [], [h0]
+        for i in (1, 2):
+            tv.press("right", wait=1.5)
+            self.shot(f"poster-{i + 1}")
+            f = tv.focused()
+            hh = hero(f)
+            heroes.append(hh)
+            blob = " ".join(hh)
+            has_year = re.search(r"\b(19|20)\d{2}\b", blob)
+            has_rating = re.search(r"\b\d(\.\d)?\s?/\s?10\b|\b\d\.\d\b|★|\b\d{2}%|IMDb|Rating|\bPG\b|\bR\b|\bTV-\w+", blob)
+            has_plot = any(len(t.split()) >= 8 for t in hh)
+            self.step(f"Right x{i}: focus '{f.all_text()[:30] if f else 'none'}', hero texts {sorted(hh)[:6]}")
+            if hh == heroes[i - 1]:
+                problems.append(f"Right x{i}: the hero did not change with the focused poster")
+            miss = [k for k, v in (("year", has_year), ("rating", has_rating), ("synopsis", has_plot)) if not v]
+            if miss:
+                problems.append(f"Right x{i}: hero lacks {miss}")
+        self.step("LOOK: poster-2 / poster-3 screenshots: the hero follows the focused poster and poster tiles carry rating chips")
+        for _ in range(4):
+            tv.press("left", wait=1)
+            f = tv.focused()
+            if f is not None and f.r < p0.l - 20:
+                break
+        self.shot("groups-column")
+        f = tv.focused()
+        if f is None or f.l >= p0.l - 40:
+            problems.append(f"Left did not move focus to a groups column left of the posters (focus on '{f.all_text()[:40] if f else 'nothing'}' at x={f.l if f else '-'}, first poster at x={p0.l})")
+        else:
+            self.step(f"Left: focus on '{f.all_text()[:40]}' left of the posters")
+            self.step("LOOK: groups-column screenshot: a groups column is shown beside the rail and the posters")
+        if problems:
+            raise Fail("; ".join(problems))
+
+    @staticmethod
+    def _anc(n):
+        p = n.parent
+        while p is not None:
+            yield p
+            p = p.parent
+
+    # G11
+    def j36_g11_text_size(self):
+        tv = self.tv
+        used = ""
+        try:
+            self.setup_xtream()
+            if self.open_settings() and tv.select(r"^Appearance$", where=lambda n: n.l < 700 and n.t > 150) and tv.has(r"Text size"):
+                if tv.select(r"^Text size") and tv.has(r"150"):
+                    tv.select(r"150")
+                    used = "the app's own Text size setting (150%)"
+                else:
+                    tv.press("back", wait=1)
+            if not used:
+                tv.adb("shell settings put system font_scale 1.5")
+                self.setup_xtream()
+                used = "system font_scale 1.5 (no usable Text size 150% in Settings > Appearance)"
+            self.step(f"text size set with {used}")
+            self.back_to_guide()
+            time.sleep(2)
+            self.focus_programme()
+            self.shot("guide-150")
+            full, cut, rl = self.guide_rows()
+            self.step(f"{len(full)} full rows at 150%: {[n.text[:12] for n in full]}; partly hidden: {[n.text[:12] for n in cut]}")
+            hs = sorted(n.b - n.t for n in tv.nodes if n.text and len(n.text) > 3)
+            self.step(f"text node heights at 150%: median {hs[len(hs) // 2] if hs else 'n/a'} px")
+            tv.press("ok", wait=2)
+            self.shot("channel-menu-150")
+            tv.press("back", wait=1)
+        finally:
+            tv.adb("shell settings put system font_scale 1.0")
+        problems = []
+        if len(full) < 5:
+            problems.append(f"only {len(full)} full rows are visible at 150% text (expected at least 5)")
+        flags = self.flags_matching(r".")
+        if flags:
+            problems.append(f"{len(flags)} layout flags at 150% text, e.g. {flags[:3]}")
+        if problems:
+            raise Fail(f"with {used}: " + "; ".join(problems))
+        self.step("ok: nothing is clipped and at least 5 rows are visible at 150% text")
+
     def all(self):
         R = self.run
         R("J00", "Release key and version", self.j00_release, "signing, updates")
@@ -1047,6 +1692,17 @@ class Gate:
         R("J23", "Update in place keeps everything", self.j23_upgrade, "updates")
         R("J25", "Big provider: 15,000 channels, 170 MB guide, 2 GB box", self.j25_scale, "scale, memory")
         R("J24", "Layout: no cut-off focus or overlaps, all themes and text sizes", self.j24_layout_sweep, "layout")
+        R("J26", "UI G1: guide preview plays at the top left on entry", self.j26_g1_preview, "UI review 01 G1")
+        R("J27", "UI G2: Back opens a panel with every exit; playlist Switch/Edit/Remove", self.j27_g2_back_panel, "UI review 01 G2")
+        R("J28", "UI G3: no top text tab bar on the guide", self.j28_g3_no_tab_bar, "UI review 01 G3")
+        R("J29", "UI G4: at least 7 full guide rows, none cut under the ruler", self.j29_g4_rows, "UI review 01 G4")
+        R("J30", "UI G5: focused guide cell is a solid, contrasting fill in every theme", self.j30_g5_focus_fill, "UI review 01 G5")
+        R("J31", "UI G6: player OK opens the left channel list; Menu opens a bottom bar", self.j31_g6_player_list, "UI review 01 G6")
+        R("J32", "UI G7: banner shows minutes left, clock and logo strip", self.j32_g7_banner, "UI review 01 G7")
+        R("J33", "UI G8: no clipped words, last Menu and Settings items visible", self.j33_g8_clipping, "UI review 01 G8")
+        R("J34", "UI G9: guide header follows the focused cell", self.j34_g9_header, "UI review 01 G9")
+        R("J35", "UI G10: Movies hero follows focus; groups column", self.j35_g10_movies, "UI review 01 G10")
+        R("J36", "UI G11: guide at 150% text size", self.j36_g11_text_size, "UI review 01 G11")
 
     def report(self, build):
         passed = sum(r["status"] == "PASS" for r in self.results)
