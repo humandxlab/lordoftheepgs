@@ -48,6 +48,11 @@ CHANNELS = [
     (104, 4, "US | City Culture", "3", "", 0, "ch4"),  # no listings: guide must say so
     (105, 5, "UK | Test Card", "3", "testcard.uk", 0, "ch1"),
     (106, 6, "CA | Kids Club", "4", "kids.club.ca", 1, "ch2"),
+    # More rows so the guide can show (and be checked for) 7+ full rows at 1080p.
+    (107, 7, "CA | Lakeside Weather", "1", "lakeside.weather.ca", 0, "ch1"),
+    (108, 8, "UK | Garden Hour", "3", "garden.hour.uk", 0, "ch2"),
+    (109, 9, "CA | Prairie Sports", "2", "prairie.sports.ca", 0, "ch1"),
+    (110, 10, "CA | Story Time", "4", "story.time.ca", 0, "ch2"),
 ]
 CATEGORIES = [("1", "CA | News"), ("2", "CA | Sports"), ("3", "International"), ("4", "Kids")]
 VOD = [(201, "The Moth (2024)", "10", "mp4"), (202, "Harbour Lights (2023)", "10", "mp4"),

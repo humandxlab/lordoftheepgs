@@ -25,6 +25,8 @@ from PIL import Image, ImageStat  # noqa: E402
 PKG = "com.lordoftheepgs.tv"
 ERR = r"couldn.t\b|can['’]?t\b(?! take)|cannot|wrong|incorrect|invalid|expired|failed|error|blocked|not registered|denied|check the|timed out|try again|unable|must start with"
 CHANNEL = r"CA \| Harbour News"
+# The Settings side list: left of x=700, and below the old top tab bar unless at the far left (builds without one).
+SIDE = lambda n: n.l < 700 and (n.t > 150 or n.l < 250)
 GOOD_MAC = "00:1A:79:00:00:01"
 
 
@@ -620,9 +622,7 @@ class Gate:
     def j12_multiview(self):
         tv = self.tv
         self.setup_xtream()
-        tv.focus_on(CHANNEL)
-        tv.press("ok", wait=5)
-        tv.press("ok", wait=5)
+        self.go_fullscreen()
         tv.press("menu", wait=2)
         self.shot("player-menu")
         def walk():
@@ -748,12 +748,12 @@ class Gate:
         if not self.nav(r"^Settings$"):
             raise Blocked("no Settings tab reachable")
         failures = []
-        tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
+        tv.select(r"^Playlists$", where=SIDE)
         time.sleep(1)
         self.check(tv.has(r"QA Xtream"), "Settings > Playlists lists the added playlist")
         for sec in ("Playlists", "TV Guide", "Appearance", "Playback", "Channels", "Recordings", "Parental control",
                     "Remote buttons", "Backup and restore"):
-            if not tv.select(rf"^{sec}$", where=lambda n: n.l < 700 and n.t > 150):
+            if not tv.select(rf"^{sec}$", where=SIDE):
                 failures.append(sec)
                 continue
             time.sleep(1)
@@ -823,7 +823,7 @@ class Gate:
     def open_themes(self):
         tv = self.tv
         self.nav(r"^Settings$")
-        tv.select(r"^Appearance$|^Theme$|^Display$", where=lambda n: n.l < 700 and n.t > 150)
+        tv.select(r"^Appearance$|^Theme$|^Display$", where=SIDE)
         time.sleep(1)
         return tv.select(r"^Colou?r theme$|^Theme$|^Colou?r scheme$")
 
@@ -889,7 +889,7 @@ class Gate:
                     self.shot(f"{scale}-{label}-channel-menu")
                     tv.press("back", wait=1)
                     self.nav(r"^Settings$")
-                    tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
+                    tv.select(r"^Playlists$", where=SIDE)
                     time.sleep(1)
                     self.shot(f"{scale}-{label}-settings")
                     if tv.select(r"^Add playlist$"):
@@ -1329,7 +1329,7 @@ class Gate:
         # Playlists: Switch, Edit and Remove on a playlist row.
         if not self.open_settings():
             raise Blocked("could not open Settings")
-        if not tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150):
+        if not tv.select(r"^Playlists$", where=SIDE):
             raise Blocked("could not open Settings > Playlists")
         time.sleep(1)
         if not tv.focus_on(r"QA Xtream"):
@@ -1478,6 +1478,11 @@ class Gate:
         tv.press("ok", wait=2)
         self.shot("ok-list")
         tv.dump()
+        if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) < 3:
+            self.step(f"after OK only {self.onscreen(120)} was on screen; pressed OK once more")
+            tv.press("ok", wait=2)
+            self.shot("ok-list-2")
+            tv.dump()
         problems = []
         if not any(n.text for n in tv.nodes):
             raise Blocked("the accessibility tree has no text during playback, so the driver cannot read the list (app or driver: unproven)")
@@ -1491,15 +1496,15 @@ class Gate:
             f = tv.focused()
         if f is None or not re.search(CHANNEL, f.all_text()):
             problems.append(f"focus is on '{f.all_text()[:50] if f else 'nothing'}', expected the current channel")
-        went_right = False
-        if not tv.has(r"^Today$"):
+        went_right = 0
+        while not tv.has(r"^Today$") and went_right < 2:
             tv.press("right", wait=1.5)  # later builds open the schedule with Right, as TiviMate does
-            went_right = True
+            went_right += 1
             self.shot("ok-list-schedule")
         if not tv.has(r"^Today$"):
             problems.append(f"the schedule pane does not show a Today label; on screen: {self.onscreen()}")
         self.step(f"schedule: Tomorrow divider {'shown' if tv.has(r'Tomorrow') else 'not on the first screen'}")
-        if went_right:
+        for _ in range(went_right):
             tv.press("left", wait=1)
         self.step("LOOK: ok-list screenshot: channel rows have logos and progress bars; an info card is shown for the focused channel")
         before = (f.l, f.all_text()) if f else (0, "")
@@ -1510,7 +1515,13 @@ class Gate:
         self.step(f"after Left: focus on '{g.all_text()[:40] if g else 'nothing'}'")
         if not groups and (g is None or g.l >= before[0] - 40):
             problems.append(f"Left from the list did not open a groups column (focus on '{g.all_text()[:40] if g else 'nothing'}', on screen: {self.onscreen(200)})")
-        tv.press("back", "back", wait=1.5)
+        # Close the groups column and the list, but never Back out of the app: check after each press.
+        for _ in range(2):
+            if not tv.has(r"\| ") or not tv.in_front():
+                break
+            tv.press("back", wait=1.5)
+        if not tv.in_front():
+            raise Blocked(f"Back left the app ({tv.foreground() or 'unknown'} in front) before the Menu bar check")
         tv.press("menu", wait=2)
         self.shot("menu-bar")
         tv.dump()
@@ -1547,6 +1558,10 @@ class Gate:
             tv.dump()
             if not any(n.text for n in tv.nodes):
                 raise Blocked(f"{how}: the accessibility tree has no text during playback, so the driver cannot read the banner (app or driver: unproven)")
+            if len([n for n in tv.nodes if n.text and re.search(r"\| ", n.text) and n.l < 960]) >= 3 and not tv.has(r"\d+\s*min"):
+                problems.append(f"{how}: opened the channel list, not the info banner")
+                tv.press("back", wait=1.5)
+                continue
             mins = tv.has(r"\d+\s*min")
             clock = [n for n in tv.nodes if n.text and (re.match(r"^\d{1,2}:\d{2}(\s?[AaPp][Mm])?$", n.text.strip()) or
                                                          re.search(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b|\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", n.text))]
@@ -1580,9 +1595,13 @@ class Gate:
         self.shot("light-no-listings")
         if f is None or not re.search(r"Listings unavailable", f.all_text()):
             raise Blocked(f"could not focus the Listings unavailable cell (focus: {f.all_text()[:60] if f else 'none'})")
-        chan = [n for n in tv.nodes if n.text and re.search(r"City Culture", n.text)]
-        edge = max([tv.target_holder(c).r for c in chan], default=0)
-        words = [n for n in tv.nodes if n.text and re.search(r"istings unavailable", n.text)]
+        chan = [n for n in tv.nodes if n.text and re.search(r"City Culture", n.text) and n.l < 700]
+        # The grid's left edge on that row is where the channel column ends: the right edge of the
+        # channel name's own box (not the whole row, which spans the screen).
+        edge = max([c.r for c in chan], default=0)
+        row = [c for c in chan if c.t > 400]
+        words = [n for n in tv.nodes if n.text and re.search(r"istings unavailable", n.text)
+                 and (any(not (n.b < c.t or n.t > c.b) for c in row) if row else n.t > 400)]
         if not words or not any(re.search(r"Listings unavailable", n.text) for n in words):
             problems.append(f"the words 'Listings unavailable' are not complete in the tree: {[n.text for n in words]}")
         for n in words:
@@ -1614,7 +1633,7 @@ class Gate:
         # Settings: end of the list.
         if not self.open_settings():
             raise Blocked("could not open Settings")
-        tv.select(r"^Playlists$", where=lambda n: n.l < 700 and n.t > 150)
+        tv.select(r"^Playlists$", where=SIDE)
         prev = None
         for _ in range(15):
             tv.press("down", wait=0.5)
@@ -1789,7 +1808,7 @@ class Gate:
         used = ""
         try:
             self.setup_xtream()
-            if self.open_settings() and tv.select(r"^Appearance$", where=lambda n: n.l < 700 and n.t > 150) and tv.has(r"Text size"):
+            if self.open_settings() and tv.select(r"^Appearance$", where=SIDE) and tv.has(r"Text size"):
                 if tv.select(r"^Text size") and tv.has(r"150"):
                     tv.select(r"150")
                     used = "the app's own Text size setting (150%)"
