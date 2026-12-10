@@ -55,6 +55,12 @@ adb shell am start -n $PKG/.MainActivity --ez test_playlist true > /dev/null
 shot 30-live-loading 4
 sleep 25
 shot 31-live-guide 1
+# Focus must start on a guide cell: Down and Right move it, OK goes full screen.
+key KEYCODE_DPAD_DOWN
+shot 31a-live-guide-down 1
+key KEYCODE_DPAD_RIGHT
+shot 31b-live-guide-right 1
+key KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP
 key KEYCODE_DPAD_CENTER
 shot 32-player 10
 # TiviMate-style: Info shows the banner (top) and programme bar (bottom); OK opens the channel list, Right
