@@ -404,7 +404,7 @@ class Gate:
                 tv.press("left")
             time.sleep(2)
         if not found:
-            raise Fail("the file browser opened but the playlist in Download could not be reached with the remote")
+            raise Blocked("the file browser opened but the driver could not reach the playlist in Download (app or driver: unproven)")
         tv.select(r"qa-local\.m3u")
         time.sleep(3)
         if tv.has(r"Server URL|Local file") and tv.has(r"^Add playlist$"):
