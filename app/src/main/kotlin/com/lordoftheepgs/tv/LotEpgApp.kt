@@ -1016,6 +1016,7 @@ private fun UpdateNotice(update: com.lordoftheepgs.core.ingest.AppVersion, onDis
  * exit, with the guide still visible to the right. Right or Back closes it (Back then offers to exit).
  */
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun SideMenu(app: AppState, actions: ActivityActions) {
     // TiviMate's Back panel: the guide's groups open first, focused on the current one; Left reaches the main
     // menu rail, which widens to show its labels while it has focus.
