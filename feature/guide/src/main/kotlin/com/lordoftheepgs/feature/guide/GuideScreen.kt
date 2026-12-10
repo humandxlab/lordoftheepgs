@@ -205,7 +205,7 @@ fun GuideScreen(
                         .background(colors.nowLine),
                 )
             }
-            // A little room above the first row so its focus scale never slides under the time ruler.
+            // No padding above the first row: any would show a sliver of the row above once the list scrolls.
             // TV lists keep the focused item at a pivot by default, which leaves the top row half under the ruler.
             // The guide scrolls in whole rows instead, only as far as needed to show the focused row; cells inside
             // each row keep the default behaviour for their own horizontal scrolling.
@@ -228,7 +228,7 @@ fun GuideScreen(
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = spec.rowSlot + 12.dp),
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 0.dp, bottom = spec.rowSlot + 12.dp),
                 state = listState,
                 modifier = Modifier.fillMaxSize().focusRequester(gridRequester).focusRestorer().onFocusChanged { gridFocused.value = it.hasFocus },
             ) {

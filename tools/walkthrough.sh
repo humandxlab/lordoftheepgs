@@ -48,7 +48,8 @@ key KEYCODE_DPAD_CENTER
 shot 21-guide-select 2
 # Back from Details; reopen the guide fresh (a Back on the guide itself would open the panel) before the digits.
 key KEYCODE_BACK
-open guide; sleep 2
+open guide; sleep 4
+key KEYCODE_DPAD_DOWN
 key KEYCODE_2 KEYCODE_4
 shot 22-number-entry 1
 sleep 3

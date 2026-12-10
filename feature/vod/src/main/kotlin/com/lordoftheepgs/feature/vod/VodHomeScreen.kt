@@ -25,6 +25,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -166,7 +169,7 @@ fun VodHomeScreen(
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LotSpace.m)) {
                     DetailsHeader(focusedItem ?: rail.items.firstOrNull(), rail.title)
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(130.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
                         contentPadding = PaddingValues(LotSpace.m),
                         horizontalArrangement = Arrangement.spacedBy(LotSpace.l),
@@ -303,7 +306,8 @@ private fun buildRails(
 
 @Composable
 private fun DetailsHeader(item: RailItem?, category: String) {
-    Box(Modifier.fillMaxWidth().height(220.dp)) {
+    // Short enough that a full row of posters fits below it on a 540 dp TV screen.
+    Box(Modifier.fillMaxWidth().height(150.dp)) {
         if (item?.art != null) {
             AsyncImage(
                 model = item.art, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
@@ -314,7 +318,7 @@ private fun DetailsHeader(item: RailItem?, category: String) {
             ))
         }
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth(0.68f), verticalArrangement = Arrangement.spacedBy(LotSpace.s)) {
-            Text(item?.title ?: category, style = LotType.Display, color = LotSurface.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(item?.title ?: category, style = LotType.Title, color = LotSurface.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(LotSpace.s), verticalAlignment = Alignment.CenterVertically) {
                 item?.rating?.let { r ->
                     Text("%.1f".format(r), Modifier.background(LotSurface.Raised, LotShape.Pill).padding(horizontal = 6.dp, vertical = 1.dp),
@@ -381,6 +385,13 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, hint: St
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
+    // TV norm: landing on the search box doesn't open the keyboard (it would trap the D-pad); OK does.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var wantKeyboard by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (!focused) { wantKeyboard = false; return@LaunchedEffect }
+        repeat(3) { kotlinx.coroutines.delay(80); if (!wantKeyboard) keyboard?.hide() }
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -391,6 +402,20 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, hint: St
         textStyle = LotType.Body.copy(color = LotSurface.TextPrimary),
         cursorBrush = SolidColor(LotFocus.Border),
         modifier = modifier
+            .onPreviewKeyEvent { e ->
+                val ok = e.key == androidx.compose.ui.input.key.Key.DirectionCenter || e.key == androidx.compose.ui.input.key.Key.Enter
+                if (ok && !wantKeyboard) {
+                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyUp) { wantKeyboard = true; keyboard?.show() }
+                    return@onPreviewKeyEvent true
+                }
+                if (!wantKeyboard && e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) when (e.key) {
+                    androidx.compose.ui.input.key.Key.DirectionLeft -> return@onPreviewKeyEvent focusManager.moveFocus(FocusDirection.Left)
+                    androidx.compose.ui.input.key.Key.DirectionRight -> return@onPreviewKeyEvent focusManager.moveFocus(FocusDirection.Right)
+                    androidx.compose.ui.input.key.Key.DirectionDown -> return@onPreviewKeyEvent focusManager.moveFocus(FocusDirection.Down)
+                    else -> {}
+                }
+                false
+            }
             .background(if (focused) LotSurface.Raised else LotSurface.Ink.copy(alpha = 0.06f), LotShape.Pill)
             .let { if (focused) it.border(LotFocus.BorderWidth, LotFocus.Border, LotShape.Pill) else it }
             .padding(horizontal = LotSpace.xl, vertical = LotSpace.s + 2.dp),
